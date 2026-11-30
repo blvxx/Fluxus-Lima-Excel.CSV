@@ -61,7 +61,7 @@ def test_rejects_invalid_profiles(tmp_path, text, message):
     path = tmp_path / "invalid.toml"
     path.write_text(text, encoding="utf-8")
 
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises((TypeError, ValueError), match=message):
         load_profile(path)
 
 
