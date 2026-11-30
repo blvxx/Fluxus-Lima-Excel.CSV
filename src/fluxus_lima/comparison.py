@@ -7,6 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .audit import (
     ALIASES,
     AuditReport,
@@ -78,7 +79,7 @@ class ComparisonReport:
 
         return {
             "tool": "Fluxus Lima",
-            "version": "0.1.0a1",
+            "version": __version__,
             "mode": "comparison",
             "baseline": self.baseline,
             "candidate": self.candidate,

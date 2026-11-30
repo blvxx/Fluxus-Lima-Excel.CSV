@@ -357,3 +357,22 @@ def test_csv_rows_with_missing_or_extra_cells_are_reported(tmp_path):
         (3, "Row contains 4 cells; header contains 3 columns"),
     ]
     assert report.error_count == 2
+
+
+
+def test_gtin_validation_accepts_spaces_and_hyphens_and_normalizes_duplicates(tmp_path):
+    path = tmp_path / "formatted-barcodes.csv"
+    path.write_text(
+        "SKU;Barcode\\n"
+        "A;4006381333931\\n"
+        "B;4006 3813-3393 1\\n"
+        "C;4006 3813-3393 2\\n",
+        encoding="utf-8",
+    )
+
+    report = audit_file(path, validate_gtin=True)
+
+    codes = [issue.code for issue in report.issues]
+    assert codes.count("duplicate_barcode") == 2
+    assert "unrecognized_gtin_format" not in codes
+    assert "invalid_gtin_checksum" in codes

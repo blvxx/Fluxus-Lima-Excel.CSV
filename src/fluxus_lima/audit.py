@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Any
 from zipfile import BadZipFile, ZipFile
 
+from . import __version__
+
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
@@ -59,7 +61,7 @@ class AuditReport:
     def to_dict(self) -> dict[str, Any]:
         return {
             "tool": "Fluxus Lima",
-            "version": "0.1.0a1",
+            "version": __version__,
             "source": self.source,
             "sheet": self.sheet,
             "rows_checked": self.rows_checked,
@@ -269,10 +271,24 @@ def _cell(row: list[Any], index: int | None) -> Any:
     return None if index is None or index >= len(row) else row[index]
 
 
+def _gtin_digits(value: str) -> str | None:
+    """Return compact digits for a supported GTIN length, otherwise None."""
+    digits = re.sub(r"[\\s-]", "", value)
+    if digits.isdigit() and len(digits) in {8, 12, 13, 14}:
+        return digits
+    return None
+
+
+def _barcode_key(value: str) -> str:
+    """Normalize GTIN formatting while preserving non-GTIN seller-specific codes."""
+    digits = _gtin_digits(value)
+    return digits if digits is not None else value.strip().casefold()
+
+
 def _is_valid_gtin(value: str) -> bool | None:
     """Return None for non-GTIN values, otherwise validate the standard check digit."""
-    digits = re.sub(r"[\\s-]", "", value)
-    if not digits.isdigit() or len(digits) not in {8, 12, 13, 14}:
+    digits = _gtin_digits(value)
+    if digits is None:
         return None
     payload = digits[:-1]
     weighted_sum = sum(
@@ -449,7 +465,7 @@ def audit_table(
             "" if barcode_value is None else str(barcode_value).strip()
         ) if barcode_idx is not None else ""
         if barcode:
-            seen_barcodes[barcode].append(row_number)
+            seen_barcodes[_barcode_key(barcode)].append(row_number)
             if validate_gtin:
                 gtin_valid = _is_valid_gtin(barcode)
                 if gtin_valid is None:
