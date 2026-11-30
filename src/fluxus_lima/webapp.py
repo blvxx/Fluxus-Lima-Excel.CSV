@@ -68,6 +68,7 @@ ALLOWED_FORM_FIELDS = {
     "candidate_category_column",
     "replacements",
     "enabled",
+    "clear_history",
 }
 MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
@@ -514,6 +515,11 @@ def create_server(
                     enabled = enabled_text.casefold() in {"true", "1", "yes", "on"}
                     result = history.set_enabled(enabled)
                 elif route == "/api/history/clear":
+                    clear_value = fields.get("clear_history")
+                    if not isinstance(clear_value, str) or clear_value.casefold() not in {
+                        "true", "1", "yes", "on"
+                    }:
+                        raise ValueError("Confirm that local history should be cleared.")
                     deleted = history.clear()
                     result = {"deleted": deleted, **history.status()}
                 else:
