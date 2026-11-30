@@ -274,3 +274,7 @@ def test_numeric_zero_sku_is_matched_as_a_real_identifier(tmp_path):
     assert report.updated[0].sku == "0"
     assert report.updated[0].changed_columns == ["Price"]
     assert report.unchanged_rows == 0
+    safe_report = render_comparison_json(report)
+    private_report = render_comparison_json(report, include_values=True)
+    assert '"0"' not in safe_report
+    assert '"0"' in private_report
