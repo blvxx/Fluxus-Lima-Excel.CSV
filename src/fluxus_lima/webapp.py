@@ -30,6 +30,7 @@ from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
     preview_whitespace_fixes,
+    validate_replacement_rules,
 )
 from .profile_builder import build_profile_toml, profile_to_editor_settings
 
@@ -208,9 +209,10 @@ def _process_form(
         if not isinstance(replacements_text, str):
             raise TypeError("Replacement rules are invalid.")
         try:
-            replacements = json.loads(replacements_text) if replacements_text else []
+            replacements_raw = json.loads(replacements_text) if replacements_text else []
         except json.JSONDecodeError as exc:
             raise ValueError("Replacement rules could not be read.") from exc
+        replacements = validate_replacement_rules(replacements_raw)
 
         if route == "/api/fixes/preview":
             return preview_whitespace_fixes(
