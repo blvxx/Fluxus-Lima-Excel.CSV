@@ -551,7 +551,7 @@ def test_process_form_imports_a_toml_profile_into_editable_settings(tmp_path):
         '[report]\n'
         'brand_name = "Example Agency"\n'
         'accent_color = "#123ABC"\n'
-    ).encode("utf-8")
+    ).encode()
 
     result = _process_form(
         "/api/profile/import",
