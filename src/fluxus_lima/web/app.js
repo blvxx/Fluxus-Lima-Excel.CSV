@@ -1157,6 +1157,15 @@
   }
 
 
+  function invalidateFixPreviewForRuleChange() {
+    if (!latestFixPreview) return;
+    latestFixPreview = null;
+    latestFixReplacements = [];
+    document.getElementById("fix-preview-area").classList.add("hidden");
+    document.getElementById("fixes-empty").classList.add("hidden");
+    document.getElementById("apply-fixes").disabled = true;
+  }
+
   function addReplacementRuleRow(initial = {}) {
     const row = document.createElement("div");
     row.className = "replacement-rule-row";
@@ -1177,9 +1186,16 @@
     remove.className = "remove-rule-button";
     remove.dataset.i18n = "removeRule";
     remove.textContent = t("removeRule");
-    remove.addEventListener("click", () => row.remove());
+    remove.addEventListener("click", () => {
+      row.remove();
+      invalidateFixPreviewForRuleChange();
+    });
+    [column.input, from.input, to.input].forEach((input) => {
+      input.addEventListener("input", invalidateFixPreviewForRuleChange);
+    });
     row.append(column.label, from.label, to.label, remove);
     document.getElementById("replacement-rules-list").append(row);
+    invalidateFixPreviewForRuleChange();
   }
 
   function collectReplacementRules() {
