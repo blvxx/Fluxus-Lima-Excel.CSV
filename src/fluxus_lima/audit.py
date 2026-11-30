@@ -165,6 +165,20 @@ def _cell(row: list[Any], index: int | None) -> Any:
     return None if index is None or index >= len(row) else row[index]
 
 
+def _is_valid_gtin(value: str) -> bool | None:
+    """Return None for non-GTIN values, otherwise validate the standard check digit."""
+    digits = re.sub(r"[\\s-]", "", value)
+    if not digits.isdigit() or len(digits) not in {8, 12, 13, 14}:
+        return None
+    payload = digits[:-1]
+    weighted_sum = sum(
+        int(digit) * (3 if index % 2 == 0 else 1)
+        for index, digit in enumerate(reversed(payload))
+    )
+    expected_check_digit = (10 - weighted_sum % 10) % 10
+    return expected_check_digit == int(digits[-1])
+
+
 def _number(value: Any) -> Decimal | None:
     """Parse common decimal formats, including Russian comma decimals and grouped values."""
     if value is None or isinstance(value, bool):
@@ -228,6 +242,7 @@ def audit_file(
     stock_column: str | None = None,
     required_columns: list[str] | None = None,
     sheet_name: str | None = None,
+    validate_gtin: bool = False,
 ) -> AuditReport:
     path, headers, rows, sheet = read_table(filename, sheet_name=sheet_name)
     return audit_table(
@@ -240,6 +255,7 @@ def audit_file(
         price_column=price_column,
         stock_column=stock_column,
         required_columns=required_columns,
+        validate_gtin=validate_gtin,
     )
 
 
@@ -254,6 +270,7 @@ def audit_table(
     price_column: str | None = None,
     stock_column: str | None = None,
     required_columns: list[str] | None = None,
+    validate_gtin: bool = False,
 ) -> AuditReport:
     """Audit an already-loaded table without reading the source file again."""
     issues = validate_headers(headers, path.name)
@@ -316,6 +333,24 @@ def audit_table(
         barcode = str(_cell(row, barcode_idx) or "").strip() if barcode_idx is not None else ""
         if barcode:
             seen_barcodes[barcode].append(row_number)
+            if validate_gtin:
+                gtin_valid = _is_valid_gtin(barcode)
+                if gtin_valid is None:
+                    issues.append(Issue(
+                        row_number,
+                        headers[barcode_idx],
+                        "unrecognized_gtin_format",
+                        "warning",
+                        "Barcode is not a supported numeric GTIN length (8, 12, 13, or 14)",
+                    ))
+                elif not gtin_valid:
+                    issues.append(Issue(
+                        row_number,
+                        headers[barcode_idx],
+                        "invalid_gtin_checksum",
+                        "error",
+                        "GTIN check digit is invalid",
+                    ))
 
         for column_index, kind, label in (
             (price_idx, "price", "Price"),
