@@ -1,38 +1,50 @@
 # Fluxus Lima — pilot discovery
 
-This short questionnaire is for marketplace agencies, catalog managers, sellers, and 1C/e-commerce integrators.
+We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-## Please do not send real customer exports yet
-
-For the first conversation, no catalog file, seller token, customer name, personal data, or confidential commercial information is needed. A few approximate answers are enough.
-
-## Questions
-
-1. Which marketplaces or storefronts do you maintain (Wildberries, Ozon, Yandex Market, other)?
-2. Approximately how many SKUs do you process, and how often do you update catalogs?
-3. Where do catalog files come from (1C, ERP, supplier files, manual spreadsheets, another tool)?
-4. Which errors cost the most time: duplicate SKUs/barcodes, wrong prices, stock errors, missing attributes, unexpected mass changes, or something else?
-5. How do you detect those errors today, and how much time does a typical check take?
-6. Would a local tool that checks CSV/XLSX without uploading the file be useful? Which checks would make it worth using weekly?
-7. Would you be open to a short pilot on a synthetic or properly anonymized copy?
+The goal is to learn which catalog problems recur and whether a local preflight check or snapshot comparison would be useful in the team's weekly workflow.
 
 ## What the current alpha does
 
 - Reads CSV and XLSX (first worksheet).
 - Detects missing and duplicate SKU values.
 - Detects duplicate barcodes.
-- Checks numeric, negative, and fractional price/stock values.
-- Produces JSON or Markdown reports and a CI-friendly exit code.
+- Checks price and stock values for invalid or negative numbers.
+- Flags fractional stock values.
+- Allows teams to require non-empty values in selected columns.
+- Compares old/new snapshots by SKU and detects added, removed, and changed products.
+- Flags zeroed prices, large price drops, zeroed stock, large stock drops, and mass removals.
+- Produces JSON or Markdown reports; source files remain local and unchanged.
 
-It does not yet validate official marketplace templates, category-specific attributes, or GTIN check digits. It does not access seller accounts or modify source files.
+This is an early prototype. It does not validate official WB/Ozon templates, category-specific attributes, GTIN check digits, or legal compliance. It does not connect to seller accounts or automatically repair files.
+
+## No files are needed for the first conversation
+
+Please answer approximately; do not send real customer exports, seller tokens, personal data, customer names, purchase prices, or commercially sensitive information.
+
+1. Which marketplaces or storefronts do you maintain?
+2. Approximately how many SKUs do you process per catalog?
+3. How often do you create or update catalog exports?
+4. Where do catalog files come from (1C, ERP, suppliers, manual spreadsheets, other tools)?
+5. Which errors cost the most time: duplicate SKU/barcode, wrong price, stock mismatch, missing attributes, unexpected mass changes, or something else?
+6. How do you detect those errors today, and how much time does a typical check take?
+7. Do you compare catalog snapshots before mass updates? If so, how?
+8. Which two checks would make a local tool worth using weekly?
+9. Would you be open to a short pilot using synthetic or properly anonymized data?
 
 ## Pilot success criteria
 
-We are looking for three pilot partners and want to learn:
+We want to learn:
 
-- whether these issues occur regularly;
-- which checks should be prioritized;
-- whether teams would reuse the tool;
-- whether the report saves enough time to justify a paid workflow.
+- whether the same problems appear in multiple teams;
+- which rules save meaningful time;
+- whether teams would run the tool repeatedly;
+- whether the output fits an existing upload/review process;
+- whether a paid workflow, integration, or setup service would be valuable.
 
-Feedback can be shared in a GitHub issue without including confidential data.
+## Safe pilot data
+
+Start with the included synthetic examples. If a real example is needed later, remove customer names, addresses, phone numbers, emails, tokens, supplier pricing, and all confidential fields before sharing. Do not upload sensitive examples to a public GitHub issue. A private exchange should be agreed separately.
+
+Project: https://github.com/blvxx/Fluxus-Lima-Excel.CSV
+Comparison guide: docs/catalog-comparison.md
