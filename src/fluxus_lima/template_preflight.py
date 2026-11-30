@@ -25,6 +25,7 @@ from .audit import (
 )
 
 MAX_HEADER_SCAN_ROWS = 30
+MAX_TEMPLATE_SHEETS = 100
 
 
 @dataclass(frozen=True)
@@ -215,8 +216,8 @@ def _inspect_workbook(
         raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
 
     try:
-        if len(workbook.worksheets) > MAX_XLSX_ZIP_MEMBERS:
-            raise ValueError("Workbook contains too many worksheets")
+        if len(workbook.worksheets) > MAX_TEMPLATE_SHEETS:
+            raise ValueError(f"Workbook exceeds the {MAX_TEMPLATE_SHEETS}-worksheet limit")
         inspected: list[SheetStructure] = []
         for worksheet in workbook.worksheets:
             role = _sheet_role(worksheet.title)
@@ -353,6 +354,17 @@ def compare_template_files(
         actual_sheet = candidate_by_name.get(expected_sheet.name)
         if actual_sheet is None:
             continue
+        if expected_sheet.state != actual_sheet.state:
+            issues.append(
+                TemplateIssue(
+                    "worksheet_visibility_changed",
+                    "warning",
+                    "Worksheet visibility differs from the original template",
+                    sheet=expected_sheet.name,
+                    expected=[expected_sheet.state],
+                    actual=[actual_sheet.state],
+                )
+            )
         if expected_sheet.header_row is None:
             issues.append(
                 TemplateIssue(
