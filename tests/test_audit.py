@@ -329,7 +329,7 @@ def test_xlsx_entry_size_limit_is_enforced(tmp_path, monkeypatch):
 
 def test_numeric_zero_is_a_valid_sku_and_barcode(tmp_path):
     path = tmp_path / "zero-identifiers.csv"
-    path.write_text("SKU;Barcode;Price;Stock\\n0;0;0;0\\n", encoding="utf-8")
+    path.write_text("SKU;Barcode;Price;Stock\n0;0;0;0\n", encoding="utf-8")
 
     report = audit_file(path)
 
@@ -343,9 +343,9 @@ def test_numeric_zero_is_a_valid_sku_and_barcode(tmp_path):
 def test_csv_rows_with_missing_or_extra_cells_are_reported(tmp_path):
     path = tmp_path / "ragged.csv"
     path.write_text(
-        "SKU;Price;Stock\\n"
-        "A-1;100\\n"
-        "A-2;200;2;unexpected\\n",
+        "SKU;Price;Stock\n"
+        "A-1;100\n"
+        "A-2;200;2;unexpected\n",
         encoding="utf-8",
     )
 
@@ -363,10 +363,10 @@ def test_csv_rows_with_missing_or_extra_cells_are_reported(tmp_path):
 def test_gtin_validation_accepts_spaces_and_hyphens_and_normalizes_duplicates(tmp_path):
     path = tmp_path / "formatted-barcodes.csv"
     path.write_text(
-        "SKU;Barcode\\n"
-        "A;4006381333931\\n"
-        "B;4006 3813-3393 1\\n"
-        "C;4006 3813-3393 2\\n",
+        "SKU;Barcode\n"
+        "A;4006381333931\n"
+        "B;4006 3813-3393 1\n"
+        "C;4006 3813-3393 2\n",
         encoding="utf-8",
     )
 
