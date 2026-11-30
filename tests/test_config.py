@@ -16,10 +16,15 @@ sku = "Артикул продавца"
 barcode = "Штрихкод"
 price = "Цена"
 stock = "Остаток"
+category = "Категория"
 required = ["Название", "Категория", "Название"]
 
 [validation]
 validate_gtin = true
+
+[validation.category_rules]
+"Мебель" = ["Материал", "Цвет"]
+"Электроника" = ["Мощность", "Тип питания"]
 
 [comparison]
 price_drop_threshold = 35
@@ -41,6 +46,11 @@ accent_color = "#12abEF"
     assert profile.barcode_column == "Штрихкод"
     assert profile.price_column == "Цена"
     assert profile.stock_column == "Остаток"
+    assert profile.category_column == "Категория"
+    assert profile.category_rules == (
+        ("Мебель", ("Материал", "Цвет")),
+        ("Электроника", ("Мощность", "Тип питания")),
+    )
     assert profile.required_columns == ("Название", "Категория")
     assert profile.validate_gtin is True
     assert profile.price_drop_threshold == 35
@@ -146,3 +156,35 @@ def test_catalog_profile_keeps_existing_positional_field_order():
     assert profile.brand_name == "Example Agency"
     assert profile.accent_color == "#123456"
     assert profile.allowed_values == ()
+
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("version = 1\\n[validation]\\ncategory_rules = []", "must be a TOML table"),
+        ('version = 1\\n[validation.category_rules]\\n"Мебель" = []', "non-empty array"),
+        ('version = 1\\n[validation.category_rules]\\n"Мебель" = ["Материал", 1]', "non-empty strings"),
+        ('version = 1\\n[validation.category_rules]\\n"Мебель" = ["Материал", " "]', "non-empty strings"),
+        (
+            'version = 1\\n[validation.category_rules]\\n"Мебель" = ["Материал"]\\n"мебель" = ["Цвет"]',
+            "category names must be unique",
+        ),
+    ],
+)
+def test_rejects_invalid_category_rules_configuration(tmp_path, text, message):
+    path = tmp_path / "invalid.toml"
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises((TypeError, ValueError), match=message):
+        load_profile(path)
+
+
+def test_rejects_more_than_one_hundred_category_rules(tmp_path):
+    path = tmp_path / "too-many-categories.toml"
+    lines = ["version = 1", "[validation.category_rules]"]
+    lines.extend(f'"Category {index}" = ["Field"]' for index in range(101))
+    path.write_text("\\n".join(lines), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="at most 100 categories"):
+        load_profile(path)
