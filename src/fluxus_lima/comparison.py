@@ -328,7 +328,7 @@ def compare_files(
             if new_price_idx is not None else None
         )
         if old_price is not None and new_price is not None and old_price > 0:
-            drop = (old_price - new_price) / old_price * Decimal("100")
+            drop = (old_price - new_price) / old_price * Decimal(100)
             if new_price == 0:
                 add_flag("price_became_zero", row_flags)
             elif drop >= Decimal(str(price_drop_threshold)):
@@ -343,7 +343,7 @@ def compare_files(
             if new_stock_idx is not None else None
         )
         if old_stock is not None and new_stock is not None and old_stock > 0:
-            drop = (old_stock - new_stock) / old_stock * Decimal("100")
+            drop = (old_stock - new_stock) / old_stock * Decimal(100)
             if new_stock == 0:
                 add_flag("stock_zeroed", row_flags)
             elif drop >= Decimal(str(stock_drop_threshold)):
