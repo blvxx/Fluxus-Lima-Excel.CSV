@@ -82,7 +82,7 @@ The console remains available:
 
 1. **Broader correction engine:** expand beyond whitespace trimming only after each transformation has a deterministic preview, rollback-safe output, and regression tests (for example, carefully normalized numeric formats and explicit dictionary replacements).
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
-3. **Local profile manager:** <badge>First visual editor implemented</badge> create/edit required fields, allowed-value dictionaries, and category rules in a form, then download a reusable TOML profile. Future work: import a profile back into the editor and provide guided marketplace-specific starter profiles.
+3. **Local profile manager:** the first visual editor is implemented: create/edit required fields, allowed-value dictionaries, and category rules in a form, then download a reusable TOML profile. Future work: import a profile back into the editor and provide guided marketplace-specific starter profiles.
 4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
 5. **Desktop installers:** wrap the local server with a Windows/macOS webview and package the Python runtime/assets. The browser UI remains available as a fallback.
 6. **Optional team edition:** only after security review; add explicit account/workspace boundaries and configurable retention. It must remain a separate deployment from the offline/local edition.
