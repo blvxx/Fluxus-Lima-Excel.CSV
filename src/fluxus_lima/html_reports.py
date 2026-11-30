@@ -356,8 +356,10 @@ def render_template_audit_html(
         "</div>",
         "<h3>Findings</h3>",
         _issue_table(audit_report.issues),
-        '<p class="muted">Only row numbers, column names, and issue descriptions are shown. '
-        'Cell values and SKU identifiers are not included.</p>',
+        (
+            '<p class="muted">Only row numbers, column names, and issue descriptions are shown. '
+            'Cell values and SKU identifiers are not included.</p>'
+        ),
         "</section>",
     ])
     return document.replace("<footer>", section + "\n<footer>", 1)
