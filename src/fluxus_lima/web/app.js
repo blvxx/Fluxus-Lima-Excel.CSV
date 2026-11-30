@@ -153,7 +153,13 @@
       applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
       fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
-      fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога."
+      fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
+      mappingTitle: "Распознавание столбцов",
+      mappingSummary: "Проверьте, правильно ли Fluxus Lima сопоставил названия столбцов. При необходимости выберите нужное поле вручную.",
+      mappingSku: "Артикул товара", mappingBarcode: "Штрихкод", mappingPrice: "Цена",
+      mappingStock: "Остаток", mappingCategory: "Категория",
+      autoDetect: "Автоматически", notSelected: "Не найдено — выберите вручную",
+      columnsFound: "Найдено столбцов: {count}. Значения товаров не читаются для этого шага."
     },
     en: {
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
@@ -287,7 +293,13 @@
       applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
       fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
       fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
-      fixesUnavailable: "Fix previews are available after checking a single catalog."
+      fixesUnavailable: "Fix previews are available after checking a single catalog.",
+      mappingTitle: "Column mapping",
+      mappingSummary: "Check whether Fluxus Lima matched the column names correctly. Choose a field manually when needed.",
+      mappingSku: "Product SKU", mappingBarcode: "Barcode", mappingPrice: "Price",
+      mappingStock: "Stock", mappingCategory: "Category",
+      autoDetect: "Automatic", notSelected: "Not detected — choose manually",
+      columnsFound: "Columns found: {count}. Product values are not read for this step."
     }
   };
 
