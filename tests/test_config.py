@@ -162,12 +162,12 @@ def test_catalog_profile_keeps_existing_positional_field_order():
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("version = 1\\n[validation]\\ncategory_rules = []", "must be a TOML table"),
-        ('version = 1\\n[validation.category_rules]\\n"Мебель" = []', "non-empty array"),
-        ('version = 1\\n[validation.category_rules]\\n"Мебель" = ["Материал", 1]', "non-empty strings"),
-        ('version = 1\\n[validation.category_rules]\\n"Мебель" = ["Материал", " "]', "non-empty strings"),
+        ("version = 1\n[validation]\ncategory_rules = []", "must be a TOML table"),
+        ('version = 1\n[validation.category_rules]\n"Мебель" = []', "non-empty array"),
+        ('version = 1\n[validation.category_rules]\n"Мебель" = ["Материал", 1]', "non-empty strings"),
+        ('version = 1\n[validation.category_rules]\n"Мебель" = ["Материал", " "]', "non-empty strings"),
         (
-            'version = 1\\n[validation.category_rules]\\n"Мебель" = ["Материал"]\\n"мебель" = ["Цвет"]',
+            'version = 1\n[validation.category_rules]\n"Мебель" = ["Материал"]\n"мебель" = ["Цвет"]',
             "category names must be unique",
         ),
     ],
@@ -184,7 +184,7 @@ def test_rejects_more_than_one_hundred_category_rules(tmp_path):
     path = tmp_path / "too-many-categories.toml"
     lines = ["version = 1", "[validation.category_rules]"]
     lines.extend(f'"Category {index}" = ["Field"]' for index in range(101))
-    path.write_text("\\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8")
 
     with pytest.raises(ValueError, match="at most 100 categories"):
         load_profile(path)
