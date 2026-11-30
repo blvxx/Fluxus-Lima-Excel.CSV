@@ -58,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--sheet",
         help="Worksheet to inspect; also selects the data sheet for --template (overrides the profile)",
     )
+    parser.add_argument(
+        "--header-row",
+        type=int,
+        help="Explicit 1-based header row for --template (rows 1–30)",
+    )
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--brand-name", help="Brand name for HTML reports (overrides the profile)")
     parser.add_argument("--accent-color", help="HTML report accent color in #RRGGBB format")
@@ -191,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.template,
                 args.input,
                 sheet_name=sheet_name,
+                header_row=args.header_row,
             )
             if args.format == "json":
                 content = render_template_json(report)
@@ -251,6 +257,8 @@ def main(argv: list[str] | None = None) -> int:
                 changed_rows=report.changed_rows,
             )
         else:
+            if args.header_row is not None:
+                raise ValueError("--header-row can only be used with --template")
             if args.include_values:
                 raise ValueError("--include-values is only available with --compare")
             if (
