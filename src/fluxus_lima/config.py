@@ -29,6 +29,7 @@ class CatalogProfile:
     sheet_name: str | None = None
     brand_name: str | None = None
     accent_color: str = DEFAULT_ACCENT_COLOR
+    allowed_values: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def _table(data: dict[str, Any], key: str) -> dict[str, Any]:
@@ -115,7 +116,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
         {"sku", "barcode", "price", "stock", "required"},
         "[columns]",
     )
-    _reject_unknown(validation, {"validate_gtin"}, "[validation]")
+    _reject_unknown(validation, {"validate_gtin", "allowed_values"}, "[validation]")
     _reject_unknown(comparison, {"price_drop_threshold", "stock_drop_threshold"}, "[comparison]")
     _reject_unknown(workbook, {"sheet_name"}, "[workbook]")
     _reject_unknown(report, {"brand_name", "accent_color"}, "[report]")
@@ -131,6 +132,37 @@ def load_profile(filename: str | Path) -> CatalogProfile:
     if not isinstance(validate_gtin, bool):
         raise TypeError("validation.validate_gtin must be true or false")
 
+    raw_allowed_values = validation.get("allowed_values", {})
+    if not isinstance(raw_allowed_values, dict):
+        raise TypeError("validation.allowed_values must be a TOML table")
+    allowed_values: list[tuple[str, tuple[str, ...]]] = []
+    if len(raw_allowed_values) > 100:
+        raise ValueError("validation.allowed_values supports at most 100 columns")
+    for column, values in raw_allowed_values.items():
+        if not isinstance(column, str) or not column.strip():
+            raise ValueError("validation.allowed_values column names must be non-empty strings")
+        if not isinstance(values, list) or not values:
+            raise ValueError(
+                f"validation.allowed_values.{column} must be a non-empty array of strings"
+            )
+        if len(values) > 500:
+            raise ValueError(
+                f"validation.allowed_values.{column} supports at most 500 entries"
+            )
+        if any(not isinstance(item, str) or not item.strip() for item in values):
+            raise ValueError(
+                f"validation.allowed_values.{column} must contain non-empty strings"
+            )
+        normalized_values_list: list[str] = []
+        seen_values: set[str] = set()
+        for item in values:
+            normalized_item = item.strip()
+            key = normalized_item.casefold()
+            if key not in seen_values:
+                seen_values.add(key)
+                normalized_values_list.append(normalized_item)
+        allowed_values.append((column.strip(), tuple(normalized_values_list)))
+
     accent_color = validate_accent_color(report.get("accent_color", DEFAULT_ACCENT_COLOR))
 
     return CatalogProfile(
@@ -139,6 +171,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
         price_column=_optional_string(columns, "price", "[columns]"),
         stock_column=_optional_string(columns, "stock", "[columns]"),
         required_columns=required_columns,
+        allowed_values=tuple(allowed_values),
         validate_gtin=validate_gtin,
         price_drop_threshold=_threshold(comparison, "price_drop_threshold", 50.0),
         stock_drop_threshold=_threshold(comparison, "stock_drop_threshold", 80.0),

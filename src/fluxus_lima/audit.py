@@ -387,6 +387,7 @@ def audit_file(
     sheet_name: str | None = None,
     validate_gtin: bool = False,
     header_row: int | None = None,
+    allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
 ) -> AuditReport:
     path, headers, rows, sheet = read_table(
         filename, sheet_name=sheet_name, header_row=header_row
@@ -403,6 +404,7 @@ def audit_file(
         required_columns=required_columns,
         validate_gtin=validate_gtin,
         first_data_row=(header_row + 1) if header_row is not None else 2,
+        allowed_values=allowed_values,
     )
 
 
@@ -419,6 +421,7 @@ def audit_table(
     required_columns: list[str] | None = None,
     validate_gtin: bool = False,
     first_data_row: int = 2,
+    allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
 ) -> AuditReport:
     """Audit an already-loaded table without reading the source file again."""
     issues = validate_headers(headers, path.name)
@@ -459,6 +462,22 @@ def audit_table(
         elif index != sku_idx and index not in required_indexes:
             required_indexes.append(index)
 
+    allowed_indexes: dict[int, set[str]] = {}
+    for requested, values in (allowed_values or {}).items():
+        index = _find_column(headers, requested, "sku")
+        if index is None:
+            issues.append(Issue(
+                1,
+                requested,
+                "missing_allowed_values_column",
+                "error",
+                "Configured allowed-values column was not found",
+            ))
+            continue
+        allowed_indexes[index] = {
+            str(value).strip().casefold() for value in values
+        }
+
     seen_skus: dict[str, list[int]] = defaultdict(list)
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
 
@@ -490,6 +509,21 @@ def audit_table(
                     "error",
                     "Required value is empty",
                 ))
+
+        for column_index, permitted in allowed_indexes.items():
+            value = _cell(row, column_index)
+            if (
+                value is not None
+                and str(value).strip()
+                and str(value).strip().casefold() not in permitted
+            ):
+                issues.append(Issue(
+                        row_number,
+                        headers[column_index],
+                        "invalid_allowed_value",
+                        "error",
+                        "Value is not in the configured allowed-values list",
+                    ))
 
         barcode_value = _cell(row, barcode_idx)
         barcode = (

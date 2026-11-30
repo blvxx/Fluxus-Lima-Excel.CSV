@@ -184,6 +184,7 @@ def _has_catalog_audit_rules(args: argparse.Namespace, profile: CatalogProfile) 
         or profile.price_column
         or profile.stock_column
         or profile.required_columns
+        or profile.allowed_values
         or profile.validate_gtin
     )
 
@@ -201,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         price_column = args.price_column or profile.price_column
         stock_column = args.stock_column or profile.stock_column
         required_columns = _resolved_required_columns(profile, args.required_column)
+        allowed_values = dict(profile.allowed_values)
         sheet_name = args.sheet if args.sheet is not None else profile.sheet_name
         validate_gtin = (
             args.validate_gtin if args.validate_gtin is not None else profile.validate_gtin
@@ -303,6 +305,7 @@ def main(argv: list[str] | None = None) -> int:
                             sheet_name=candidate_sheet.name,
                             validate_gtin=validate_gtin,
                             header_row=audit_header_row,
+                            allowed_values=allowed_values,
                         )
                 if args.format == "json":
                     content = render_template_audit_json(report, catalog_report)
@@ -359,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
                 required_columns=required_columns,
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
+                allowed_values=allowed_values,
             )
             if args.format == "json":
                 content = render_comparison_json(report, include_values=args.include_values)
@@ -395,6 +399,7 @@ def main(argv: list[str] | None = None) -> int:
                 required_columns=required_columns,
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
+                allowed_values=allowed_values,
             )
             if args.format == "json":
                 content = render_json(report)

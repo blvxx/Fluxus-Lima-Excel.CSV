@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fluxus_lima.config import load_profile
+from fluxus_lima.config import CatalogProfile, load_profile
 
 
 def test_loads_complete_versioned_profile(tmp_path):
@@ -85,3 +85,64 @@ def test_rejects_malformed_toml_and_oversized_profile(tmp_path, monkeypatch):
     path.write_text("version = 1", encoding="utf-8")
     with pytest.raises(ValueError, match="256 KiB"):
         load_profile(path)
+
+
+def test_loads_allowed_values_and_deduplicates_entries_case_insensitively(tmp_path):
+    path = tmp_path / "marketplace.toml"
+    path.write_text(
+        'version = 1\n'
+        '[validation.allowed_values]\n'
+        '"Категория" = ["Мебель", "Освещение", "Мебель", "МЕБЕЛЬ"]\n'
+        '"Цвет" = ["Белый", " Чёрный "]\n',
+        encoding="utf-8",
+    )
+
+    profile = load_profile(path)
+
+    assert profile.allowed_values == (
+        ("Категория", ("Мебель", "Освещение")),
+        ("Цвет", ("Белый", "Чёрный")),
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("version = 1\n[validation]\nallowed_values = []", "must be a TOML table"),
+        ('version = 1\n[validation.allowed_values]\n"Категория" = []', "non-empty array"),
+        ('version = 1\n[validation.allowed_values]\n"Категория" = [1, 2]', "non-empty strings"),
+        ('version = 1\n[validation.allowed_values]\n"Категория" = ["Мебель", " "]', "non-empty strings"),
+        ('version = 1\n[validation.allowed_values]\n"" = ["Мебель"]', "column names must be non-empty"),
+    ],
+)
+def test_rejects_invalid_allowed_values_configuration(tmp_path, text, message):
+    path = tmp_path / "invalid.toml"
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises((TypeError, ValueError), match=message):
+        load_profile(path)
+
+
+
+def test_catalog_profile_keeps_existing_positional_field_order():
+    profile = CatalogProfile(
+        None,
+        None,
+        None,
+        None,
+        (),
+        True,
+        35,
+        70,
+        "Products",
+        "Example Agency",
+        "#123456",
+    )
+
+    assert profile.validate_gtin is True
+    assert profile.price_drop_threshold == 35
+    assert profile.stock_drop_threshold == 70
+    assert profile.sheet_name == "Products"
+    assert profile.brand_name == "Example Agency"
+    assert profile.accent_color == "#123456"
+    assert profile.allowed_values == ()

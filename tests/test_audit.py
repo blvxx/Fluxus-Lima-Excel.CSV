@@ -404,3 +404,42 @@ def test_audit_xlsx_supports_explicit_header_row_and_preserves_excel_row_numbers
     assert report.rows_checked == 1
     assert report.issues[0].code == "invalid_price"
     assert report.issues[0].row == 4
+
+
+
+def test_audit_checks_allowed_values_case_insensitively_without_exposing_values(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text(
+        "SKU;Category;Color\n"
+        "A-1;Furniture;White\n"
+        "A-2;furniture;white\n"
+        "A-3;UNAPPROVED-CATEGORY;Blue\n",
+        encoding="utf-8",
+    )
+
+    report = audit_file(
+        path,
+        allowed_values={
+            "Category": ["Furniture", "Lighting"],
+            "Color": ["White", "Blue"],
+        },
+    )
+    payload = render_json(report)
+
+    assert report.error_count == 1
+    assert [issue.code for issue in report.issues] == ["invalid_allowed_value"]
+    assert report.issues[0].row == 4
+    assert report.issues[0].column == "Category"
+    assert "UNAPPROVED-CATEGORY" not in payload
+    assert "Furniture" not in payload
+
+
+def test_audit_reports_missing_allowed_values_column(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;Price\nA-1;10\n", encoding="utf-8")
+
+    report = audit_file(path, allowed_values={"Category": ["Furniture"]})
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "missing_allowed_values_column"
+    assert report.issues[0].column == "Category"

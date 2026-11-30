@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add per-column allowed-value dictionaries to TOML profiles. Apply case-insensitive checks to catalog audits, candidate quality checks in snapshot comparisons, and combined XLSX template preflight; unexpected cell values are not copied into reports.
+
 - Add opt-in `--audit-catalog` to combine marketplace XLSX template structure checks with SKU, barcode, price, stock, required-column, and optional GTIN validation in one JSON/Markdown/offline HTML report.
 - Support explicit XLSX header-row offsets in the catalog audit, preserving actual worksheet row numbers in findings.
 - Reject catalog validation options in template-only mode instead of silently ignoring them.
