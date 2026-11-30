@@ -150,6 +150,7 @@ def _normalized_value(
     value: Any,
     column: str,
     numeric_columns: set[str],
+    barcode_columns: set[str],
 ) -> str:
     if value is None:
         return ""
@@ -158,6 +159,8 @@ def _normalized_value(
         number = _number(value)
         if number is not None:
             return format(number.normalize(), "f")
+    if normalized_column in barcode_columns:
+        return _barcode_key(str(value).strip())
     return str(value).strip()
 
 
@@ -179,12 +182,13 @@ def _changed_values(
     new_values: dict[str, Any],
     columns: list[str],
     numeric_columns: set[str],
+    barcode_columns: set[str],
 ) -> list[str]:
     return [
         column
         for column in columns
-        if _normalized_value(old_values.get(column), column, numeric_columns)
-        != _normalized_value(new_values.get(column), column, numeric_columns)
+        if _normalized_value(old_values.get(column), column, numeric_columns, barcode_columns)
+        != _normalized_value(new_values.get(column), column, numeric_columns, barcode_columns)
     ]
 
 
@@ -286,6 +290,14 @@ def compare_files(
         for kind in ("price", "stock")
         for alias in ALIASES[kind]
     }
+    barcode_columns = {
+        normalize_header(headers[index])
+        for headers, index in (
+            (base_headers, base_barcode_idx),
+            (new_headers, new_barcode_idx),
+        )
+        if index is not None
+    } | {normalize_header(alias) for alias in ALIASES["barcode"]}
 
     ambiguous = base_ambiguous | new_ambiguous
     base_keys = set(base_map) - ambiguous
@@ -337,7 +349,13 @@ def compare_files(
                 new_values_raw.get(candidate_column) if candidate_column is not None else None
             )
 
-        changed_columns = _changed_values(old_values, new_values, all_columns, numeric_columns)
+        changed_columns = _changed_values(
+            old_values,
+            new_values,
+            all_columns,
+            numeric_columns,
+            barcode_columns,
+        )
         if not changed_columns:
             unchanged += 1
             continue
