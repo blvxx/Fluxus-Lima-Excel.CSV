@@ -113,13 +113,13 @@ def test_cli_profile_comparison_thresholds_can_be_overridden(tmp_path):
     profile = tmp_path / "profile.toml"
     profile_report = tmp_path / "profile-report.json"
     override_report = tmp_path / "override-report.json"
-    baseline.write_text("SKU;Price;Stock;Name\\nA;100;10;Desk\\n", encoding="utf-8")
-    candidate.write_text("SKU;Price;Stock;Name\\nA;75;5;Desk\\n", encoding="utf-8")
+    baseline.write_text("SKU;Price;Stock;Name\nA;100;10;Desk\n", encoding="utf-8")
+    candidate.write_text("SKU;Price;Stock;Name\nA;75;5;Desk\n", encoding="utf-8")
     profile.write_text(
-        "version = 1\\n"
-        "[comparison]\\n"
-        "price_drop_threshold = 20\\n"
-        "stock_drop_threshold = 40\\n",
+        "version = 1\n"
+        "[comparison]\n"
+        "price_drop_threshold = 20\n"
+        "stock_drop_threshold = 40\n",
         encoding="utf-8",
     )
 
