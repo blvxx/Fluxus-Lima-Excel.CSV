@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add a bilingual visual profile editor for required columns, allowed-value dictionaries, and category-specific required fields; apply generated local profiles in catalog audits, snapshot comparisons, and template preflight, and allow explicit TOML profile downloads.
+
 - Add a bilingual local web assistant with guided catalog audit, snapshot comparison, XLSX template preflight, privacy-safe JSON report downloads, and a loopback-only authenticated server.
 - Add preview-first whitespace corrections for CSV/XLSX text cells: inspect before/after values, select individual fixes, download a separate copy, and automatically re-audit it without modifying the source.
 - Add an application service layer shared by the local web UI and future desktop wrapper; package static UI assets and expose the fluxus-lima-app launcher.
