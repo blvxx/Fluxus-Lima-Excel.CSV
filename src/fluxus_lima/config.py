@@ -80,7 +80,11 @@ def load_profile(filename: str | Path) -> CatalogProfile:
 
     _reject_unknown(data, {"version", "columns", "validation", "comparison", "workbook"}, "profile")
     version = data.get("version")
-    if version != SUPPORTED_PROFILE_VERSION or isinstance(version, bool):
+    if (
+        not isinstance(version, int)
+        or isinstance(version, bool)
+        or version != SUPPORTED_PROFILE_VERSION
+    ):
         raise ValueError(f"Profile version must be {SUPPORTED_PROFILE_VERSION}")
 
     columns = _table(data, "columns")
