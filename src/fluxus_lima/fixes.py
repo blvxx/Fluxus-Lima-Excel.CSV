@@ -29,6 +29,7 @@ from .audit import (
 )
 
 MAX_FIX_PROPOSALS = 500
+MAX_FIX_VALUE_LENGTH = 500
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ def _is_trim_candidate(value: Any) -> bool:
     return (
         isinstance(value, str)
         and bool(value)
+        and len(value) <= MAX_FIX_VALUE_LENGTH
         and value != value.strip()
         and not value.lstrip().startswith("=")
     )
@@ -81,6 +83,7 @@ def preview_whitespace_fixes(
     if path.stat().st_size > MAX_FILE_SIZE:
         raise ValueError("Input file exceeds the 25 MiB limit")
 
+    source_hash_before_read = _source_hash(path)
     suffix = path.suffix.casefold()
     if suffix == ".csv":
         if sheet_name:
@@ -128,8 +131,12 @@ def preview_whitespace_fixes(
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
 
+    source_hash_after_read = _source_hash(path)
+    if source_hash_before_read != source_hash_after_read:
+        raise ValueError("The source file changed while the preview was being prepared. Try again.")
+
     return {
-        "source_hash": _source_hash(path),
+        "source_hash": source_hash_before_read,
         "source_name": path.name,
         "sheet": sheet_name,
         "fix_type": "trim_surrounding_whitespace",
@@ -192,6 +199,8 @@ def apply_whitespace_fixes(
         raise ValueError("The selected fix list contains duplicates.")
 
     preview = preview_whitespace_fixes(path, sheet_name=sheet_name)
+    if preview["source_hash"] != expected_source_hash:
+        raise ValueError("The source file changed after preview. Run the preview again.")
     available = {item["fix_id"]: item for item in preview["fixes"]}
     unknown = set(selected_fix_ids) - available.keys()
     if unknown:
@@ -206,6 +215,9 @@ def apply_whitespace_fixes(
         content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
+
+    if _source_hash(path) != expected_source_hash:
+        raise ValueError("The source file changed while the corrected copy was being prepared. Try again.")
 
     return FixArtifact(
         content=content,
