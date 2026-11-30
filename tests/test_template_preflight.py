@@ -277,3 +277,39 @@ def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
 
     with pytest.raises(ValueError, match="Unable to read XLSX ZIP container"):
         compare_template_files(template, candidate)
+
+
+
+def test_preflight_fails_when_no_product_sheet_is_detected(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        product_sheet="Export",
+        headers=["Internal Code", "Retail Cost"],
+    )
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_sheet="Export",
+        headers=["Internal Code", "Retail Cost"],
+    )
+
+    report = compare_template_files(template, candidate)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "data_worksheet_not_detected"
+    assert report.to_dict()["summary"]["structure_matches"] is False
+
+
+def test_preflight_fails_when_template_header_cannot_be_detected(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        headers=["", "", ""],
+    )
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        headers=["", "", ""],
+    )
+
+    report = compare_template_files(template, candidate)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "template_header_not_detected"
