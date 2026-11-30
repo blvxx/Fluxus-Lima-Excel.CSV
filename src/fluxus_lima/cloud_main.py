@@ -16,9 +16,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version="Fluxus Lima Team API 0.1.0-alpha")
     parser.parse_args(argv)
     try:
+        import uvicorn
         from alembic import command
         from alembic.config import Config
-        import uvicorn
     except ImportError as exc:
         parser.error(
             "Install the optional service dependencies with "
