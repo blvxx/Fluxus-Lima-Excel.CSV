@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(content)
         return exit_code
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, TypeError, ValueError, RuntimeError) as exc:
         print(f"fluxus-lima: error: {exc}", file=sys.stderr)
         return 2
 
