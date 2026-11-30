@@ -19,7 +19,11 @@ The filled workbook is the positional input. `--template` points to the untouche
 
       fluxus-lima filled.xlsx --template fresh-template.xlsx --sheet "Data Export"
 
-The header detector scans the first 30 rows and chooses the densest plausible row containing at least two non-empty labels. If this heuristic cannot confidently identify the correct row, inspect the workbook and use a clearer export or provide feedback.
+The header detector scans the first 30 rows, prefers rows containing known Russian/English product-field labels, and then uses header density as a fallback. For custom layouts, select both the sheet and the 1-based header row explicitly:
+
+    fluxus-lima filled.xlsx --template fresh-template.xlsx --sheet "Data Export" --header-row 4
+
+The explicit header row is limited to rows 1–30. If Fluxus Lima still cannot identify at least two header labels, the preflight fails instead of reporting a false match.
 
 ## Reports and CI
 
