@@ -187,3 +187,34 @@ def test_parse_multipart_rejects_unknown_form_fields():
 
     with pytest.raises(ValueError, match="unsupported field"):
         parse_multipart(f"multipart/form-data; boundary={boundary}", body)
+
+
+
+def test_process_form_previews_and_applies_only_selected_fixes(tmp_path):
+    import json
+
+    original = b"SKU;Name\nA-1;  Table  \n"
+    preview_result = _process_form(
+        "/api/fixes/preview",
+        {"file": UploadedPart("file", "catalog.csv", original)},
+        tmp_path,
+    )
+
+    assert preview_result["total_fixes"] == 1
+    assert preview_result["fixes"][0]["before"] == "  Table  "
+
+    artifact = _process_form(
+        "/api/fixes/apply",
+        {
+            "file": UploadedPart("file", "catalog.csv", original),
+            "selected": json.dumps([preview_result["fixes"][0]["fix_id"]]),
+            "source_hash": preview_result["source_hash"],
+        },
+        tmp_path,
+    )
+
+    assert artifact.filename == "catalog-fluxus-corrected.csv"
+    assert artifact.applied_count == 1
+    assert b"  Table  " not in artifact.content
+    assert b"Table" in artifact.content
+    assert original == b"SKU;Name\nA-1;  Table  \n"
