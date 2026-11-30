@@ -689,7 +689,7 @@ def test_cli_applies_category_rules_from_profile_to_catalog_audit(tmp_path):
         "SKU;Item group;Material;Color;Power\n"
         "A-1;Furniture;Wood;;\n"
         "A-2;Electronics;;;12V\n"
-        "A-3;Other;;;;\n",
+        "A-3;Other;;;\n",
         encoding="utf-8",
     )
     profile.write_text(
