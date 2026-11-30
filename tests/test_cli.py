@@ -487,3 +487,86 @@ def test_cli_rejects_audit_catalog_without_template(tmp_path, capsys):
 
     assert main([str(source), "--audit-catalog"]) == 2
     assert "only be used with --template" in capsys.readouterr().err
+
+
+
+def test_cli_combined_audit_uses_profile_for_custom_sheet_and_columns(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    profile = tmp_path / "profile.toml"
+    output = tmp_path / "audit.json"
+    for path, rows in (
+        (template, [["Catalog export"], ["Item Ref", "Retail Price", "Category"]]),
+        (candidate, [
+            ["Catalog export"],
+            ["Item Ref", "Retail Price", "Category"],
+            ["X-1", "not-a-price", ""],
+        ]),
+    ):
+        workbook = Workbook()
+        data = workbook.active
+        data.title = "Data Export"
+        for row in rows:
+            data.append(row)
+        workbook.create_sheet("Guide")
+        workbook.save(path)
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'sku = "Item Ref"\n'
+        'price = "Retail Price"\n'
+        'required = ["Category"]\n'
+        '[workbook]\n'
+        'sheet_name = "Data Export"\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--profile", str(profile),
+        "--audit-catalog",
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    codes = {item["code"] for item in payload["catalog_audit"]["issues"]}
+    assert exit_code == 1
+    assert payload["catalog_audit"]["sheet"] == "Data Export"
+    assert codes == {"invalid_price", "missing_required_value"}
+
+
+def test_cli_combined_audit_reports_missing_data_sheet_without_aborting(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    output = tmp_path / "preflight.json"
+    workbook = Workbook()
+    products = workbook.active
+    products.title = "Товары"
+    products.append(["SKU", "Price"])
+    workbook.create_sheet("Инструкция")
+    workbook.save(template)
+
+    workbook = Workbook()
+    workbook.active.title = "Инструкция"
+    workbook.save(candidate)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--audit-catalog",
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    template_codes = {item["code"] for item in payload["template_preflight"]["issues"]}
+    audit_codes = {item["code"] for item in payload["catalog_audit"]["issues"]}
+    assert exit_code == 1
+    assert "missing_worksheet" in template_codes
+    assert "audit_worksheet_missing" in audit_codes
