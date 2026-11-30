@@ -159,6 +159,18 @@
       fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
+      importProfile: "Загрузить существующий TOML-профиль",
+      profileImported: "Профиль загружен. Проверьте правила и при необходимости измените их.",
+      profileImportFailed: "Не удалось импортировать профиль.",
+      profileAdvancedSettings: "Дополнительные параметры профиля",
+      validateGtinLabel: "Проверять контрольную цифру GTIN/EAN",
+      sheetNameLabel: "Рабочий лист Excel",
+      sheetNamePlaceholder: "Например: Товары",
+      priceDropLabel: "Порог снижения цены (%)",
+      stockDropLabel: "Порог снижения остатка (%)",
+      brandNameLabel: "Название агентства для отчёта",
+      brandNamePlaceholder: "Например: Example Agency",
+      accentColorLabel: "Цвет отчёта (#RRGGBB)",
       visualRulesTitle: "Настроить свои правила",
       visualRulesSubtitle: "Без кода и файлов настроек — только простые поля",
       visualRulesIntro: "Можно оставить всё пустым: Fluxus Lima выполнит базовую проверку автоматически.",
@@ -331,6 +343,18 @@
       fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
       fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
+      importProfile: "Import an existing TOML profile",
+      profileImported: "Profile imported. Review the rules and edit them if needed.",
+      profileImportFailed: "The profile could not be imported.",
+      profileAdvancedSettings: "Additional profile settings",
+      validateGtinLabel: "Validate GTIN/EAN check digits",
+      sheetNameLabel: "Excel worksheet",
+      sheetNamePlaceholder: "For example: Products",
+      priceDropLabel: "Price-drop alert threshold (%)",
+      stockDropLabel: "Stock-drop alert threshold (%)",
+      brandNameLabel: "Agency name shown in reports",
+      brandNamePlaceholder: "For example: Example Agency",
+      accentColorLabel: "Report accent color (#RRGGBB)",
       visualRulesTitle: "Set up your own checks",
       visualRulesSubtitle: "No code or configuration files — just simple fields",
       visualRulesIntro: "You can leave everything empty. Fluxus Lima will run its standard checks automatically.",
@@ -593,14 +617,34 @@
       required_columns: requiredColumns,
       allowed_values: allowedValues,
       category_column: categoryRules.length ? categoryColumn : "",
-      category_rules: categoryRules
+      category_rules: categoryRules,
+      validate_gtin: document.getElementById("builder-validate-gtin").checked,
+      price_drop_threshold: optionalNumber("builder-price-threshold"),
+      stock_drop_threshold: optionalNumber("builder-stock-threshold"),
+      sheet_name: document.getElementById("builder-sheet-name").value.trim(),
+      brand_name: document.getElementById("builder-brand-name").value.trim(),
+      accent_color: document.getElementById("builder-accent-color").value.trim()
     };
+  }
+
+  function optionalNumber(id) {
+    const raw = document.getElementById(id).value.trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value <= 0 || value > 100) {
+      throw new Error(t("invalidThreshold"));
+    }
+    return value;
   }
 
   function hasVisualCustomRules(settings) {
     return settings.required_columns.length > 0
       || settings.allowed_values.length > 0
-      || settings.category_rules.length > 0;
+      || settings.category_rules.length > 0
+      || settings.validate_gtin
+      || settings.price_drop_threshold !== null
+      || settings.stock_drop_threshold !== null
+      || Boolean(settings.sheet_name || settings.brand_name || settings.accent_color);
   }
 
   function hasVisualProfileSettings(settings) {
