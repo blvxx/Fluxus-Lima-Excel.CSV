@@ -373,7 +373,7 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                 body = self.rfile.read(length)
                 if len(body) != length:
                     raise LocalAppError("Upload ended unexpectedly")
-                fields, uploads = _parse_multipart(self.headers.get("Content-Type", ""), body)
+                _fields, uploads = _parse_multipart(self.headers.get("Content-Type", ""), body)
                 with tempfile.TemporaryDirectory(prefix="fluxus-lima-request-") as work:
                     payload, status = _handle_api(
                         urlsplit(self.path).path,
