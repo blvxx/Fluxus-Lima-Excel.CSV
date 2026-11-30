@@ -74,22 +74,46 @@ def normalize_header(value: Any) -> str:
     return re.sub(r"[\s_\-]+", "", str(value or "")).casefold()
 
 
+def canonical_header_key(value: Any) -> str:
+    """Map known Russian/English aliases to a stable semantic column key."""
+    normalized = normalize_header(value)
+    for kind, aliases in ALIASES.items():
+        if normalized in {normalize_header(alias) for alias in aliases}:
+            return f"@{kind}"
+    return normalized
+
+
 def validate_headers(headers: list[str], filename: str) -> list[Issue]:
     """Report ambiguous or unnamed columns before interpreting a table."""
     issues: list[Issue] = []
     seen: dict[str, int] = {}
+    semantic_seen: dict[str, int] = {}
     for index, header in enumerate(headers, start=1):
         normalized = normalize_header(header)
         if not normalized:
             issues.append(Issue(1, f"column {index}", "empty_header_name", "error",
                                 "Column name is empty"))
-        elif normalized in seen:
+            continue
+        if normalized in seen:
             issues.append(Issue(1, str(header), "duplicate_header", "error",
                                 f"Column name duplicates column {seen[normalized]}"))
-        else:
-            seen[normalized] = index
-    return issues
+            continue
+        seen[normalized] = index
 
+        semantic_key = canonical_header_key(header)
+        if semantic_key.startswith("@"):
+            if semantic_key in semantic_seen:
+                field = semantic_key[1:]
+                issues.append(Issue(
+                    1,
+                    str(header),
+                    "ambiguous_semantic_header",
+                    "error",
+                    f"Column duplicates the {field} mapping in column {semantic_seen[semantic_key]}",
+                ))
+            else:
+                semantic_seen[semantic_key] = index
+    return issues
 
 def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     try:
