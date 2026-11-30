@@ -198,6 +198,7 @@
       profileDownloaded: "Профиль сохранён. Его можно загрузить в дополнительных правилах.",
       profileExportFailed: "Не удалось создать профиль.",
       incompleteRule: "Заполните все поля правила или удалите пустую строку.",
+      invalidThreshold: "Порог должен быть числом больше 0 и не больше 100.",
       chooseCategoryColumn: "Выберите или укажите столбец с категорией товара.",
       rulesLocalNote: "Правила применяются только к этой проверке, пока вы не сохраните профиль.",
       visualProfileConflict: "Сначала уберите загруженный TOML-профиль или очистите визуальные правила — смешивать два набора настроек нельзя.",
@@ -382,6 +383,7 @@
       profileDownloaded: "Profile saved. Upload it later in additional rules.",
       profileExportFailed: "The profile could not be created.",
       incompleteRule: "Complete every field in the rule or remove the empty row.",
+      invalidThreshold: "The threshold must be a number greater than 0 and no more than 100.",
       chooseCategoryColumn: "Choose or enter the column that contains product categories.",
       rulesLocalNote: "Rules apply to this check unless you save the profile.",
       visualProfileConflict: "Remove the uploaded TOML profile or clear the visual rules first. The two settings sources cannot be combined.",
@@ -653,6 +655,63 @@
 
   function appendVisualSettings(data, settingsJson = latestRulesJson) {
     if (settingsJson) data.append("rules", settingsJson);
+  }
+
+
+  function applyImportedProfile(settings) {
+    document.getElementById("builder-required-columns").value =
+      (settings.required_columns || []).join("\n");
+    document.getElementById("allowed-rules-list").replaceChildren();
+    (settings.allowed_values || []).forEach(addAllowedRuleRow);
+    document.getElementById("category-rules-list").replaceChildren();
+    (settings.category_rules || []).forEach(addCategoryRuleRow);
+
+    document.getElementById("builder-category-column").value = settings.category_column || "";
+    categoryColumnManuallySet = Boolean(settings.category_column);
+    document.getElementById("builder-validate-gtin").checked = Boolean(settings.validate_gtin);
+    document.getElementById("builder-price-threshold").value =
+      settings.price_drop_threshold == null ? "" : String(settings.price_drop_threshold);
+    document.getElementById("builder-stock-threshold").value =
+      settings.stock_drop_threshold == null ? "" : String(settings.stock_drop_threshold);
+    document.getElementById("builder-sheet-name").value = settings.sheet_name || "";
+    document.getElementById("builder-brand-name").value = settings.brand_name || "";
+    document.getElementById("builder-accent-color").value = settings.accent_color || "";
+
+    selectedColumnMappings = { ...(settings.columns || {}) };
+    if (settings.category_column) selectedColumnMappings.category = settings.category_column;
+    const profileInput = document.getElementById("profile-file");
+    profileInput.value = "";
+    document.getElementById("profile-name").textContent = "";
+    if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
+  }
+
+  async function importVisualProfile(file) {
+    const status = document.getElementById("profile-import-status");
+    status.textContent = "";
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024) {
+      showError(t("invalidProfile"));
+      return;
+    }
+    const data = new FormData();
+    data.append("profile", file);
+    try {
+      const response = await fetch("/api/profile/import", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok || !payload.result?.settings) {
+        throw new Error(payload.error || t("profileImportFailed"));
+      }
+      applyImportedProfile(payload.result.settings);
+      document.getElementById("profile-import-name").textContent = file.name;
+      status.textContent = t("profileImported");
+      document.getElementById("visual-rules").open = true;
+    } catch (error) {
+      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileImportFailed")));
+    }
   }
 
   async function downloadVisualProfile() {
@@ -1220,6 +1279,9 @@
   document.getElementById("add-allowed-rule").addEventListener("click", () => addAllowedRuleRow());
   document.getElementById("add-category-rule").addEventListener("click", () => addCategoryRuleRow());
   document.getElementById("download-profile").addEventListener("click", downloadVisualProfile);
+  document.getElementById("profile-import-file").addEventListener("change", (event) => {
+    importVisualProfile(event.target.files?.[0]);
+  });
   document.getElementById("builder-category-column").addEventListener("input", () => {
     categoryColumnManuallySet = true;
   });
