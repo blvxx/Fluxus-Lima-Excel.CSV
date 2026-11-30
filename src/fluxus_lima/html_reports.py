@@ -327,3 +327,37 @@ def render_template_comparison_html(
         accent_color,
         "\n".join(body),
     )
+
+
+
+def render_template_audit_html(
+    template_report: TemplateComparisonReport,
+    audit_report: AuditReport,
+    *,
+    brand_name: str = "Fluxus Lima",
+    accent_color: str = "#2563EB",
+) -> str:
+    """Render template structure and catalog quality findings in one offline HTML report."""
+    document = render_template_comparison_html(
+        template_report,
+        brand_name=brand_name,
+        accent_color=accent_color,
+    )
+    section = "\\n".join([
+        '<section class="panel"><h2>Catalog data-quality audit</h2>',
+        f'<p class="meta"><strong>Worksheet:</strong> {_e(audit_report.sheet or "n/a")}</p>',
+        '<div class="metrics">',
+        _metric("Rows checked", audit_report.rows_checked),
+        _metric("Catalog errors", audit_report.error_count,
+                "error" if audit_report.error_count else "ok"),
+        _metric("Catalog warnings", audit_report.warning_count,
+                "warning" if audit_report.warning_count else "ok"),
+        _metric("Catalog findings", len(audit_report.issues)),
+        "</div>",
+        "<h3>Findings</h3>",
+        _issue_table(audit_report.issues),
+        '<p class="muted">Only row numbers, column names, and issue descriptions are shown. '
+        'Cell values and SKU identifiers are not included.</p>',
+        "</section>",
+    ])
+    return document.replace("<footer>", section + "\\n<footer>", 1)
