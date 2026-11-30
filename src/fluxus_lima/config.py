@@ -54,6 +54,15 @@ def _optional_string(data: dict[str, Any], key: str, context: str) -> str | None
     return value.strip()
 
 
+def validate_accent_color(value: str) -> str:
+    """Validate a CSS hex color so it can be safely embedded in a local report."""
+    if not isinstance(value, str):
+        raise TypeError("Report accent color must be a hexadecimal color string")
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+        raise ValueError("Report accent color must use the #RRGGBB format")
+    return value.upper()
+
+
 def _threshold(data: dict[str, Any], key: str, default: float) -> float:
     value = data.get(key, default)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -118,11 +127,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
     if not isinstance(validate_gtin, bool):
         raise TypeError("validation.validate_gtin must be true or false")
 
-    accent_color = report.get("accent_color", DEFAULT_ACCENT_COLOR)
-    if not isinstance(accent_color, str):
-        raise TypeError("report.accent_color must be a hexadecimal color string")
-    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", accent_color):
-        raise ValueError("report.accent_color must use the #RRGGBB format")
+    accent_color = validate_accent_color(report.get("accent_color", DEFAULT_ACCENT_COLOR))
 
     return CatalogProfile(
         sku_column=_optional_string(columns, "sku", "[columns]"),
@@ -135,5 +140,5 @@ def load_profile(filename: str | Path) -> CatalogProfile:
         stock_drop_threshold=_threshold(comparison, "stock_drop_threshold", 80.0),
         sheet_name=_optional_string(workbook, "sheet_name", "[workbook]"),
         brand_name=_optional_string(report, "brand_name", "[report]"),
-        accent_color=accent_color.upper(),
+        accent_color=accent_color,
     )
