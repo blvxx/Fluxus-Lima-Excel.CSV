@@ -123,7 +123,7 @@ The CLI also works as a module:
 - HTML reports are self-contained and use no external scripts, fonts, stylesheets, or CDN resources.
 - `--include-values` is an explicit opt-in and should only be used for confidential reports.
 - Report output is written atomically and cannot overwrite either input catalog.
-- Input files are limited to 25 MiB, 200,000 data rows, 512 columns, and 5,000,000 cells.
+- Input files are limited to 25 MiB, 200,000 data rows, 512 columns, and 5,000,000 cells. XLSX ZIP containers are limited to 4,096 members, 128 MiB total uncompressed size, and 64 MiB per entry.
 
 ## Current limitations
 
