@@ -399,6 +399,9 @@ def _apply_csv(path: Path, selected_fixes: list[dict[str, Any]]) -> bytes:
         rows = list(csv.reader(stream, dialect))
 
     selected_cells = _selected_cells(selected_fixes)
+    selected_by_row: dict[int, list[tuple[int, dict[str, Any]]]] = {}
+    for (row_number, column_number), fix in selected_cells.items():
+        selected_by_row.setdefault(row_number, []).append((column_number, fix))
     output = io.StringIO(newline="")
     writer = csv.writer(
         output,
@@ -415,9 +418,7 @@ def _apply_csv(path: Path, selected_fixes: list[dict[str, Any]]) -> bytes:
         lineterminator="\\r\\n" if "\\r\\n" in sample else "\\n",
     )
     for row_number, row in enumerate(rows, start=1):
-        for (fix_row, fix_column), fix in selected_cells.items():
-            if fix_row != row_number:
-                continue
+        for fix_column, fix in selected_by_row.get(row_number, []):
             if not 1 <= fix_column <= len(row):
                 raise ValueError("A selected cell no longer exists. Preview again.")
             value = row[fix_column - 1]
