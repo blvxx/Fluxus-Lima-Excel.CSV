@@ -64,11 +64,6 @@ def upgrade() -> None:
         sa.Column("accepted_at", sa.BigInteger(), nullable=True),
     )
     op.create_index(
-        "ix_team_workspace_invitations_workspace_id",
-        "team_workspace_invitations",
-        ["workspace_id"],
-    )
-    op.create_index(
         "ix_workspace_invitations_workspace",
         "team_workspace_invitations",
         ["workspace_id"],
@@ -98,11 +93,6 @@ def upgrade() -> None:
         sa.Column("expires_at", sa.BigInteger(), nullable=False),
     )
     op.create_index(
-        "ix_team_workspace_runs_workspace_id",
-        "team_workspace_runs",
-        ["workspace_id"],
-    )
-    op.create_index(
         "ix_workspace_runs_workspace_created",
         "team_workspace_runs",
         ["workspace_id", "created_at"],
@@ -117,15 +107,10 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index("ix_workspace_runs_expiry", table_name="team_workspace_runs")
     op.drop_index("ix_workspace_runs_workspace_created", table_name="team_workspace_runs")
-    op.drop_index("ix_team_workspace_runs_workspace_id", table_name="team_workspace_runs")
     op.drop_table("team_workspace_runs")
 
     op.drop_index("ix_workspace_invitations_expiry", table_name="team_workspace_invitations")
     op.drop_index("ix_workspace_invitations_workspace", table_name="team_workspace_invitations")
-    op.drop_index(
-        "ix_team_workspace_invitations_workspace_id",
-        table_name="team_workspace_invitations",
-    )
     op.drop_table("team_workspace_invitations")
 
     op.drop_index("ix_workspace_members_subject", table_name="team_workspace_members")
