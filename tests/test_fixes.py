@@ -128,3 +128,110 @@ def test_preview_is_bounded_and_reports_truncation(tmp_path):
     assert preview["shown_fixes"] == 500
     assert preview["total_fixes"] == 510
     assert preview["truncated"] is True
+
+
+
+def test_csv_explicit_replacements_are_previewed_and_applied_to_a_copy(tmp_path):
+    source = tmp_path / "catalog.csv"
+    original = "SKU;Color;Status\nA-1;Blu;actve\nA-2;Blue;active\nA-3;Blu;active\n"
+    source.write_text(original, encoding="utf-8")
+    rules = [
+        {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+        {"column": "Status", "from_value": "actve", "to_value": "active"},
+    ]
+
+    preview = preview_whitespace_fixes(source, replacements=rules)
+    replacement_fixes = [item for item in preview["fixes"] if item.get("kind") == "replace"]
+
+    assert preview["total_fixes"] == 3
+    assert len(replacement_fixes) == 3
+    assert [item["fix_id"] for item in replacement_fixes] == [
+        "replace:1:2:2",
+        "replace:2:2:3",
+        "replace:1:4:2",
+    ]
+    assert all(item["before"] in {"Blu", "actve"} for item in replacement_fixes)
+
+    artifact = apply_whitespace_fixes(
+        source,
+        [replacement_fixes[0]["fix_id"], replacement_fixes[1]["fix_id"]],
+        expected_source_hash=preview["source_hash"],
+        replacements=rules,
+    )
+
+    assert artifact.applied_count == 2
+    assert source.read_text(encoding="utf-8") == original
+    rows = list(csv.reader(io.StringIO(artifact.content.decode("utf-8-sig")), delimiter=";"))
+    assert rows[1] == ["A-1", "Blue", "actve"]
+    assert rows[2] == ["A-2", "Blue", "active"]
+    assert rows[3] == ["A-3", "Blu", "active"]
+
+
+def test_explicit_replacements_are_exact_case_sensitive_and_skip_formulas(tmp_path):
+    source = tmp_path / "catalog.csv"
+    source.write_text(
+        "SKU;Color;Formula\nA-1;blu;=CONCAT(\"Bl\",\"u\")\nA-2;Blu;\n",
+        encoding="utf-8",
+    )
+    rules = [{"column": "Color", "from_value": "Blu", "to_value": "Blue"}]
+
+    preview = preview_whitespace_fixes(source, replacements=rules)
+
+    assert len(preview["fixes"]) == 1
+    assert preview["fixes"][0]["row"] == 3
+    assert preview["fixes"][0]["before"] == "Blu"
+
+
+def test_replacement_rules_reject_invalid_ambiguous_or_noop_entries(tmp_path):
+    from fluxus_lima.fixes import validate_replacement_rules
+
+    with pytest.raises(ValueError, match="cannot be empty"):
+        validate_replacement_rules([{"column": "Color", "from_value": "", "to_value": "Blue"}])
+    with pytest.raises(ValueError, match="must be different"):
+        validate_replacement_rules([{"column": "Color", "from_value": "Blue", "to_value": "Blue"}])
+    with pytest.raises(ValueError, match="only be replaced once"):
+        validate_replacement_rules([
+            {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+            {"column": " color ", "from_value": "blu", "to_value": "Azure"},
+        ])
+    with pytest.raises(ValueError, match="not found uniquely"):
+        preview_whitespace_fixes(
+            tmp_path / "catalog.csv",
+            replacements=[{"column": "Color", "from_value": "Blu", "to_value": "Blue"}],
+        )
+
+
+def test_xlsx_explicit_replacements_are_previewed_and_applied_without_changing_source(tmp_path):
+    source = tmp_path / "catalog.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Products"
+    sheet.append(["SKU", "Color", "Formula"])
+    sheet.append(["A-1", "Blu", "=SUM(1,2)"])
+    sheet.append(["A-2", "Blue", ""])
+    workbook.save(source)
+    workbook.close()
+    rules = [{"column": "Color", "from_value": "Blu", "to_value": "Blue"}]
+
+    preview = preview_whitespace_fixes(source, sheet_name="Products", replacements=rules)
+    replacement = next(item for item in preview["fixes"] if item.get("kind") == "replace")
+    assert replacement["fix_id"] == "replace:1:2:2"
+
+    artifact = apply_whitespace_fixes(
+        source,
+        [replacement["fix_id"]],
+        expected_source_hash=preview["source_hash"],
+        sheet_name="Products",
+        replacements=rules,
+    )
+    corrected_path = tmp_path / artifact.filename
+    corrected_path.write_bytes(artifact.content)
+    corrected = load_workbook(corrected_path, data_only=False)
+    original = load_workbook(source, data_only=False)
+    try:
+        assert corrected["Products"]["B2"].value == "Blue"
+        assert corrected["Products"]["C2"].value == "=SUM(1,2)"
+        assert original["Products"]["B2"].value == "Blu"
+    finally:
+        corrected.close()
+        original.close()
