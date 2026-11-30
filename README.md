@@ -35,6 +35,7 @@ Compare an older snapshot with a newer export:
 - Detect added and removed columns.
 - Flag prices changed to zero and large price drops.
 - Flag stock changed to zero and large stock drops.
+- Flag barcode changes/removals/additions and product names cleared between snapshots.
 - Warn about mass product removal.
 - Run quality checks against the candidate catalog.
 - Skip duplicate SKU groups rather than guessing which rows match.
