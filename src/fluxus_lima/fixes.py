@@ -43,6 +43,7 @@ class FixPreview:
     before: str
     after: str
     kind: str = "trim"
+    column_index: int = 0
 
 
 @dataclass(frozen=True)
@@ -150,6 +151,7 @@ def _replacement_proposals(
                 before=value,
                 after=rule["to_value"],
                 kind="replace",
+                column_index=column_index + 1,
             ))
     return proposals, total_fixes
 
@@ -218,6 +220,11 @@ def preview_whitespace_fixes(
                     raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
                 rows.append(row)
             proposals, total_fixes = _proposals(headers, rows)
+            replace_proposals, replace_total = _replacement_proposals(
+                headers, rows, validated_replacements
+            )
+            proposals.extend(replace_proposals[: max(0, MAX_FIX_PROPOSALS - len(proposals))])
+            total_fixes += replace_total
         finally:
             workbook.close()
     else:
@@ -235,7 +242,19 @@ def preview_whitespace_fixes(
             "trim_and_explicit_replacements"
             if validated_replacements else "trim_surrounding_whitespace"
         ),
-        "fixes": [proposal.__dict__ for proposal in proposals],
+        "fixes": [
+            {
+                **{
+                    key: getattr(proposal, key)
+                    for key in ("fix_id", "row", "column", "before", "after")
+                },
+                **(
+                    {"kind": "replace", "column_index": proposal.column_index}
+                    if proposal.kind == "replace" else {}
+                ),
+            }
+            for proposal in proposals
+        ],
         "total_fixes": total_fixes,
         "shown_fixes": len(proposals),
         "truncated": total_fixes > MAX_FIX_PROPOSALS,
@@ -268,6 +287,7 @@ def _proposals(
                 column=headers[index] or f"column {index + 1}",
                 before=value,
                 after=value.strip(),
+                column_index=index + 1,
             ))
     return proposals, total_fixes
 
@@ -330,9 +350,20 @@ def apply_whitespace_fixes(
 def _selected_cells(fixes: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
     selected: dict[tuple[int, int], dict[str, Any]] = {}
     for fix in fixes:
-        if fix["kind"] not in {"trim", "replace"}:
+        if fix.get("kind", "trim") not in {"trim", "replace"}:
             raise ValueError("A selected correction type is not supported.")
-        location = (int(fix["row"]), int(fix["column_index"]))
+        fix_id = str(fix["fix_id"])
+        if fix_id.startswith("replace:"):
+            pieces = fix_id.split(":")
+            if len(pieces) != 4:
+                raise ValueError("A selected replacement identifier is invalid.")
+            row_number, column_number = int(pieces[2]), int(pieces[3])
+        else:
+            pieces = fix_id.split(":")
+            if len(pieces) != 2:
+                raise ValueError("A selected correction identifier is invalid.")
+            row_number, column_number = int(pieces[0]), int(pieces[1])
+        location = (row_number, column_number)
         if location in selected:
             raise ValueError("Two selected corrections target the same cell.")
         selected[location] = fix
@@ -342,7 +373,7 @@ def _selected_cells(fixes: list[dict[str, Any]]) -> dict[tuple[int, int], dict[s
 def _matches_preview(value: Any, fix: dict[str, Any]) -> bool:
     if value != fix["before"]:
         return False
-    if fix["kind"] == "trim":
+    if fix.get("kind", "trim") == "trim":
         return _is_trim_candidate(value)
     return (
         isinstance(value, str)
