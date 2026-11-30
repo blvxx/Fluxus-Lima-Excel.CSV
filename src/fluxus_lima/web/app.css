@@ -194,3 +194,6 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+.error-banner { margin-top: 13px; padding: 11px 13px; border: 1px solid #f1caca; border-radius: 8px; background: #fff5f4; color: #a53d3d; font-size: 10px; line-height: 1.5; }
