@@ -80,6 +80,12 @@ class TeamSettings:
         )
 
     def validate(self) -> None:
+        if urlparse(self.oidc_jwks_url).scheme != "https":
+            raise ValueError("OIDC JWKS URL must use HTTPS.")
+        if urlparse(self.oidc_issuer).scheme != "https":
+            raise ValueError("OIDC issuer must use HTTPS.")
+        if not self.oidc_audience.strip():
+            raise ValueError("OIDC audience cannot be empty.")
         if len(self.file_fingerprint_secret.encode("utf-8")) < 32:
             raise ValueError("TEAM_FILE_FINGERPRINT_SECRET must contain at least 32 bytes.")
         if self.report_retention_days < 1 or self.report_retention_days > 365:
