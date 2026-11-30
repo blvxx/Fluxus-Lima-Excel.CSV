@@ -14,9 +14,10 @@ The goal is to learn which catalog problems recur and whether a local preflight 
 - Allows teams to require non-empty values in selected columns.
 - Compares old/new snapshots by SKU and detects added, removed, and changed products.
 - Flags zeroed prices, large price drops, zeroed stock, large stock drops, and mass removals.
-- Produces JSON or Markdown reports; source files remain local and unchanged.
+- Compares a filled XLSX workbook with the original seller-account template, checking worksheet names/order and product headers.
+- Produces JSON, Markdown, or offline branded HTML reports; source files remain local and unchanged.
 
-This is an early prototype. It does not validate official WB/Ozon templates, category-specific attributes, GTIN check digits, or legal compliance. It does not connect to seller accounts or automatically repair files.
+This is an early prototype. Template preflight checks workbook structure against a supplied original XLSX; it does not validate category-specific required attributes, dictionary values, all cell-level upload rules, or legal compliance. It does not connect to seller accounts or automatically repair files.
 
 ## No files are needed for the first conversation
 
