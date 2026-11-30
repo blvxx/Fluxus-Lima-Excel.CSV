@@ -11,13 +11,20 @@ from . import __version__
 from .audit import audit_file
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile, validate_accent_color
-from .html_reports import render_audit_html, render_comparison_html
+from .html_reports import (
+    render_audit_html,
+    render_comparison_html,
+    render_template_comparison_html,
+)
 from .reports import (
     render_comparison_json,
     render_comparison_markdown,
     render_json,
     render_markdown,
+    render_template_json,
+    render_template_markdown,
 )
+from .template_preflight import compare_template_files
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "input",
         type=Path,
-        help="Catalog to audit, or baseline catalog when --compare is used",
+        help="Catalog to audit, candidate workbook for --template, or baseline for --compare",
     )
     parser.add_argument(
         "--compare",
@@ -37,13 +44,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Compare INPUT baseline with this newer CSV/XLSX catalog",
     )
     parser.add_argument(
+        "--template",
+        type=Path,
+        metavar="ORIGINAL_XLSX",
+        help="Preflight INPUT workbook against a freshly downloaded blank XLSX template",
+    )
+    parser.add_argument(
         "--profile",
         type=Path,
         help="Load reusable column mappings and validation rules from a TOML profile",
     )
     parser.add_argument(
         "--sheet",
-        help="Worksheet name to inspect in XLSX files (overrides the profile)",
+        help="Worksheet to inspect; also selects the data sheet for --template (overrides the profile)",
+    )
+    parser.add_argument(
+        "--header-row",
+        type=int,
+        help="Explicit 1-based header row for --template (rows 1–30)",
     )
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--brand-name", help="Brand name for HTML reports (overrides the profile)")
@@ -146,6 +164,8 @@ def _resolved_required_columns(
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.header_row is not None and not args.template:
+            raise ValueError("--header-row can only be used with --template")
         profile = _resolve_profile(args)
         sku_column = args.sku_column or profile.sku_column
         barcode_column = args.barcode_column or profile.barcode_column
@@ -163,7 +183,40 @@ def main(argv: list[str] | None = None) -> int:
             else profile.accent_color
         )
 
-        if args.compare:
+        if args.template:
+            if args.compare:
+                raise ValueError("--template and --compare cannot be used together")
+            if args.include_values:
+                raise ValueError("--include-values is only available with --compare")
+            if (
+                args.price_drop_threshold is not None
+                or args.stock_drop_threshold is not None
+            ):
+                raise ValueError("Comparison thresholds can only be used with --compare")
+
+            report = compare_template_files(
+                args.template,
+                args.input,
+                sheet_name=sheet_name,
+                header_row=args.header_row,
+            )
+            if args.format == "json":
+                content = render_template_json(report)
+            elif args.format == "html":
+                content = render_template_comparison_html(
+                    report,
+                    brand_name=brand_name,
+                    accent_color=accent_color,
+                )
+            else:
+                content = render_template_markdown(report)
+            inputs = [args.input, args.template]
+            exit_code = _exit_code(
+                args.fail_on,
+                errors=report.error_count,
+                warnings=report.warning_count,
+            )
+        elif args.compare:
             price_threshold = (
                 args.price_drop_threshold
                 if args.price_drop_threshold is not None

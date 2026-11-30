@@ -7,6 +7,7 @@ import json
 
 from .audit import AuditReport
 from .comparison import ComparisonReport, RowChange
+from .template_preflight import TemplateComparisonReport
 
 
 def render_json(report: AuditReport) -> str:
@@ -163,3 +164,18 @@ def render_comparison_markdown(
         summary.append("> SKU identifiers and raw cell values are hidden. Use `--include-values` only for confidential reports.")
         summary.append("")
     return "\n".join(summary)
+
+
+
+def render_template_json(report: TemplateComparisonReport) -> str:
+    """Render a privacy-aware marketplace template preflight as JSON."""
+    from .template_reports import render_template_json as render
+
+    return render(report)
+
+
+def render_template_markdown(report: TemplateComparisonReport) -> str:
+    """Render a marketplace template preflight as Markdown."""
+    from .template_reports import render_template_markdown as render
+
+    return render(report)

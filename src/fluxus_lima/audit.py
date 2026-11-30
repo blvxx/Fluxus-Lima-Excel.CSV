@@ -25,8 +25,8 @@ MAX_XLSX_UNCOMPRESSED_SIZE = 128 * 1024 * 1024
 MAX_XLSX_ENTRY_SIZE = 64 * 1024 * 1024
 
 ALIASES = {
-    "sku": ("sku", "артикул", "артикул продавца", "vendorcode", "vendor_code"),
-    "barcode": ("barcode", "штрихкод", "ean", "gtin"),
+    "sku": ("sku", "артикул", "артикул продавца", "артикул wb", "артикул товара", "vendorcode", "vendor_code"),
+    "barcode": ("barcode", "штрихкод", "штрихкод товара", "баркод", "баркод товара", "ean", "gtin"),
     "price": ("price", "цена", "цена продажи", "розничная цена"),
     "stock": ("stock", "остаток", "остатки", "количество", "доступный остаток"),
     "name": ("name", "название", "наименование", "productname", "product_name", "title"),
