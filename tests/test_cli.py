@@ -106,32 +106,42 @@ def test_cli_uses_profile_for_columns_and_required_fields(tmp_path):
 
 
 def test_cli_profile_comparison_thresholds_can_be_overridden(tmp_path):
+    import json
+
     baseline = tmp_path / "before.csv"
     candidate = tmp_path / "after.csv"
     profile = tmp_path / "profile.toml"
-    baseline.write_text("SKU;Price;Stock;Name\nA;100;10;Desk\n", encoding="utf-8")
-    candidate.write_text("SKU;Price;Stock;Name\nA;75;5;Desk\n", encoding="utf-8")
+    profile_report = tmp_path / "profile-report.json"
+    override_report = tmp_path / "override-report.json"
+    baseline.write_text("SKU;Price;Stock;Name\\nA;100;10;Desk\\n", encoding="utf-8")
+    candidate.write_text("SKU;Price;Stock;Name\\nA;75;5;Desk\\n", encoding="utf-8")
     profile.write_text(
-        "version = 1\n"
-        "[comparison]\n"
-        "price_drop_threshold = 20\n"
-        "stock_drop_threshold = 40\n",
+        "version = 1\\n"
+        "[comparison]\\n"
+        "price_drop_threshold = 20\\n"
+        "stock_drop_threshold = 40\\n",
         encoding="utf-8",
     )
 
     profile_exit = main([
         str(baseline), "--compare", str(candidate),
-        "--profile", str(profile), "--format", "json", "--fail-on", "warning",
+        "--profile", str(profile), "--format", "json", "--output", str(profile_report),
+        "--fail-on", "warning",
     ])
     override_exit = main([
         str(baseline), "--compare", str(candidate),
         "--profile", str(profile), "--price-drop-threshold", "30",
-        "--stock-drop-threshold", "60", "--format", "json", "--fail-on", "warning",
+        "--stock-drop-threshold", "60", "--format", "json", "--output", str(override_report),
+        "--fail-on", "error",
     ])
 
     assert profile_exit == 1
     assert override_exit == 0
-
+    assert json.loads(profile_report.read_text(encoding="utf-8"))["review_flags"] == {
+        "large_price_drop": 1,
+        "large_stock_drop": 1,
+    }
+    assert json.loads(override_report.read_text(encoding="utf-8"))["review_flags"] == {}
 
 def test_cli_profile_can_be_overridden_with_no_validate_gtin(tmp_path):
     source = tmp_path / "catalog.csv"
@@ -142,9 +152,12 @@ def test_cli_profile_can_be_overridden_with_no_validate_gtin(tmp_path):
         encoding="utf-8",
     )
 
-    enabled_exit = main([str(source), "--profile", str(profile), "--format", "json"])
+    enabled_exit = main([
+        str(source), "--profile", str(profile), "--format", "json", "--fail-on", "warning",
+    ])
     disabled_exit = main([
-        str(source), "--profile", str(profile), "--no-validate-gtin", "--format", "json",
+        str(source), "--profile", str(profile), "--no-validate-gtin",
+        "--format", "json", "--fail-on", "warning",
     ])
 
     assert enabled_exit == 1
