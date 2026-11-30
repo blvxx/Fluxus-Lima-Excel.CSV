@@ -113,6 +113,17 @@ def test_local_server_serves_nonce_protected_ui_and_requires_session_token():
             payload = json.loads(response.read())
         assert payload["ok"] is True
         assert payload["storage"] == "local"
+
+        forged_origin = Request(
+            origin + "/api/health",
+            headers={
+                "X-Fluxus-Token": "test-session-token",
+                "Origin": "http://example.invalid",
+            },
+        )
+        with pytest.raises(HTTPError) as forbidden_origin:
+            urlopen(forged_origin, timeout=3)
+        assert forbidden_origin.value.code == 403
     finally:
         server.shutdown()
         server.server_close()
