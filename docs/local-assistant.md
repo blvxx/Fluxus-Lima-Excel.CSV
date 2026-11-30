@@ -18,7 +18,7 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 | Application | application.py | User-facing workflows that compose the core and return privacy-aware results |
 | Local transport | webapp.py | Loopback HTTP server, upload parsing, session guard, short-lived temporary files |
 | Web UI | web/ | Bilingual workflow screens, file selection, friendly findings, report download |
-| Desktop shell | desktop.py | Native pywebview window around the authenticated loopback server; no duplicated business logic |
+| Desktop shell | desktop.py, desktop_entry.py | Native pywebview window around the authenticated loopback server; no duplicated business logic |
 | Local persistence | Planned | Explicitly saved profiles and optional local history; no source catalog copies by default |
 | Team/cloud transport | Future optional edition | Authentication, tenant separation, job queue, retention and deletion policies |
 
