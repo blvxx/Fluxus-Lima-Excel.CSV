@@ -452,6 +452,12 @@
 
   function setMode(next) {
     mode = next;
+    if (mode !== "audit" && !categoryColumnManuallySet) {
+      document.getElementById("builder-category-column").value = "";
+    } else if (mode === "audit" && !categoryColumnManuallySet) {
+      document.getElementById("builder-category-column").value =
+        selectedColumnMappings.category || "";
+    }
     document.querySelectorAll("[data-panel]").forEach((panel) => {
       panel.classList.toggle("hidden", panel.dataset.panel !== mode);
     });
