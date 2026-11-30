@@ -82,3 +82,48 @@ def test_rejects_unsupported_and_oversized_files(tmp_path):
         assert "25 MiB" in str(exc)
     else:
         raise AssertionError("Expected oversized file to fail")
+
+
+
+def test_vendor_code_alias_and_duplicate_header_validation(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("Vendor Code;Price\nV-001;10\n", encoding="utf-8")
+    report = audit_file(path)
+    assert report.error_count == 0
+
+    duplicate = tmp_path / "duplicate.csv"
+    duplicate.write_text("SKU;sku;Price\nA;A;10\n", encoding="utf-8")
+    duplicate_report = audit_file(duplicate)
+    assert duplicate_report.issues[0].code == "duplicate_header"
+
+
+def test_empty_header_name_is_reported(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;;Price\nA;extra;10\n", encoding="utf-8")
+    report = audit_file(path)
+    assert report.issues[0].code == "empty_header_name"
+    assert report.error_count == 1
+
+
+def test_locale_number_parsing():
+    from decimal import Decimal
+
+    from fluxus_lima.audit import _number
+
+    assert _number("1 234,56") == Decimal("1234.56")
+    assert _number("1.234,56") == Decimal("1234.56")
+    assert _number("1,234.56") == Decimal("1234.56")
+    assert _number("1,234") == Decimal("1.234")
+    assert _number("NaN") is None
+
+
+def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
+    path = tmp_path / "broken.xlsx"
+    path.write_bytes(b"not an xlsx archive")
+
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "Unable to read XLSX workbook" in str(exc)
+    else:
+        raise AssertionError("Expected malformed XLSX to fail safely")
