@@ -64,6 +64,13 @@ Explicitly map non-standard columns:
 
     fluxus-lima catalog.csv --sku-column "Код товара" --price-column "Розничная стоимость"
 
+Reuse a client's rules with a TOML profile:
+
+    fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml
+    fluxus-lima before.csv --compare after.csv --profile profiles/marketplace-example.toml
+
+CLI options override profile column mappings and thresholds. Repeated `--required-column` options add to the profile's required fields; `--no-validate-gtin` explicitly disables GTIN validation from a profile.
+
 Compare two catalog snapshots (old file first, new file second):
 
     fluxus-lima catalog-before.csv --compare catalog-after.csv
@@ -120,7 +127,7 @@ The CLI also works as a module:
 
 We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-See [pilot discovery questions](docs/pilot-feedback.md) and [catalog comparison guide](docs/catalog-comparison.md).
+See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), and [TOML profile guide](docs/profiles.md).
 
 Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
 
