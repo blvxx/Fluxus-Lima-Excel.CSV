@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Any
 
 MAX_PROFILE_SIZE = 256 * 1024
 SUPPORTED_PROFILE_VERSION = 1
+DEFAULT_ACCENT_COLOR = "#2563EB"
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,8 @@ class CatalogProfile:
     price_drop_threshold: float = 50.0
     stock_drop_threshold: float = 80.0
     sheet_name: str | None = None
+    brand_name: str | None = None
+    accent_color: str = DEFAULT_ACCENT_COLOR
 
 
 def _table(data: dict[str, Any], key: str) -> dict[str, Any]:
@@ -91,6 +95,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
     validation = _table(data, "validation")
     comparison = _table(data, "comparison")
     workbook = _table(data, "workbook")
+    report = _table(data, "report")
 
     _reject_unknown(
         columns,
@@ -100,6 +105,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
     _reject_unknown(validation, {"validate_gtin"}, "[validation]")
     _reject_unknown(comparison, {"price_drop_threshold", "stock_drop_threshold"}, "[comparison]")
     _reject_unknown(workbook, {"sheet_name"}, "[workbook]")
+    _reject_unknown(report, {"brand_name", "accent_color"}, "[report]")
 
     required = columns.get("required", [])
     if not isinstance(required, list) or any(
@@ -112,6 +118,12 @@ def load_profile(filename: str | Path) -> CatalogProfile:
     if not isinstance(validate_gtin, bool):
         raise TypeError("validation.validate_gtin must be true or false")
 
+    accent_color = report.get("accent_color", DEFAULT_ACCENT_COLOR)
+    if not isinstance(accent_color, str):
+        raise TypeError("report.accent_color must be a hexadecimal color string")
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", accent_color):
+        raise ValueError("report.accent_color must use the #RRGGBB format")
+
     return CatalogProfile(
         sku_column=_optional_string(columns, "sku", "[columns]"),
         barcode_column=_optional_string(columns, "barcode", "[columns]"),
@@ -122,4 +134,6 @@ def load_profile(filename: str | Path) -> CatalogProfile:
         price_drop_threshold=_threshold(comparison, "price_drop_threshold", 50.0),
         stock_drop_threshold=_threshold(comparison, "stock_drop_threshold", 80.0),
         sheet_name=_optional_string(workbook, "sheet_name", "[workbook]"),
+        brand_name=_optional_string(report, "brand_name", "[report]"),
+        accent_color=accent_color.upper(),
     )
