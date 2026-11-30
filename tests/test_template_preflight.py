@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from openpyxl import Workbook
@@ -335,3 +338,31 @@ def test_html_template_report_escapes_untrusted_sheet_and_header_names(tmp_path)
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_report
     assert "<script>alert(1)</script>" not in html_report
     assert "https://" not in html_report.lower()
+
+
+
+def test_synthetic_demo_generator_creates_matching_and_broken_workbooks(tmp_path):
+    script = Path(__file__).parents[1] / "examples" / "create_template_preflight_demo.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--output-dir", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    template = tmp_path / "template_original.xlsx"
+    filled = tmp_path / "template_filled.xlsx"
+    broken = tmp_path / "template_broken.xlsx"
+
+    assert template.is_file()
+    assert filled.is_file()
+    assert broken.is_file()
+    assert str(template) in result.stdout
+
+    matching = compare_template_files(template, filled)
+    mismatching = compare_template_files(template, broken)
+
+    assert matching.error_count == 0
+    assert matching.marketplace_hint == "possible_wildberries"
+    assert mismatching.error_count == 1
+    assert mismatching.issues[0].code == "worksheet_column_order_changed"

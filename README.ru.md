@@ -90,6 +90,14 @@ fluxus-lima catalog.xlsx \
 fluxus-lima catalog.xlsx --sheet "Товары" --validate-gtin
 ```
 
+Сгенерируйте безопасную демонстрационную пару XLSX с вымышленными товарами:
+
+```bash
+python examples/create_template_preflight_demo.py
+fluxus-lima examples/template_filled.xlsx --template examples/template_original.xlsx
+fluxus-lima examples/template_broken.xlsx --template examples/template_original.xlsx
+```
+
 Сравнение заполненной книги с оригинальным шаблоном маркетплейса:
 
 ```bash

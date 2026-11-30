@@ -6,6 +6,16 @@ Fluxus Lima can compare a filled XLSX workbook with the original blank template 
 
 The filled workbook is the positional input. `--template` points to the untouched original. The comparison is local and read-only.
 
+## Try it without customer data
+
+Generate a blank synthetic template, a structurally matching filled workbook, and a deliberately modified workbook:
+
+    python examples/create_template_preflight_demo.py
+    fluxus-lima examples/template_filled.xlsx --template examples/template_original.xlsx
+    fluxus-lima examples/template_broken.xlsx --template examples/template_original.xlsx
+
+All demo product rows are invented. The generated workbooks are local files and are not uploaded or committed to the repository.
+
 ## What is compared
 
 - Worksheet names: missing and unexpected sheets are errors.

@@ -95,6 +95,12 @@ Command-line branding overrides are also available:
 
     fluxus-lima catalog.xlsx --format html --brand-name "Your Agency" --accent-color "#1D4ED8" --output report.html
 
+Generate a safe synthetic workbook pair and try template preflight:
+
+    python examples/create_template_preflight_demo.py
+    fluxus-lima examples/template_filled.xlsx --template examples/template_original.xlsx
+    fluxus-lima examples/template_broken.xlsx --template examples/template_original.xlsx
+
 Compare a filled workbook against a freshly downloaded marketplace template:
 
     fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx

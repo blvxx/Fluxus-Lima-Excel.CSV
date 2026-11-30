@@ -11,3 +11,8 @@ dist/
 htmlcov/
 .DS_Store
 Thumbs.db
+
+# Generated local template-preflight demo workbooks
+examples/template_original.xlsx
+examples/template_filled.xlsx
+examples/template_broken.xlsx
