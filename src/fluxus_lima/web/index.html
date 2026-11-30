@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f5f7fb">
   <title>Fluxus Lima — помощник по каталогам</title>
   <link rel="stylesheet" href="/assets/app.css">
-  <script src="/session.js" defer></script>
+  <!-- FLUXUS_SESSION -->
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
         <span class="brand-name">Fluxus Lima</span>
       </a>
       <div class="top-actions">
-        <span class="local-pill"><span class="status-dot"></span><span data-i18n="localPill">Файлы остаются на компьютере</span></span>
+        <span class="local-pill"><span class="status-dot"></span><span data-i18n="local">Файлы остаются на компьютере</span></span>
         <div class="language-switch" role="group" aria-label="Language">
           <button type="button" class="language-button active" data-lang="ru" aria-pressed="true">RU</button>
           <button type="button" class="language-button" data-lang="en" aria-pressed="false">EN</button>
@@ -30,8 +30,8 @@
       <section id="homeView" class="home-view">
         <div class="hero">
           <div class="eyebrow"><span class="eyebrow-mark"></span><span data-i18n="eyebrow">ПРОВЕРКА ТОВАРНЫХ КАТАЛОГОВ</span></div>
-          <h1 data-i18n="heroTitle">Порядок в каталоге.<br><span>Без лишней сложности.</span></h1>
-          <p class="hero-copy" data-i18n="heroCopy">Загрузите Excel или CSV. Fluxus Lima проверит данные, объяснит проблемы и поможет подготовить аккуратную копию.</p>
+          <h1 data-i18n="hero">Порядок в каталоге.<br><span>Без лишней сложности.</span></h1>
+          <p class="hero-copy" data-i18n="intro">Загрузите Excel или CSV. Fluxus Lima проверит данные, объяснит проблемы и поможет подготовить аккуратную копию.</p>
           <div class="hero-points">
             <span><span class="check-icon">✓</span><span data-i18n="point1">Без терминала</span></span>
             <span><span class="check-icon">✓</span><span data-i18n="point2">Локальная обработка</span></span>
@@ -42,7 +42,7 @@
         <div class="section-heading">
           <div>
             <h2 data-i18n="chooseTask">Что вы хотите сделать?</h2>
-            <p data-i18n="chooseTaskCopy">Выберите задачу — мы проведём вас через несколько простых шагов.</p>
+            <p data-i18n="chooseCopy">Выберите задачу — мы проведём вас через несколько простых шагов.</p>
           </div>
         </div>
 
@@ -51,8 +51,8 @@
             <span class="task-icon icon-audit" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8.5 12h7M8.5 15.5h4.5"/></svg>
             </span>
-            <span class="task-title" data-i18n="auditTitle">Проверить каталог</span>
-            <span class="task-description" data-i18n="auditDescription">Найти пустые поля, повторы, проблемы с ценами, остатками и характеристиками.</span>
+            <span class="task-title" data-i18n="audit">Проверить каталог</span>
+            <span class="task-description" data-i18n="auditDesc">Найти пустые поля, повторы, проблемы с ценами, остатками и характеристиками.</span>
             <span class="task-link"><span data-i18n="start">Начать</span><span aria-hidden="true">→</span></span>
           </button>
 
@@ -60,8 +60,8 @@
             <span class="task-icon icon-compare" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M8 5H4v14h4M16 5h4v14h-4M9 8l-3 3 3 3M15 10l3 3-3 3M6 11h7M18 13h-7"/></svg>
             </span>
-            <span class="task-title" data-i18n="compareTitle">Сравнить две версии</span>
-            <span class="task-description" data-i18n="compareDescription">Узнать, какие товары добавились, исчезли или изменились между выгрузками.</span>
+            <span class="task-title" data-i18n="compare">Сравнить две версии</span>
+            <span class="task-description" data-i18n="compareDesc">Узнать, какие товары добавились, исчезли или изменились между выгрузками.</span>
             <span class="task-link"><span data-i18n="start">Начать</span><span aria-hidden="true">→</span></span>
           </button>
 
@@ -69,8 +69,8 @@
             <span class="task-icon icon-template" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM5 9h14M10 9v11M15 9v11M5 14h14"/><path d="m8 6.5 1.2 1.2L11.5 5"/></svg>
             </span>
-            <span class="task-title" data-i18n="templateTitle">Проверить шаблон</span>
-            <span class="task-description" data-i18n="templateDescription">Сверить заполненный Excel с оригинальным шаблоном маркетплейса.</span>
+            <span class="task-title" data-i18n="template">Проверить шаблон</span>
+            <span class="task-description" data-i18n="templateDesc">Сверить заполненный Excel с оригинальным шаблоном маркетплейса.</span>
             <span class="task-link"><span data-i18n="start">Начать</span><span aria-hidden="true">→</span></span>
           </button>
         </div>
@@ -78,16 +78,16 @@
         <div class="how-card">
           <div class="how-icon" aria-hidden="true">✦</div>
           <div>
-            <strong data-i18n="howTitle">Можно начать без настроек</strong>
-            <p data-i18n="howCopy">Программа сама попробует распознать формат файла и названия столбцов. Дополнительные правила можно подключить позже.</p>
+            <strong data-i18n="quickTitle">Можно начать без настроек</strong>
+            <p data-i18n="quickCopy">Программа сама попробует распознать формат файла и названия столбцов. Дополнительные правила можно подключить позже.</p>
           </div>
         </div>
       </section>
 
       <section id="workspaceView" class="workspace-view hidden">
-        <button id="backButton" class="back-button" type="button"><span aria-hidden="true">←</span><span data-i18n="backHome">Все задачи</span></button>
+        <button id="backButton" class="back-button" type="button"><span aria-hidden="true">←</span><span data-i18n="allTasks">Все задачи</span></button>
         <div class="workspace-heading">
-          <div class="eyebrow"><span class="eyebrow-mark"></span><span data-i18n="workspaceEyebrow">ПОШАГОВАЯ ПРОВЕРКА</span></div>
+          <div class="eyebrow"><span class="eyebrow-mark"></span><span data-i18n="step">ПОШАГОВАЯ ПРОВЕРКА</span></div>
           <h1 id="workspaceTitle"></h1>
           <p id="workspaceCopy" class="hero-copy"></p>
         </div>
@@ -96,15 +96,15 @@
           <section class="work-card">
             <div class="step-heading">
               <span class="step-number">1</span>
-              <div><h2 data-i18n="chooseFiles">Выберите файлы</h2><p data-i18n="chooseFilesCopy">Подойдут файлы Excel (.xlsx) и CSV.</p></div>
+              <div><h2 data-i18n="files">Выберите файлы</h2><p data-i18n="filesCopy">Подойдут файлы Excel (.xlsx) и CSV.</p></div>
             </div>
 
             <div id="auditFields" class="file-fields hidden">
               <label class="upload-zone" for="auditFile">
                 <input id="auditFile" type="file" accept=".csv,.xlsx">
                 <span class="upload-symbol" aria-hidden="true">↑</span>
-                <strong data-i18n="dropFile">Перетащите файл сюда</strong>
-                <span data-i18n="orBrowse">или нажмите, чтобы выбрать на компьютере</span>
+                <strong data-i18n="drop">Перетащите файл сюда</strong>
+                <span data-i18n="browse">или нажмите, чтобы выбрать на компьютере</span>
                 <span id="auditFileName" class="selected-file" data-i18n="noFile">Файл пока не выбран</span>
               </label>
             </div>
@@ -112,30 +112,30 @@
             <div id="compareFields" class="file-fields hidden">
               <label class="file-field" for="baselineFile">
                 <span class="file-field-number">A</span>
-                <span class="file-field-text"><strong data-i18n="oldVersion">Старая версия</strong><small data-i18n="oldVersionCopy">Файл, с которого начинаем сравнение</small></span>
+                <span class="file-field-text"><strong data-i18n="old">Старая версия</strong><small data-i18n="oldCopy">Файл, с которого начинаем сравнение</small></span>
                 <input id="baselineFile" type="file" accept=".csv,.xlsx">
-                <span id="baselineFileName" class="file-name" data-i18n="selectFile">Выбрать файл</span>
+                <span id="baselineFileName" class="file-name" data-i18n="select">Выбрать файл</span>
               </label>
               <label class="file-field" for="candidateFile">
                 <span class="file-field-number">B</span>
-                <span class="file-field-text"><strong data-i18n="newVersion">Новая версия</strong><small data-i18n="newVersionCopy">Файл, который нужно проверить</small></span>
+                <span class="file-field-text"><strong data-i18n="new">Новая версия</strong><small data-i18n="newCopy">Файл, который нужно проверить</small></span>
                 <input id="candidateFile" type="file" accept=".csv,.xlsx">
-                <span id="candidateFileName" class="file-name" data-i18n="selectFile">Выбрать файл</span>
+                <span id="candidateFileName" class="file-name" data-i18n="select">Выбрать файл</span>
               </label>
             </div>
 
             <div id="templateFields" class="file-fields hidden">
               <label class="file-field" for="templateFile">
                 <span class="file-field-number">1</span>
-                <span class="file-field-text"><strong data-i18n="blankTemplate">Исходный пустой шаблон</strong><small data-i18n="blankTemplateCopy">Оригинальный файл из кабинета маркетплейса</small></span>
+                <span class="file-field-text"><strong data-i18n="blank">Исходный пустой шаблон</strong><small data-i18n="blankCopy">Оригинальный файл из кабинета маркетплейса</small></span>
                 <input id="templateFile" type="file" accept=".xlsx">
-                <span id="templateFileName" class="file-name" data-i18n="selectFile">Выбрать файл</span>
+                <span id="templateFileName" class="file-name" data-i18n="select">Выбрать файл</span>
               </label>
               <label class="file-field" for="filledTemplateFile">
                 <span class="file-field-number">2</span>
-                <span class="file-field-text"><strong data-i18n="filledTemplate">Заполненный файл</strong><small data-i18n="filledTemplateCopy">Файл, который вы собираетесь загрузить</small></span>
+                <span class="file-field-text"><strong data-i18n="filled">Заполненный файл</strong><small data-i18n="filledCopy">Файл, который вы собираетесь загрузить</small></span>
                 <input id="filledTemplateFile" type="file" accept=".xlsx">
-                <span id="filledTemplateFileName" class="file-name" data-i18n="selectFile">Выбрать файл</span>
+                <span id="filledTemplateFileName" class="file-name" data-i18n="select">Выбрать файл</span>
               </label>
             </div>
 
@@ -145,7 +145,7 @@
                 <p data-i18n="profileCopy">Загрузите TOML-профиль, если у вас уже настроены свои столбцы и правила. Без него используются стандартные проверки.</p>
                 <label class="profile-picker" for="profileFile">
                   <span class="profile-icon" aria-hidden="true">⚙</span>
-                  <span><strong data-i18n="profileLabel">Профиль правил (.toml)</strong><small id="profileFileName" data-i18n="noProfile">Профиль не выбран</small></span>
+                  <span><strong data-i18n="profile">Профиль правил (.toml)</strong><small id="profileFileName" data-i18n="noProfile">Профиль не выбран</small></span>
                   <input id="profileFile" type="file" accept=".toml">
                   <span class="file-name" data-i18n="choose">Выбрать</span>
                 </label>
@@ -153,27 +153,27 @@
             </details>
 
             <div class="run-row">
-              <button id="runButton" class="primary-button" type="button"><span data-i18n="runCheck">Запустить проверку</span><span aria-hidden="true">→</span></button>
-              <span class="local-note"><span class="status-dot"></span><span data-i18n="localNote">Файлы не отправляются в интернет</span></span>
+              <button id="runButton" class="primary-button" type="button"><span data-i18n="run">Запустить проверку</span><span aria-hidden="true">→</span></button>
+              <span class="local-note"><span class="status-dot"></span><span data-i18n="local">Файлы не отправляются в интернет</span></span>
             </div>
             <p id="formError" class="form-error hidden" role="alert"></p>
           </section>
 
           <aside class="guide-card">
             <div class="guide-badge" aria-hidden="true">✦</div>
-            <h3 data-i18n="guideTitle">Как это работает</h3>
+            <h3 data-i18n="how">Как это работает</h3>
             <ol>
-              <li><span data-i18n="guideOne">Вы выбираете файл или пару файлов.</span></li>
-              <li><span data-i18n="guideTwo">Fluxus Lima проверяет их на вашем компьютере.</span></li>
-              <li><span data-i18n="guideThree">Вы получаете список проблем и следующие шаги.</span></li>
+              <li><span data-i18n="how1">Вы выбираете файл или пару файлов.</span></li>
+              <li><span data-i18n="how2">Fluxus Lima проверяет их на вашем компьютере.</span></li>
+              <li><span data-i18n="how3">Вы получаете список проблем и следующие шаги.</span></li>
             </ol>
-            <div class="guide-foot"><span class="lock-icon" aria-hidden="true">▣</span><span data-i18n="guidePrivacy">Исходные файлы не изменяются.</span></div>
+            <div class="guide-foot"><span class="lock-icon" aria-hidden="true">▣</span><span data-i18n="privacy">Исходные файлы не изменяются.</span></div>
           </aside>
         </div>
 
         <section id="resultSection" class="result-section hidden" aria-live="polite">
           <div class="result-heading">
-            <div><div class="eyebrow"><span class="eyebrow-mark"></span><span data-i18n="completed">РЕЗУЛЬТАТ</span></div><h2 data-i18n="resultTitle">Проверка завершена</h2><p id="resultSubtitle"></p></div>
+            <div><div class="eyebrow"><span class="eyebrow-mark"></span><span data-i18n="result">РЕЗУЛЬТАТ</span></div><h2 data-i18n="resultTitle">Проверка завершена</h2><p id="resultSubtitle"></p></div>
             <span id="resultStatus" class="result-status"></span>
           </div>
           <div id="metrics" class="metrics-grid"></div>
@@ -185,15 +185,16 @@
             <div class="repair-heading"><span class="repair-spark">✦</span><div><h3 data-i18n="repairTitle">Можно аккуратно исправить часть замечаний</h3><p data-i18n="repairCopy">Найдем лишние пробелы в значениях. Исходный файл останется нетронутым.</p></div></div>
             <div id="repairPreview" class="repair-preview hidden"></div>
             <div class="repair-actions">
-              <button id="previewRepairButton" class="secondary-button" type="button" data-i18n="previewFix">Посмотреть исправления</button>
-              <button id="applyRepairButton" class="primary-button hidden" type="button" data-i18n="applyFix">Создать исправленную копию</button>
+              <button id="previewRepairButton" class="secondary-button" type="button" data-i18n="preview">Посмотреть исправления</button>
+              <button id="quickRepairButton" class="secondary-button" type="button" data-i18n="quickFix">Быстрая очистка</button>
+              <button id="applyRepairButton" class="primary-button hidden" type="button" data-i18n="apply">Создать исправленную копию</button>
             </div>
             <p id="repairMessage" class="repair-message"></p>
           </section>
 
           <div class="result-footer">
-            <p data-i18n="nextStep">Исправьте замечания в копии файла и запустите проверку повторно.</p>
-            <button id="newTaskButton" class="secondary-button" type="button" data-i18n="newTask">Проверить другой файл</button>
+            <p data-i18n="next">Исправьте замечания в копии файла и запустите проверку повторно.</p>
+            <button id="newTaskButton" class="secondary-button" type="button" data-i18n="another">Проверить другой файл</button>
           </div>
         </section>
       </section>
