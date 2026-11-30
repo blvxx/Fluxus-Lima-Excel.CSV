@@ -169,3 +169,12 @@ def test_loopback_server_uses_session_token_for_file_processing():
         server.shutdown()
         thread.join(timeout=5)
         server.server_close()
+
+
+
+def test_web_ui_assets_are_available_as_package_data():
+    from fluxus_lima.webapp import _asset_path
+
+    assert _asset_path("index.html").is_file()
+    assert _asset_path("app.css").is_file()
+    assert _asset_path("app.js").is_file()
