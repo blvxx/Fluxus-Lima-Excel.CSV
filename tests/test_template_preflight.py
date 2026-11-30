@@ -6,6 +6,7 @@ import pytest
 from openpyxl import Workbook
 
 from fluxus_lima.template_preflight import compare_template_files
+from fluxus_lima.html_reports import render_template_comparison_html
 from fluxus_lima.template_reports import render_template_json, render_template_markdown
 
 
@@ -313,3 +314,24 @@ def test_preflight_fails_when_template_header_cannot_be_detected(tmp_path):
 
     assert report.error_count == 1
     assert report.issues[0].code == "template_header_not_detected"
+
+
+
+def test_html_template_report_escapes_untrusted_sheet_and_header_names(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        product_sheet="Data Export",
+        headers=["Code", "Retail Cost"],
+    )
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_sheet="Data Export",
+        headers=["Code", "<script>alert(1)</script>"],
+    )
+
+    report = compare_template_files(template, candidate, sheet_name="Data Export")
+    html_report = render_template_comparison_html(report, brand_name="Pilot Studio")
+
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_report
+    assert "<script>alert(1)</script>" not in html_report
+    assert "https://" not in html_report.lower()
