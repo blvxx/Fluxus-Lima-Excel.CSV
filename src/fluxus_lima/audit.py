@@ -232,6 +232,7 @@ def _validate_xlsx_container(path: Path) -> None:
 def _load_xlsx(
     path: Path,
     sheet_name: str | None = None,
+    header_row: int | None = None,
 ) -> tuple[list[str], list[list[Any]], str]:
     _validate_xlsx_container(path)
     try:
@@ -250,7 +251,10 @@ def _load_xlsx(
             sheet = workbook.worksheets[0]
         if sheet.max_column and sheet.max_column > MAX_COLUMNS:
             raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
-        iterator = sheet.iter_rows(values_only=True)
+        selected_header_row = header_row or 1
+        if selected_header_row < 1:
+            raise ValueError("Header row must be a positive 1-based row number")
+        iterator = sheet.iter_rows(min_row=selected_header_row, values_only=True)
         try:
             raw_headers = next(iterator)
         except StopIteration:
@@ -259,8 +263,8 @@ def _load_xlsx(
             raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
         rows: list[list[Any]] = []
         total_cells = len(raw_headers)
-        for index, row in enumerate(iterator, start=2):
-            if index - 1 > MAX_DATA_ROWS:
+        for index, row in enumerate(iterator, start=selected_header_row + 1):
+            if index - selected_header_row > MAX_DATA_ROWS:
                 raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
             row_values = list(row)
             if len(row_values) > MAX_COLUMNS:
@@ -346,6 +350,7 @@ def read_table(
     filename: str | Path,
     *,
     sheet_name: str | None = None,
+    header_row: int | None = None,
 ) -> tuple[Path, list[str], list[list[Any]], str | None]:
     """Read a supported catalog with shared file and row limits."""
     path = Path(filename)
@@ -358,9 +363,11 @@ def read_table(
     if suffix == ".csv":
         if sheet_name:
             raise ValueError("--sheet can only be used with XLSX files")
+        if header_row is not None:
+            raise ValueError("--header-row can only be used with XLSX files")
         headers, rows, sheet = _load_csv(path)
     elif suffix == ".xlsx":
-        headers, rows, sheet = _load_xlsx(path, sheet_name)
+        headers, rows, sheet = _load_xlsx(path, sheet_name, header_row)
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
 
@@ -379,8 +386,11 @@ def audit_file(
     required_columns: list[str] | None = None,
     sheet_name: str | None = None,
     validate_gtin: bool = False,
+    header_row: int | None = None,
 ) -> AuditReport:
-    path, headers, rows, sheet = read_table(filename, sheet_name=sheet_name)
+    path, headers, rows, sheet = read_table(
+        filename, sheet_name=sheet_name, header_row=header_row
+    )
     return audit_table(
         path,
         headers,
@@ -392,6 +402,7 @@ def audit_file(
         stock_column=stock_column,
         required_columns=required_columns,
         validate_gtin=validate_gtin,
+        first_data_row=(header_row + 1) if header_row is not None else 2,
     )
 
 
@@ -407,6 +418,7 @@ def audit_table(
     stock_column: str | None = None,
     required_columns: list[str] | None = None,
     validate_gtin: bool = False,
+    first_data_row: int = 2,
 ) -> AuditReport:
     """Audit an already-loaded table without reading the source file again."""
     issues = validate_headers(headers, path.name)
@@ -450,7 +462,7 @@ def audit_table(
     seen_skus: dict[str, list[int]] = defaultdict(list)
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
 
-    for row_number, row in enumerate(rows, start=2):
+    for row_number, row in enumerate(rows, start=first_data_row):
         if len(row) != len(headers):
             issues.append(Issue(
                 row_number,
