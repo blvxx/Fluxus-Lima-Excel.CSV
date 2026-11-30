@@ -238,9 +238,13 @@ class HistoryStore:
         if connection is None:
             return 0
         try:
+            connection.execute("PRAGMA secure_delete = ON")
             with connection:
                 cursor = connection.execute("DELETE FROM runs")
-                return int(cursor.rowcount)
+                deleted = int(cursor.rowcount)
+            # Rebuild the database so cleared records are not left in unused pages.
+            connection.execute("VACUUM")
+            return deleted
         except sqlite3.Error as exc:
             raise RuntimeError("The local history could not be cleared.") from exc
         finally:
