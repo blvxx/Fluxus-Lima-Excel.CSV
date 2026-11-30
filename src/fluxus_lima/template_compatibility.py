@@ -6,6 +6,7 @@ never copied into the report.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -170,39 +171,46 @@ def compare_template(template_path: str | Path, completed_path: str | Path) -> T
                 ))
                 continue
 
-            # Compare normalized names and positions. Empty header cells are kept
-            # as positional placeholders so blank/hidden template columns matter.
-            width = max(len(template_headers), len(actual_headers))
-            left = template_headers + [""] * (width - len(template_headers))
-            right = actual_headers + [""] * (width - len(actual_headers))
-            left_keys = [normalize_header(value) for value in left]
-            right_keys = [normalize_header(value) for value in right]
+            # Compare non-empty headers as an ordered sequence. This distinguishes
+            # true insertions/removals from a rename and catches reordering.
+            left_positions = [
+                (index, normalize_header(value))
+                for index, value in enumerate(template_headers, start=1) if normalize_header(value)
+            ]
+            right_positions = [
+                (index, normalize_header(value))
+                for index, value in enumerate(actual_headers, start=1) if normalize_header(value)
+            ]
+            left_keys = [key for _, key in left_positions]
+            right_keys = [key for _, key in right_positions]
 
-            for index in range(width):
-                before, after = left_keys[index], right_keys[index]
-                letter = get_column_letter(index + 1)
-                if before and not after:
-                    issues.append(TemplateIssue(
-                        "error", "template_column_removed", sheet_name,
-                        "A template column is missing from the completed workbook", letter,
-                    ))
-                elif after and not before:
-                    issues.append(TemplateIssue(
-                        "error", "unexpected_column", sheet_name,
-                        "An additional column is present in the completed workbook", letter,
-                    ))
-                elif before and after and before != after:
-                    # Identify a likely reorder separately from a rename.
-                    if before in right_keys and after in left_keys:
+            if sorted(left_keys) == sorted(right_keys) and left_keys != right_keys:
+                for index, (before, after) in enumerate(zip(left_positions, right_positions)):
+                    if before[1] != after[1]:
                         issues.append(TemplateIssue(
                             "error", "column_reordered", sheet_name,
-                            "Template columns are not in their original positions", letter,
+                            "Template columns are not in their original positions",
+                            get_column_letter(after[0]),
                         ))
-                    else:
-                        issues.append(TemplateIssue(
-                            "error", "column_name_changed", sheet_name,
-                            "A column name differs from the original template", letter,
-                        ))
+            else:
+                matcher = SequenceMatcher(a=left_keys, b=right_keys, autojunk=False)
+                for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+                    if tag == "equal":
+                        continue
+                    if tag in {"delete", "replace"}:
+                        for index in range(i1, i2):
+                            issues.append(TemplateIssue(
+                                "error", "template_column_removed", sheet_name,
+                                "A template column is missing from the completed workbook",
+                                get_column_letter(left_positions[index][0]),
+                            ))
+                    if tag in {"insert", "replace"}:
+                        for index in range(j1, j2):
+                            issues.append(TemplateIssue(
+                                "error", "unexpected_column", sheet_name,
+                                "An additional or renamed column is present in the completed workbook",
+                                get_column_letter(right_positions[index][0]),
+                            ))
 
             original_hidden = _hidden_empty_columns(original, template_headers)
             actual_hidden = _hidden_empty_columns(actual, actual_headers)
