@@ -44,6 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--price-column", help="Explicit price column name")
     parser.add_argument("--stock-column", help="Explicit stock column name")
     parser.add_argument(
+        "--validate-gtin",
+        action="store_true",
+        help="Validate numeric GTIN/EAN check digits (non-GTIN barcodes are reported as warnings)",
+    )
+    parser.add_argument(
         "--required-column",
         action="append",
         default=[],
@@ -131,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
                 stock_drop_threshold=args.stock_drop_threshold,
                 required_columns=args.required_column,
                 sheet_name=args.sheet,
+                validate_gtin=args.validate_gtin,
             )
             content = (
                 render_comparison_json(report, include_values=args.include_values)
@@ -157,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
                 stock_column=args.stock_column,
                 required_columns=args.required_column,
                 sheet_name=args.sheet,
+                validate_gtin=args.validate_gtin,
             )
             content = render_json(report) if args.format == "json" else render_markdown(report)
             inputs = [args.input]
