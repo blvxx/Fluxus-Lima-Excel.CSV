@@ -213,7 +213,7 @@ def test_process_form_previews_and_applies_only_selected_fixes(tmp_path):
         tmp_path,
     )
 
-    assert artifact.filename == "catalog-fluxus-corrected.csv"
+    assert artifact.filename == "file-fluxus-corrected.csv"
     assert artifact.applied_count == 1
     assert b"  Table  " not in artifact.content
     assert b"Table" in artifact.content
