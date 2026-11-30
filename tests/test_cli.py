@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import json
+
+from fluxus_lima.cli import main
+
+
+def test_cli_writes_json_and_returns_failure_for_errors(tmp_path):
+    source = tmp_path / "catalog.csv"
+    output = tmp_path / "report.json"
+    source.write_text("SKU;Price\nA-1;bad\n", encoding="utf-8")
+    exit_code = main([str(source), "--format", "json", "--output", str(output)])
+    assert exit_code == 1
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["tool"] == "Fluxus Lima"
+    assert report["summary"]["errors"] == 1
+
+
+def test_cli_passes_clean_catalog(tmp_path):
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Price;Stock\nA-1;10;3\n", encoding="utf-8")
+    assert main([str(source), "--fail-on", "error"]) == 0
+
+
+
+def test_cli_compare_writes_report_and_fails_on_warnings(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    output = tmp_path / "diff.json"
+    baseline.write_text("SKU;Price;Stock\nA;100;10\n", encoding="utf-8")
+    candidate.write_text("SKU;Price;Stock\nA;0;0\n", encoding="utf-8")
+
+    exit_code = main([
+        str(baseline),
+        "--compare", str(candidate),
+        "--format", "json",
+        "--output", str(output),
+        "--fail-on", "warning",
+    ])
+
+    assert exit_code == 1
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["mode"] == "comparison"
+    assert result["summary"]["updated"] == 1
+    assert result["review_flags"]["price_became_zero"] == 1
+
+
+def test_cli_refuses_to_overwrite_an_input_catalog(tmp_path, capsys):
+    source = tmp_path / "catalog.csv"
+    original = "SKU;Price\nA;10\n"
+    source.write_text(original, encoding="utf-8")
+
+    exit_code = main([str(source), "--output", str(source)])
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert "must not overwrite" in captured.err
+    assert source.read_text(encoding="utf-8") == original
+
+
+def test_cli_rejects_sensitive_output_flag_outside_comparison(tmp_path, capsys):
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Price\nA;10\n", encoding="utf-8")
+
+    exit_code = main([str(source), "--include-values"])
+
+    assert exit_code == 2
+    assert "--include-values is only available" in capsys.readouterr().err
+
+
+
+def test_cli_supports_repeated_required_column_options(tmp_path):
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Name;Category\nA;;Furniture\n", encoding="utf-8")
+
+    assert main([
+        str(source),
+        "--required-column", "Name",
+        "--required-column", "Category",
+        "--format", "json",
+    ]) == 1
+
+
+
+def test_cli_uses_profile_for_columns_and_required_fields(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "profile.toml"
+    source.write_text(
+        "Артикул продавца;Цена;Название;Категория\n"
+        "A-1;100;Desk;Furniture\n"
+        "A-2;200;;Furniture\n",
+        encoding="utf-8",
+    )
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'sku = "Артикул продавца"\n'
+        'price = "Цена"\n'
+        'required = ["Название", "Категория"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([str(source), "--profile", str(profile), "--format", "json"])
+
+    assert exit_code == 1
+
+
+def test_cli_profile_comparison_thresholds_can_be_overridden(tmp_path):
+    import json
+
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    profile = tmp_path / "profile.toml"
+    profile_report = tmp_path / "profile-report.json"
+    override_report = tmp_path / "override-report.json"
+    baseline.write_text("SKU;Price;Stock;Name\nA;100;10;Desk\n", encoding="utf-8")
+    candidate.write_text("SKU;Price;Stock;Name\nA;75;5;Desk\n", encoding="utf-8")
+    profile.write_text(
+        "version = 1\n"
+        "[comparison]\n"
+        "price_drop_threshold = 20\n"
+        "stock_drop_threshold = 40\n",
+        encoding="utf-8",
+    )
+
+    profile_exit = main([
+        str(baseline), "--compare", str(candidate),
+        "--profile", str(profile), "--format", "json", "--output", str(profile_report),
+        "--fail-on", "warning",
+    ])
+    override_exit = main([
+        str(baseline), "--compare", str(candidate),
+        "--profile", str(profile), "--price-drop-threshold", "30",
+        "--stock-drop-threshold", "60", "--format", "json", "--output", str(override_report),
+        "--fail-on", "error",
+    ])
+
+    assert profile_exit == 1
+    assert override_exit == 0
+    assert json.loads(profile_report.read_text(encoding="utf-8"))["review_flags"] == {
+        "large_price_drop": 1,
+        "large_stock_drop": 1,
+    }
+    assert json.loads(override_report.read_text(encoding="utf-8"))["review_flags"] == {}
+
+def test_cli_profile_can_be_overridden_with_no_validate_gtin(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "profile.toml"
+    source.write_text("SKU;Barcode\nA;INTERNAL-01\n", encoding="utf-8")
+    profile.write_text(
+        'version = 1\n[validation]\nvalidate_gtin = true\n',
+        encoding="utf-8",
+    )
+
+    enabled_exit = main([
+        str(source), "--profile", str(profile), "--format", "json", "--fail-on", "warning",
+    ])
+    disabled_exit = main([
+        str(source), "--profile", str(profile), "--no-validate-gtin",
+        "--format", "json", "--fail-on", "warning",
+    ])
+
+    assert enabled_exit == 1
+    assert disabled_exit == 0
+
+
+
+def test_cli_creates_branded_html_report_from_profile(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "agency.toml"
+    output = tmp_path / "client-report.html"
+    source.write_text("SKU;Price\nA-1;bad\n", encoding="utf-8")
+    profile.write_text(
+        'version = 1\n'
+        '[report]\n'
+        'brand_name = "Northwind Studio & Co"\n'
+        'accent_color = "#12abEF"\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(source),
+        "--profile", str(profile),
+        "--format", "html",
+        "--output", str(output),
+    ])
+
+    report = output.read_text(encoding="utf-8")
+    assert exit_code == 1
+    assert report.startswith("<!doctype html>")
+    assert "Northwind Studio &amp; Co" in report
+    assert "--accent: #12ABEF" in report
+    assert "cdn." not in report.lower()
+    assert "https://" not in report.lower()
+
+
+def test_cli_returns_friendly_error_for_non_string_profile_accent(tmp_path, capsys):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "agency.toml"
+    source.write_text("SKU;Price\nA-1;10\n", encoding="utf-8")
+    profile.write_text(
+        "version = 1\n"
+        "[report]\n"
+        "accent_color = 123\n",
+        encoding="utf-8",
+    )
+
+    exit_code = main([str(source), "--profile", str(profile), "--format", "html"])
+
+    assert exit_code == 2
+    assert "hexadecimal color string" in capsys.readouterr().err

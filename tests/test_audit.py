@@ -1,0 +1,326 @@
+from __future__ import annotations
+
+import json
+
+from openpyxl import Workbook
+
+from fluxus_lima.audit import audit_file
+from fluxus_lima.reports import render_json, render_markdown
+
+
+def test_csv_detects_duplicates_and_invalid_numbers(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text(
+        "Артикул;Штрихкод;Цена;Остаток\n"
+        "A-1;4600000000001;100;5\n"
+        "a-1;4600000000001;-10;1.5\n"
+        ";4600000000002;not-a-price;-2\n",
+        encoding="utf-8",
+    )
+    report = audit_file(path)
+    codes = [issue.code for issue in report.issues]
+    assert report.rows_checked == 3
+    assert codes.count("duplicate_sku") == 2
+    assert codes.count("duplicate_barcode") == 2
+    assert "negative_price" in codes
+    assert "invalid_price" in codes
+    assert "negative_stock" in codes
+    assert "fractional_stock" in codes
+    assert "empty_sku" in codes
+
+
+def test_xlsx_reads_first_worksheet(tmp_path):
+    path = tmp_path / "catalog.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Products"
+    sheet.append(["SKU", "Price", "Stock"])
+    sheet.append(["A-1", 10, 4])
+    sheet.append(["A-2", 0, 0])
+    workbook.save(path)
+    report = audit_file(path)
+    assert report.sheet == "Products"
+    assert report.rows_checked == 2
+    assert report.error_count == 0
+
+
+def test_missing_sku_column_is_an_error(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("Name;Price\nDesk;100\n", encoding="utf-8")
+    report = audit_file(path)
+    assert report.issues[0].code == "missing_sku_column"
+    assert report.error_count == 1
+
+
+def test_reports_do_not_include_raw_cell_values(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;Price\nSECRET-CLIENT-SKU;bad\n", encoding="utf-8")
+    report = audit_file(path)
+    json_report = render_json(report)
+    markdown_report = render_markdown(report)
+    assert "SECRET-CLIENT-SKU" not in json_report
+    assert "SECRET-CLIENT-SKU" not in markdown_report
+    assert json.loads(json_report)["summary"]["errors"] == 1
+    assert "Findings" in markdown_report
+
+
+def test_rejects_unsupported_and_oversized_files(tmp_path):
+    unsupported = tmp_path / "catalog.xls"
+    unsupported.write_text("data", encoding="utf-8")
+    try:
+        audit_file(unsupported)
+    except ValueError as exc:
+        assert "Unsupported file type" in str(exc)
+    else:
+        raise AssertionError("Expected unsupported extension to fail")
+
+    oversized = tmp_path / "large.csv"
+    oversized.write_bytes(b"x" * (25 * 1024 * 1024 + 1))
+    try:
+        audit_file(oversized)
+    except ValueError as exc:
+        assert "25 MiB" in str(exc)
+    else:
+        raise AssertionError("Expected oversized file to fail")
+
+
+
+def test_vendor_code_alias_and_duplicate_header_validation(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("Vendor Code;Price\nV-001;10\n", encoding="utf-8")
+    report = audit_file(path)
+    assert report.error_count == 0
+
+    duplicate = tmp_path / "duplicate.csv"
+    duplicate.write_text("SKU;sku;Price\nA;A;10\n", encoding="utf-8")
+    duplicate_report = audit_file(duplicate)
+    assert duplicate_report.issues[0].code == "duplicate_header"
+
+
+def test_empty_header_name_is_reported(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;;Price\nA;extra;10\n", encoding="utf-8")
+    report = audit_file(path)
+    assert report.issues[0].code == "empty_header_name"
+    assert report.error_count == 1
+
+
+def test_locale_number_parsing():
+    from decimal import Decimal
+
+    from fluxus_lima.audit import _number
+
+    assert _number("1 234,56") == Decimal("1234.56")
+    assert _number("1.234,56") == Decimal("1234.56")
+    assert _number("1,234.56") == Decimal("1234.56")
+    assert _number("1,234") == Decimal("1.234")
+    assert _number("NaN") is None
+
+
+def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
+    path = tmp_path / "broken.xlsx"
+    path.write_bytes(b"not an xlsx archive")
+
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "Unable to read XLSX ZIP container" in str(exc)
+    else:
+        raise AssertionError("Expected malformed XLSX to fail safely")
+
+
+
+def test_required_columns_flag_blank_values_and_unknown_columns(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text(
+        "SKU;Name;Category\nA;Desk;Furniture\nB;;Furniture\nC;Lamp;\n",
+        encoding="utf-8",
+    )
+
+    from fluxus_lima.audit import audit_file
+
+    report = audit_file(path, required_columns=["Name", "Category"])
+    assert [issue.code for issue in report.issues].count("missing_required_value") == 2
+
+    unknown = audit_file(path, required_columns=["Unknown"])
+    assert unknown.error_count == 1
+    assert unknown.issues[0].code == "missing_required_column"
+
+
+
+def test_xlsx_can_select_a_non_first_worksheet(tmp_path):
+    path = tmp_path / "multi-sheet.xlsx"
+    workbook = Workbook()
+    first = workbook.active
+    first.title = "Instructions"
+    first.append(["Title", "Text"])
+    first.append(["Guide", "Not catalog data"])
+    catalog = workbook.create_sheet("Catalog")
+    catalog.append(["SKU", "Price"])
+    catalog.append(["SKU-1", 100])
+    workbook.save(path)
+
+    default_report = audit_file(path)
+    selected_report = audit_file(path, sheet_name="Catalog")
+
+    assert default_report.sheet == "Instructions"
+    assert default_report.issues[0].code == "missing_sku_column"
+    assert selected_report.sheet == "Catalog"
+    assert selected_report.error_count == 0
+
+
+def test_xlsx_rejects_unknown_worksheet(tmp_path):
+    path = tmp_path / "multi-sheet.xlsx"
+    workbook = Workbook()
+    workbook.active.title = "Catalog"
+    workbook.save(path)
+
+    try:
+        audit_file(path, sheet_name="Missing")
+    except ValueError as exc:
+        assert "Worksheet not found" in str(exc)
+    else:
+        raise AssertionError("Expected unknown worksheet to fail")
+
+
+def test_catalog_column_limit_is_enforced(tmp_path):
+    path = tmp_path / "wide.csv"
+    headers = ["SKU"] + [f"Field-{index}" for index in range(512)]
+    path.write_text(";".join(headers) + "\n" + ";".join(["A"] * len(headers)) + "\n",
+                    encoding="utf-8")
+
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "512-column limit" in str(exc)
+    else:
+        raise AssertionError("Expected over-wide catalog to fail")
+
+
+
+def test_gtin_checksum_validation_is_opt_in(tmp_path):
+    path = tmp_path / "barcodes.csv"
+    path.write_text(
+        "SKU;Barcode\nA;4006381333931\nB;4006381333932\nC;INTERNAL-01\n",
+        encoding="utf-8",
+    )
+
+    default_report = audit_file(path)
+    gtin_report = audit_file(path, validate_gtin=True)
+
+    assert default_report.error_count == 0
+    assert "invalid_gtin_checksum" not in [issue.code for issue in default_report.issues]
+    codes = [issue.code for issue in gtin_report.issues]
+    assert "invalid_gtin_checksum" in codes
+    assert "unrecognized_gtin_format" in codes
+
+
+def test_gtin_validation_requires_a_barcode_column(tmp_path):
+    path = tmp_path / "no-barcode.csv"
+    path.write_text("SKU;Price\nA;10\n", encoding="utf-8")
+    report = audit_file(path, validate_gtin=True)
+    assert "missing_gtin_column" in [issue.code for issue in report.issues]
+
+
+def test_total_cell_limit_is_enforced_during_csv_read(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    monkeypatch.setattr(audit_module, "MAX_DATA_CELLS", 3)
+    path = tmp_path / "cells.csv"
+    path.write_text("SKU;Price\nA;10\n", encoding="utf-8")
+
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "3-cell limit" in str(exc)
+    else:
+        raise AssertionError("Expected total cell limit to fail")
+
+
+
+def test_rejects_multiple_columns_for_same_semantic_field(tmp_path):
+    path = tmp_path / "ambiguous.csv"
+    path.write_text("SKU;Артикул продавца;Цена\nA-1;A-1;100\n", encoding="utf-8")
+
+    report = audit_file(path)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "ambiguous_semantic_header"
+
+
+
+def test_csv_reads_windows_1251_and_utf16_exports(tmp_path):
+    cp1251 = tmp_path / "windows-1251.csv"
+    cp1251.write_bytes("Артикул;Цена\nA-1;100\n".encode("cp1251"))
+    utf16 = tmp_path / "utf16.csv"
+    utf16.write_text("SKU;Price\nA-2;200\n", encoding="utf-16")
+
+    cp1251_report = audit_file(cp1251)
+    utf16_report = audit_file(utf16)
+
+    assert cp1251_report.rows_checked == 1
+    assert cp1251_report.error_count == 0
+    assert utf16_report.rows_checked == 1
+    assert utf16_report.error_count == 0
+
+
+
+def test_csv_reads_utf16_big_endian_and_bomless_utf16(tmp_path):
+    utf16_be = tmp_path / "utf16-be.csv"
+    utf16_be.write_bytes("SKU;Price\nBE-1;100\n".encode("utf-16-be"))
+    utf16_le_no_bom = tmp_path / "utf16-le-no-bom.csv"
+    utf16_le_no_bom.write_bytes("SKU;Price\nLE-1;200\n".encode("utf-16-le"))
+
+    be_report = audit_file(utf16_be)
+    le_report = audit_file(utf16_le_no_bom)
+
+    assert be_report.rows_checked == 1
+    assert be_report.error_count == 0
+    assert le_report.rows_checked == 1
+    assert le_report.error_count == 0
+
+
+
+def test_xlsx_zip_member_and_uncompressed_size_limits_are_enforced(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    path = tmp_path / "catalog.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 100])
+    workbook.save(path)
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", 1)
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "member limit" in str(exc)
+    else:
+        raise AssertionError("Expected XLSX member limit to fail")
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", 4096)
+    monkeypatch.setattr(audit_module, "MAX_XLSX_UNCOMPRESSED_SIZE", 1)
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "uncompressed-size limit" in str(exc)
+    else:
+        raise AssertionError("Expected XLSX uncompressed-size limit to fail")
+
+
+def test_xlsx_entry_size_limit_is_enforced(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    path = tmp_path / "catalog.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 100])
+    workbook.save(path)
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ENTRY_SIZE", 1)
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "archive entry" in str(exc)
+    else:
+        raise AssertionError("Expected XLSX entry limit to fail")

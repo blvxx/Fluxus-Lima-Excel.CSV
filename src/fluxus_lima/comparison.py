@@ -1,0 +1,403 @@
+"""Compare two local product catalog snapshots without changing either source."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from .audit import (
+    ALIASES,
+    AuditReport,
+    _find_column,
+    _number,
+    audit_table,
+    canonical_header_key,
+    normalize_header,
+    read_table,
+    validate_headers,
+)
+
+
+@dataclass(frozen=True)
+class RowChange:
+    """One product added, removed, or changed between catalog snapshots."""
+
+    sku: str
+    baseline_row: int | None
+    candidate_row: int | None
+    changed_columns: list[str]
+    flags: list[str]
+    before: dict[str, str] | None = None
+    after: dict[str, str] | None = None
+
+
+@dataclass(frozen=True)
+class ComparisonReport:
+    baseline: str
+    candidate: str
+    baseline_rows: int
+    candidate_rows: int
+    added: list[RowChange]
+    removed: list[RowChange]
+    updated: list[RowChange]
+    unchanged_rows: int
+    ambiguous_baseline_skus: int
+    ambiguous_candidate_skus: int
+    baseline_blank_sku_rows: int
+    candidate_quality: AuditReport
+    added_columns: list[str]
+    removed_columns: list[str]
+    renamed_columns: list[str]
+    review_flags: dict[str, int]
+
+    @property
+    def changed_rows(self) -> int:
+        return len(self.added) + len(self.removed) + len(self.updated)
+
+    @property
+    def error_count(self) -> int:
+        return self.ambiguous_baseline_skus + self.baseline_blank_sku_rows + self.candidate_quality.error_count
+
+    @property
+    def warning_count(self) -> int:
+        return sum(self.review_flags.values()) + self.candidate_quality.warning_count
+
+    def to_dict(self, *, include_values: bool = False) -> dict[str, Any]:
+        def serialize(items: list[RowChange]) -> list[dict[str, Any]]:
+            result = []
+            for item in items:
+                value = asdict(item)
+                if not include_values:
+                    value.pop("sku", None)
+                    value.pop("before", None)
+                    value.pop("after", None)
+                result.append(value)
+            return result
+
+        return {
+            "tool": "Fluxus Lima",
+            "version": "0.1.0a1",
+            "mode": "comparison",
+            "baseline": self.baseline,
+            "candidate": self.candidate,
+            "summary": {
+                "baseline_rows": self.baseline_rows,
+                "candidate_rows": self.candidate_rows,
+                "added": len(self.added),
+                "removed": len(self.removed),
+                "updated": len(self.updated),
+                "unchanged": self.unchanged_rows,
+                "changed_rows": self.changed_rows,
+                "ambiguous_baseline_skus": self.ambiguous_baseline_skus,
+                "ambiguous_candidate_skus": self.ambiguous_candidate_skus,
+                "baseline_blank_sku_rows": self.baseline_blank_sku_rows,
+                "candidate_quality_errors": self.candidate_quality.error_count,
+                "candidate_quality_warnings": self.candidate_quality.warning_count,
+                "errors": self.error_count,
+                "warnings": self.warning_count,
+            },
+            "columns": {
+                "added": self.added_columns,
+                "removed": self.removed_columns,
+                "renamed": self.renamed_columns,
+            },
+            "review_flags": self.review_flags,
+            "candidate_quality": self.candidate_quality.to_dict(),
+            "added_products": serialize(self.added),
+            "removed_products": serialize(self.removed),
+            "updated_products": serialize(self.updated),
+            "privacy": {
+                "raw_values_included": include_values,
+                "note": (
+                    "Raw SKU identifiers, complete added/removed rows, and changed field values are included because --include-values was enabled."
+                    if include_values
+                    else "Product identifiers and cell values are omitted. Use --include-values "
+                    "only when the report will be handled as confidential catalog data."
+                ),
+            },
+        }
+
+
+def _index_rows(
+    headers: list[str],
+    rows: list[list[Any]],
+    sku_index: int,
+) -> tuple[dict[str, tuple[int, dict[str, Any]]], set[str], int]:
+    grouped: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    blank_sku_rows = 0
+    for row_number, row in enumerate(rows, start=2):
+        sku_value = row[sku_index] if sku_index < len(row) else None
+        sku = str(sku_value or "").strip()
+        if not sku:
+            blank_sku_rows += 1
+            continue
+        values = {
+            header: row[index] if index < len(row) else None
+            for index, header in enumerate(headers)
+        }
+        grouped.setdefault(sku.casefold(), []).append((row_number, values))
+
+    ambiguous = {key for key, entries in grouped.items() if len(entries) > 1}
+    unique = {key: entries[0] for key, entries in grouped.items() if len(entries) == 1}
+    return unique, ambiguous, blank_sku_rows
+
+
+def _normalized_value(
+    value: Any,
+    column: str,
+    numeric_columns: set[str],
+) -> str:
+    if value is None:
+        return ""
+    normalized_column = normalize_header(column)
+    if normalized_column in numeric_columns:
+        number = _number(value)
+        if number is not None:
+            return format(number.normalize(), "f")
+    return str(value).strip()
+
+
+def _value_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if hasattr(value, "isoformat"):
+        return str(value.isoformat())
+    return str(value)[:500]
+
+
+def _changed_values(
+    old_values: dict[str, Any],
+    new_values: dict[str, Any],
+    columns: list[str],
+    numeric_columns: set[str],
+) -> list[str]:
+    return [
+        column
+        for column in columns
+        if _normalized_value(old_values.get(column), column, numeric_columns)
+        != _normalized_value(new_values.get(column), column, numeric_columns)
+    ]
+
+
+def compare_files(
+    baseline_file: str | Path,
+    candidate_file: str | Path,
+    *,
+    sku_column: str | None = None,
+    barcode_column: str | None = None,
+    price_column: str | None = None,
+    stock_column: str | None = None,
+    price_drop_threshold: float = 50.0,
+    stock_drop_threshold: float = 80.0,
+    required_columns: list[str] | None = None,
+    sheet_name: str | None = None,
+    validate_gtin: bool = False,
+) -> ComparisonReport:
+    """Compare two snapshots by unique SKU and flag potentially risky changes.
+
+    A key duplicated in either snapshot is excluded from automatic matching rather
+    than guessing which product row should be paired.
+    """
+    if not 0 < price_drop_threshold <= 100:
+        raise ValueError("Price drop threshold must be greater than 0 and at most 100")
+    if not 0 < stock_drop_threshold <= 100:
+        raise ValueError("Stock drop threshold must be greater than 0 and at most 100")
+
+    base_path, base_headers, base_rows, _ = read_table(baseline_file, sheet_name=sheet_name)
+    new_path, new_headers, new_rows, new_sheet = read_table(candidate_file, sheet_name=sheet_name)
+
+    base_header_issues = validate_headers(base_headers, base_path.name)
+    new_header_issues = validate_headers(new_headers, new_path.name)
+    if base_header_issues or new_header_issues:
+        names = [issue.code for issue in base_header_issues + new_header_issues]
+        raise ValueError("Catalog headers are ambiguous: " + ", ".join(names))
+
+    sku_index_base = _find_column(base_headers, sku_column, "sku")
+    sku_index_new = _find_column(new_headers, sku_column, "sku")
+    if sku_index_base is None:
+        raise ValueError("SKU column was not found in baseline; use --sku-column")
+    if sku_index_new is None:
+        raise ValueError("SKU column was not found in candidate; use --sku-column")
+
+    base_map, base_ambiguous, base_blank_sku_rows = _index_rows(
+        base_headers, base_rows, sku_index_base
+    )
+    new_map, new_ambiguous, _ = _index_rows(new_headers, new_rows, sku_index_new)
+    candidate_quality = audit_table(
+        new_path,
+        new_headers,
+        new_rows,
+        new_sheet,
+        sku_column=sku_column,
+        barcode_column=barcode_column,
+        price_column=price_column,
+        stock_column=stock_column,
+        required_columns=required_columns,
+        validate_gtin=validate_gtin,
+    )
+
+    base_columns = {canonical_header_key(column): column for column in base_headers}
+    new_columns = {canonical_header_key(column): column for column in new_headers}
+    all_columns = list(base_headers) + [
+        column for column in new_headers if canonical_header_key(column) not in base_columns
+    ]
+    added_columns = [
+        column for column in new_headers if canonical_header_key(column) not in base_columns
+    ]
+    removed_columns = [
+        column for column in base_headers if canonical_header_key(column) not in new_columns
+    ]
+    renamed_columns = [
+        f"{base_columns[key]} -> {new_columns[key]}"
+        for column in base_headers
+        for key in [canonical_header_key(column)]
+        if key in new_columns
+        and normalize_header(column) != normalize_header(new_columns[key])
+    ]
+
+    new_price_idx = _find_column(new_headers, price_column, "price")
+    new_stock_idx = _find_column(new_headers, stock_column, "stock")
+    base_price_idx = _find_column(base_headers, price_column, "price")
+    base_stock_idx = _find_column(base_headers, stock_column, "stock")
+    numeric_columns = {
+        normalize_header(headers[index])
+        for headers, index in (
+            (base_headers, base_price_idx),
+            (base_headers, base_stock_idx),
+            (new_headers, new_price_idx),
+            (new_headers, new_stock_idx),
+        )
+        if index is not None
+    } | {
+        normalize_header(alias)
+        for kind in ("price", "stock")
+        for alias in ALIASES[kind]
+    }
+
+    ambiguous = base_ambiguous | new_ambiguous
+    base_keys = set(base_map) - ambiguous
+    new_keys = set(new_map) - ambiguous
+    added_keys = new_keys - base_keys
+    removed_keys = base_keys - new_keys
+    common_keys = base_keys & new_keys
+
+    added: list[RowChange] = []
+    removed: list[RowChange] = []
+    updated: list[RowChange] = []
+    unchanged = 0
+    flags: dict[str, int] = {}
+
+    def add_flag(name: str, target: list[str]) -> None:
+        target.append(name)
+        flags[name] = flags.get(name, 0) + 1
+
+    for key in sorted(added_keys):
+        row_number, values = new_map[key]
+        added.append(RowChange(
+            sku=str(values.get(new_headers[sku_index_new]) or ""),
+            baseline_row=None,
+            candidate_row=row_number,
+            changed_columns=list(new_headers),
+            flags=[],
+            after={column: _value_text(value) for column, value in values.items()},
+        ))
+
+    for key in sorted(removed_keys):
+        row_number, values = base_map[key]
+        removed.append(RowChange(
+            sku=str(values.get(base_headers[sku_index_base]) or ""),
+            baseline_row=row_number,
+            candidate_row=None,
+            changed_columns=list(base_headers),
+            flags=[],
+            before={column: _value_text(value) for column, value in values.items()},
+        ))
+
+    for key in sorted(common_keys):
+        base_row_number, old_values = base_map[key]
+        new_row_number, new_values_raw = new_map[key]
+        new_values = {}
+        for column in all_columns:
+            semantic_key = canonical_header_key(column)
+            candidate_column = new_columns.get(semantic_key)
+            new_values[column] = (
+                new_values_raw.get(candidate_column) if candidate_column is not None else None
+            )
+
+        changed_columns = _changed_values(old_values, new_values, all_columns, numeric_columns)
+        if not changed_columns:
+            unchanged += 1
+            continue
+
+        row_flags: list[str] = []
+        old_price = (
+            _number(old_values.get(base_headers[base_price_idx]))
+            if base_price_idx is not None else None
+        )
+        new_price = (
+            _number(new_values_raw.get(new_headers[new_price_idx]))
+            if new_price_idx is not None else None
+        )
+        if old_price is not None and new_price is not None and old_price > 0:
+            drop = (old_price - new_price) / old_price * Decimal(100)
+            if new_price == 0:
+                add_flag("price_became_zero", row_flags)
+            elif drop >= Decimal(str(price_drop_threshold)):
+                add_flag("large_price_drop", row_flags)
+
+        old_stock = (
+            _number(old_values.get(base_headers[base_stock_idx]))
+            if base_stock_idx is not None else None
+        )
+        new_stock = (
+            _number(new_values_raw.get(new_headers[new_stock_idx]))
+            if new_stock_idx is not None else None
+        )
+        if old_stock is not None and new_stock is not None and old_stock > 0:
+            drop = (old_stock - new_stock) / old_stock * Decimal(100)
+            if new_stock == 0:
+                add_flag("stock_zeroed", row_flags)
+            elif drop >= Decimal(str(stock_drop_threshold)):
+                add_flag("large_stock_drop", row_flags)
+
+        before = {column: _value_text(old_values.get(column)) for column in changed_columns}
+        after = {column: _value_text(new_values.get(column)) for column in changed_columns}
+        updated.append(RowChange(
+            sku=str(old_values.get(base_headers[sku_index_base]) or ""),
+            baseline_row=base_row_number,
+            candidate_row=new_row_number,
+            changed_columns=changed_columns,
+            flags=row_flags,
+            before=before,
+            after=after,
+        ))
+
+    if base_rows and len(removed) >= 5 and len(removed) / len(base_rows) >= 0.10:
+        flags["mass_product_removal"] = 1
+
+    # A renamed or removed price/stock column affects interpretation of every product.
+    if base_price_idx is not None and new_price_idx is None:
+        flags["price_column_removed"] = 1
+    if base_stock_idx is not None and new_stock_idx is None:
+        flags["stock_column_removed"] = 1
+
+    return ComparisonReport(
+        baseline=base_path.name,
+        candidate=new_path.name,
+        baseline_rows=len(base_rows),
+        candidate_rows=len(new_rows),
+        added=added,
+        removed=removed,
+        updated=updated,
+        unchanged_rows=unchanged,
+        ambiguous_baseline_skus=len(base_ambiguous),
+        ambiguous_candidate_skus=len(new_ambiguous),
+        baseline_blank_sku_rows=base_blank_sku_rows,
+        candidate_quality=candidate_quality,
+        added_columns=added_columns,
+        removed_columns=removed_columns,
+        renamed_columns=renamed_columns,
+        review_flags=flags,
+    )

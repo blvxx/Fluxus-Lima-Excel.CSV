@@ -1,0 +1,495 @@
+"""Local CSV/XLSX catalog checks. Source files are never modified or uploaded."""
+
+from __future__ import annotations
+
+import csv
+import re
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+from zipfile import BadZipFile, ZipFile
+
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
+
+MAX_FILE_SIZE = 25 * 1024 * 1024
+MAX_DATA_ROWS = 200_000
+MAX_COLUMNS = 512
+MAX_DATA_CELLS = 5_000_000
+MAX_XLSX_ZIP_MEMBERS = 4_096
+MAX_XLSX_UNCOMPRESSED_SIZE = 128 * 1024 * 1024
+MAX_XLSX_ENTRY_SIZE = 64 * 1024 * 1024
+
+ALIASES = {
+    "sku": ("sku", "артикул", "артикул продавца", "vendorcode", "vendor_code"),
+    "barcode": ("barcode", "штрихкод", "ean", "gtin"),
+    "price": ("price", "цена", "цена продажи", "розничная цена"),
+    "stock": ("stock", "остаток", "остатки", "количество", "доступный остаток"),
+    "name": ("name", "название", "наименование", "productname", "product_name", "title"),
+}
+
+
+@dataclass(frozen=True)
+class Issue:
+    row: int
+    column: str
+    code: str
+    severity: str
+    message: str
+
+
+@dataclass(frozen=True)
+class AuditReport:
+    source: str
+    sheet: str | None
+    rows_checked: int
+    columns: list[str]
+    issues: list[Issue]
+
+    @property
+    def error_count(self) -> int:
+        return sum(issue.severity == "error" for issue in self.issues)
+
+    @property
+    def warning_count(self) -> int:
+        return sum(issue.severity == "warning" for issue in self.issues)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "tool": "Fluxus Lima",
+            "version": "0.1.0a1",
+            "source": self.source,
+            "sheet": self.sheet,
+            "rows_checked": self.rows_checked,
+            "columns": self.columns,
+            "summary": {
+                "errors": self.error_count,
+                "warnings": self.warning_count,
+                "total_issues": len(self.issues),
+            },
+            "issues": [asdict(issue) for issue in self.issues],
+        }
+
+
+def normalize_header(value: Any) -> str:
+    """Normalize spaces and punctuation in column names for tolerant matching."""
+    return re.sub(r"[\s_\-]+", "", str(value or "")).casefold()
+
+
+def canonical_header_key(value: Any) -> str:
+    """Map known Russian/English aliases to a stable semantic column key."""
+    normalized = normalize_header(value)
+    for kind, aliases in ALIASES.items():
+        if normalized in {normalize_header(alias) for alias in aliases}:
+            return f"@{kind}"
+    return normalized
+
+
+def validate_headers(headers: list[str], filename: str) -> list[Issue]:
+    """Report ambiguous or unnamed columns before interpreting a table."""
+    issues: list[Issue] = []
+    seen: dict[str, int] = {}
+    semantic_seen: dict[str, int] = {}
+    for index, header in enumerate(headers, start=1):
+        normalized = normalize_header(header)
+        if not normalized:
+            issues.append(Issue(1, f"column {index}", "empty_header_name", "error",
+                                "Column name is empty"))
+            continue
+        if normalized in seen:
+            issues.append(Issue(1, str(header), "duplicate_header", "error",
+                                f"Column name duplicates column {seen[normalized]}"))
+            continue
+        seen[normalized] = index
+
+        semantic_key = canonical_header_key(header)
+        if semantic_key.startswith("@"):
+            if semantic_key in semantic_seen:
+                field = semantic_key[1:]
+                issues.append(Issue(
+                    1,
+                    str(header),
+                    "ambiguous_semantic_header",
+                    "error",
+                    f"Column duplicates the {field} mapping in column {semantic_seen[semantic_key]}",
+                ))
+            else:
+                semantic_seen[semantic_key] = index
+    return issues
+
+def _detect_csv_encoding(path: Path) -> str:
+    """Detect common spreadsheet encodings without decoding the full file."""
+    with path.open("rb") as stream:
+        sample = stream.read(8192)
+
+    # Check UTF-32 before UTF-16 because the little-endian BOMs share a prefix.
+    if sample.startswith((bytes.fromhex("fffe0000"), bytes.fromhex("0000feff"))):
+        return "utf-32"
+    if sample.startswith((bytes.fromhex("fffe"), bytes.fromhex("feff"))):
+        return "utf-16"
+    if sample.startswith(bytes.fromhex("efbbbf")):
+        return "utf-8-sig"
+
+    # Excel and some export tools omit the BOM; null-byte distribution is a useful
+    # fallback for the common UTF-16 LE/BE layouts.
+    if len(sample) >= 4:
+        even_nulls = sample[0::2].count(0)
+        odd_nulls = sample[1::2].count(0)
+        pairs = max(1, len(sample) // 2)
+        if odd_nulls / pairs > 0.30:
+            return "utf-16-le"
+        if even_nulls / pairs > 0.30:
+            return "utf-16-be"
+
+    try:
+        sample.decode("utf-8")
+    except UnicodeDecodeError:
+        return "cp1251"
+    return "utf-8-sig"
+
+def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
+    try:
+        with path.open("r", encoding=_detect_csv_encoding(path), newline="") as stream:
+            sample = stream.read(8192)
+            stream.seek(0)
+            try:
+                dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            except csv.Error:
+                dialect = csv.excel
+            reader = csv.reader(stream, dialect)
+            try:
+                headers = next(reader)
+            except StopIteration:
+                return [], [], None
+            if len(headers) > MAX_COLUMNS:
+                raise ValueError(f"Catalog exceeds the {MAX_COLUMNS}-column limit")
+            rows: list[list[Any]] = []
+            total_cells = len(headers)
+            for line_number, row in enumerate(reader, start=2):
+                if line_number - 1 > MAX_DATA_ROWS:
+                    raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
+                if len(row) > MAX_COLUMNS:
+                    raise ValueError(f"Row {line_number} exceeds the {MAX_COLUMNS}-column limit")
+                total_cells += len(row)
+                if total_cells > MAX_DATA_CELLS:
+                    raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
+                rows.append(row)
+    except csv.Error as exc:
+        raise ValueError(f"Unable to parse CSV: {exc}") from exc
+    return [str(item).strip() for item in headers], rows, None
+
+
+def _validate_xlsx_container(path: Path) -> None:
+    """Reject malformed or excessively large XLSX ZIP containers before parsing."""
+    try:
+        with ZipFile(path) as archive:
+            members = archive.infolist()
+            if len(members) > MAX_XLSX_ZIP_MEMBERS:
+                raise ValueError(
+                    f"XLSX archive exceeds the {MAX_XLSX_ZIP_MEMBERS:,}-member limit"
+                )
+            total_uncompressed = 0
+            for member in members:
+                if member.file_size > MAX_XLSX_ENTRY_SIZE:
+                    raise ValueError(
+                        f"XLSX archive entry exceeds the "
+                        f"{MAX_XLSX_ENTRY_SIZE // (1024 * 1024)} MiB limit"
+                    )
+                total_uncompressed += member.file_size
+                if total_uncompressed > MAX_XLSX_UNCOMPRESSED_SIZE:
+                    raise ValueError(
+                        "XLSX archive exceeds the "
+                        f"{MAX_XLSX_UNCOMPRESSED_SIZE // (1024 * 1024)} MiB "
+                        "total uncompressed-size limit"
+                    )
+    except BadZipFile as exc:
+        raise ValueError(f"Unable to read XLSX ZIP container: {exc}") from exc
+
+
+def _load_xlsx(
+    path: Path,
+    sheet_name: str | None = None,
+) -> tuple[list[str], list[list[Any]], str]:
+    _validate_xlsx_container(path)
+    try:
+        workbook = load_workbook(path, read_only=True, data_only=True)
+    except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
+        raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
+
+    try:
+        if not workbook.worksheets:
+            return [], [], ""
+        if sheet_name:
+            if sheet_name not in workbook.sheetnames:
+                raise ValueError(f"Worksheet not found in {path.name}: {sheet_name}")
+            sheet = workbook[sheet_name]
+        else:
+            sheet = workbook.worksheets[0]
+        if sheet.max_column and sheet.max_column > MAX_COLUMNS:
+            raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
+        iterator = sheet.iter_rows(values_only=True)
+        try:
+            raw_headers = next(iterator)
+        except StopIteration:
+            return [], [], sheet.title
+        if len(raw_headers) > MAX_COLUMNS:
+            raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
+        rows: list[list[Any]] = []
+        total_cells = len(raw_headers)
+        for index, row in enumerate(iterator, start=2):
+            if index - 1 > MAX_DATA_ROWS:
+                raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
+            row_values = list(row)
+            if len(row_values) > MAX_COLUMNS:
+                raise ValueError(f"Row {index} exceeds the {MAX_COLUMNS}-column limit")
+            total_cells += len(row_values)
+            if total_cells > MAX_DATA_CELLS:
+                raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
+            rows.append(row_values)
+        return [str(item or "").strip() for item in raw_headers], rows, sheet.title
+    finally:
+        workbook.close()
+
+
+def _find_column(headers: list[str], requested: str | None, kind: str) -> int | None:
+    normalized = [normalize_header(header) for header in headers]
+    if requested:
+        target = normalize_header(requested)
+        return normalized.index(target) if target in normalized else None
+    for alias in ALIASES[kind]:
+        target = normalize_header(alias)
+        if target in normalized:
+            return normalized.index(target)
+    return None
+
+
+def _cell(row: list[Any], index: int | None) -> Any:
+    return None if index is None or index >= len(row) else row[index]
+
+
+def _is_valid_gtin(value: str) -> bool | None:
+    """Return None for non-GTIN values, otherwise validate the standard check digit."""
+    digits = re.sub(r"[\\s-]", "", value)
+    if not digits.isdigit() or len(digits) not in {8, 12, 13, 14}:
+        return None
+    payload = digits[:-1]
+    weighted_sum = sum(
+        int(digit) * (3 if index % 2 == 0 else 1)
+        for index, digit in enumerate(reversed(payload))
+    )
+    expected_check_digit = (10 - weighted_sum % 10) % 10
+    return expected_check_digit == int(digits[-1])
+
+
+def _number(value: Any) -> Decimal | None:
+    """Parse common decimal formats, including Russian comma decimals and grouped values."""
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value).strip().replace("\u00a0", "").replace(" ", "").replace("'", "")
+    if not text:
+        return None
+
+    if "," in text and "." in text:
+        # The last separator is treated as the decimal separator; the other is grouping.
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    elif "," in text:
+        text = text.replace(",", ".")
+
+    try:
+        number = Decimal(text)
+    except InvalidOperation:
+        return None
+    return number if number.is_finite() else None
+
+
+def read_table(
+    filename: str | Path,
+    *,
+    sheet_name: str | None = None,
+) -> tuple[Path, list[str], list[list[Any]], str | None]:
+    """Read a supported catalog with shared file and row limits."""
+    path = Path(filename)
+    if not path.is_file():
+        raise FileNotFoundError(f"Input file does not exist: {path}")
+    if path.stat().st_size > MAX_FILE_SIZE:
+        raise ValueError("Input file exceeds the 25 MiB limit")
+
+    suffix = path.suffix.casefold()
+    if suffix == ".csv":
+        if sheet_name:
+            raise ValueError("--sheet can only be used with XLSX files")
+        headers, rows, sheet = _load_csv(path)
+    elif suffix == ".xlsx":
+        headers, rows, sheet = _load_xlsx(path, sheet_name)
+    else:
+        raise ValueError("Unsupported file type. Use .csv or .xlsx")
+
+    if len(headers) > MAX_COLUMNS:
+        raise ValueError(f"Catalog exceeds the {MAX_COLUMNS}-column limit")
+    return path, headers, rows, sheet
+
+
+def audit_file(
+    filename: str | Path,
+    *,
+    sku_column: str | None = None,
+    barcode_column: str | None = None,
+    price_column: str | None = None,
+    stock_column: str | None = None,
+    required_columns: list[str] | None = None,
+    sheet_name: str | None = None,
+    validate_gtin: bool = False,
+) -> AuditReport:
+    path, headers, rows, sheet = read_table(filename, sheet_name=sheet_name)
+    return audit_table(
+        path,
+        headers,
+        rows,
+        sheet,
+        sku_column=sku_column,
+        barcode_column=barcode_column,
+        price_column=price_column,
+        stock_column=stock_column,
+        required_columns=required_columns,
+        validate_gtin=validate_gtin,
+    )
+
+
+def audit_table(
+    path: Path,
+    headers: list[str],
+    rows: list[list[Any]],
+    sheet: str | None,
+    *,
+    sku_column: str | None = None,
+    barcode_column: str | None = None,
+    price_column: str | None = None,
+    stock_column: str | None = None,
+    required_columns: list[str] | None = None,
+    validate_gtin: bool = False,
+) -> AuditReport:
+    """Audit an already-loaded table without reading the source file again."""
+    issues = validate_headers(headers, path.name)
+    if not headers:
+        issues.append(Issue(1, "", "empty_header", "error", "The file has no header row"))
+        return AuditReport(path.name, sheet, 0, headers, issues)
+    if issues:
+        return AuditReport(path.name, sheet, len(rows), headers, issues)
+
+    sku_idx = _find_column(headers, sku_column, "sku")
+    barcode_idx = _find_column(headers, barcode_column, "barcode")
+    price_idx = _find_column(headers, price_column, "price")
+    stock_idx = _find_column(headers, stock_column, "stock")
+
+    if sku_idx is None:
+        issues.append(Issue(1, sku_column or "SKU", "missing_sku_column", "error",
+                            "SKU column was not found; use --sku-column to select it explicitly"))
+        return AuditReport(path.name, sheet, len(rows), headers, issues)
+    if validate_gtin and barcode_idx is None:
+        issues.append(Issue(1, "Barcode", "missing_gtin_column", "error",
+                            "GTIN validation requires a barcode column; use --barcode-column"))
+
+    for name, requested, index in (
+        ("barcode", barcode_column, barcode_idx),
+        ("price", price_column, price_idx),
+        ("stock", stock_column, stock_idx),
+    ):
+        if requested and index is None:
+            issues.append(Issue(1, requested, "missing_column", "warning",
+                                f"Configured {name} column was not found"))
+
+    required_indexes: list[int] = []
+    for requested in required_columns or []:
+        index = _find_column(headers, requested, "sku")
+        if index is None:
+            issues.append(Issue(1, requested, "missing_required_column", "error",
+                                "Configured required column was not found"))
+        elif index != sku_idx and index not in required_indexes:
+            required_indexes.append(index)
+
+    seen_skus: dict[str, list[int]] = defaultdict(list)
+    seen_barcodes: dict[str, list[int]] = defaultdict(list)
+
+    for row_number, row in enumerate(rows, start=2):
+        sku = str(_cell(row, sku_idx) or "").strip()
+        if not sku:
+            issues.append(Issue(row_number, headers[sku_idx], "empty_sku", "error",
+                                "SKU is empty"))
+        else:
+            seen_skus[sku.casefold()].append(row_number)
+
+        for column_index in required_indexes:
+            value = _cell(row, column_index)
+            if value is None or str(value).strip() == "":
+                issues.append(Issue(
+                    row_number,
+                    headers[column_index],
+                    "missing_required_value",
+                    "error",
+                    "Required value is empty",
+                ))
+
+        barcode = str(_cell(row, barcode_idx) or "").strip() if barcode_idx is not None else ""
+        if barcode:
+            seen_barcodes[barcode].append(row_number)
+            if validate_gtin:
+                gtin_valid = _is_valid_gtin(barcode)
+                if gtin_valid is None:
+                    issues.append(Issue(
+                        row_number,
+                        headers[barcode_idx],
+                        "unrecognized_gtin_format",
+                        "warning",
+                        "Barcode is not a supported numeric GTIN length (8, 12, 13, or 14)",
+                    ))
+                elif not gtin_valid:
+                    issues.append(Issue(
+                        row_number,
+                        headers[barcode_idx],
+                        "invalid_gtin_checksum",
+                        "error",
+                        "GTIN check digit is invalid",
+                    ))
+
+        for column_index, kind, label in (
+            (price_idx, "price", "Price"),
+            (stock_idx, "stock", "Stock"),
+        ):
+            if column_index is None:
+                continue
+            value = _cell(row, column_index)
+            if value is None or str(value).strip() == "":
+                continue
+            number = _number(value)
+            if number is None:
+                issues.append(Issue(row_number, headers[column_index], f"invalid_{kind}",
+                                    "error", f"{label} must be a valid number"))
+            elif number < 0:
+                issues.append(Issue(row_number, headers[column_index], f"negative_{kind}",
+                                    "error", f"{label} cannot be negative"))
+            elif kind == "stock" and number != number.to_integral_value():
+                issues.append(Issue(row_number, headers[column_index], "fractional_stock",
+                                    "warning", "Stock is fractional; confirm that this is intentional"))
+
+    # Keep duplicate groups linear in size; do not repeat every row index in every finding.
+    for row_numbers in seen_skus.values():
+        if len(row_numbers) > 1:
+            for row_number in row_numbers:
+                issues.append(Issue(row_number, headers[sku_idx], "duplicate_sku", "error",
+                                    f"SKU occurs {len(row_numbers)} times in this catalog"))
+
+    if barcode_idx is not None:
+        for row_numbers in seen_barcodes.values():
+            if len(row_numbers) > 1:
+                for row_number in row_numbers:
+                    issues.append(Issue(row_number, headers[barcode_idx], "duplicate_barcode",
+                                        "warning",
+                                        f"Barcode occurs {len(row_numbers)} times in this catalog"))
+
+    issues.sort(key=lambda item: (item.row, item.column.casefold(), item.code))
+    return AuditReport(path.name, sheet, len(rows), headers, issues)

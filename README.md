@@ -1,1 +1,157 @@
-# Lint-Excel.CSV
+# Fluxus Lima
+
+**Local-first quality checks and change detection for Excel/CSV product catalogs.**
+
+Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 1C integrators catch data-quality problems before bulk uploads and identify risky changes between catalog exports.
+
+The alpha runs locally. It does not connect to seller accounts, upload source files, or modify catalogs.
+
+## What it does today
+
+### Catalog audit
+
+- Read CSV and XLSX files (first worksheet by default; select another with `--sheet`).
+- Detect empty and duplicate SKU values.
+- Detect duplicate barcodes and optionally validate GTIN/EAN check digits.
+- Validate numeric prices and stock quantities, including common Russian decimal formats.
+- Flag negative prices/stock and fractional stock values.
+- Require non-empty values in user-selected columns.
+- Produce JSON, Markdown, or standalone offline HTML reports.
+- Brand HTML reports with an agency name and accent color using a TOML profile or CLI options.
+- Return CI-friendly exit codes.
+- Keep raw cell values out of audit reports.
+
+### Catalog comparison
+
+Compare an older snapshot with a newer export:
+
+- Find added, removed, and updated products by SKU.
+- Match columns even when their order changes.
+- Recognize common Russian/English aliases such as SKU/Артикул продавца, Price/Цена, and Name/Название.
+- Report semantic header renames separately from added or removed fields.
+- Detect added and removed columns.
+- Flag prices changed to zero and large price drops.
+- Flag stock changed to zero and large stock drops.
+- Warn about mass product removal.
+- Run quality checks against the candidate catalog.
+- Skip duplicate SKU groups rather than guessing which rows match.
+
+Comparison thresholds are review heuristics, not proof of an error. Promotions, returns, supplier updates, planned stock movements, and marketplace-specific rules may explain changes.
+
+## Install
+
+Python 3.11 or newer is required.
+
+    python -m pip install .
+
+For development:
+
+    python -m pip install -e ".[dev]"
+
+## Usage
+
+Audit a catalog:
+
+    fluxus-lima catalog.xlsx
+    fluxus-lima catalog.csv --format json --output report.json
+
+Require non-empty values in selected columns:
+
+    fluxus-lima catalog.xlsx --required-column "Название" --required-column "Категория"
+
+Select a worksheet and validate GTIN/EAN check digits:
+
+    fluxus-lima catalog.xlsx --sheet "Товары" --validate-gtin
+
+Explicitly map non-standard columns:
+
+    fluxus-lima catalog.csv --sku-column "Код товара" --price-column "Розничная стоимость"
+
+Reuse a client's rules with a TOML profile:
+
+    fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml
+    fluxus-lima before.csv --compare after.csv --profile profiles/marketplace-example.toml
+
+CLI options override profile column mappings and thresholds. Repeated `--required-column` options add to the profile's required fields; `--no-validate-gtin` explicitly disables GTIN validation from a profile.
+
+Generate a standalone branded HTML report:
+
+    fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml --format html --output client-audit.html
+    fluxus-lima catalog-before.csv --compare catalog-after.csv --profile profiles/marketplace-example.toml --format html --output client-diff.html
+
+Command-line branding overrides are also available:
+
+    fluxus-lima catalog.xlsx --format html --brand-name "Your Agency" --accent-color "#1D4ED8" --output report.html
+
+Compare two catalog snapshots (old file first, new file second):
+
+    fluxus-lima catalog-before.csv --compare catalog-after.csv
+    fluxus-lima catalog-before.csv --compare catalog-after.csv --format json --output diff.json
+
+Tune review thresholds:
+
+    fluxus-lima before.csv --compare after.csv --price-drop-threshold 35 --stock-drop-threshold 70
+
+Include raw SKU identifiers, complete added/removed rows, and changed values only when the report will be handled as confidential data:
+
+    fluxus-lima before.csv --compare after.csv --include-values --format json
+
+Try the demo:
+
+    fluxus-lima examples/sample_catalog.csv
+    fluxus-lima examples/catalog_before.csv --compare examples/catalog_after.csv
+
+The CLI also works as a module:
+
+    python -m fluxus_lima catalog.csv
+
+## Exit codes
+
+- `0`: no errors reached the selected failure threshold.
+- `1`: errors were found, or warnings/changes when `--fail-on warning` is selected.
+- `2`: input, configuration, or execution error.
+
+`--fail-on error` is the default. In comparison mode, ambiguous keys and candidate quality errors fail by default. Heuristic warnings and ordinary changes fail only with `--fail-on warning`. Use `--fail-on never` to always return success after a completed run.
+
+## Privacy and safety
+
+- Files are processed locally; there are no network calls.
+- Source files are never modified.
+- No marketplace credentials or seller-account access are requested.
+- Audit reports do not contain raw cell values.
+- Comparison reports (JSON, Markdown, and HTML) hide SKU identifiers and raw values by default.
+- HTML reports are self-contained and use no external scripts, fonts, stylesheets, or CDN resources.
+- `--include-values` is an explicit opt-in and should only be used for confidential reports.
+- Report output is written atomically and cannot overwrite either input catalog.
+- Input files are limited to 25 MiB, 200,000 data rows, 512 columns, and 5,000,000 cells. XLSX ZIP containers are limited to 4,096 members, 128 MiB total uncompressed size, and 64 MiB per entry.
+
+## Current limitations
+
+- XLSX: only the first worksheet is checked by default; use `--sheet` to select another. Formula cells use cached values saved in the workbook; Fluxus Lima does not recalculate formulas.
+- CSV: delimiter detection supports comma, semicolon, tab, and pipe; encoding detection supports UTF-8, UTF-8 BOM, UTF-16/32 BOM, and Windows-1251 fallback.
+- Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
+- SKU matching is trimmed and case-insensitive.
+- Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
+- Category-specific attributes and official marketplace templates are not checked yet.
+- GTIN/EAN check-digit validation is opt-in with `--validate-gtin`. Non-numeric or unsupported barcode formats are warnings because some sellers use internal codes.
+- Risk thresholds are generic heuristics and must be adjusted to the client's workflow.
+
+## Pilot feedback
+
+We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
+
+See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
+
+Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
+
+## Development
+
+    python -m pip install -e ".[dev]"
+    ruff check .
+    pytest -q
+    python -m build --sdist --wheel
+    python -m twine check dist/*
+
+## License
+
+MIT. See [LICENSE](LICENSE).
