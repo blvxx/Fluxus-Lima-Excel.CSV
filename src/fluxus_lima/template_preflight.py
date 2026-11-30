@@ -220,7 +220,6 @@ def _inspect_workbook(
         inspected: list[SheetStructure] = []
         for worksheet in workbook.worksheets:
             role = _sheet_role(worksheet.title)
-            header_row: int | None = None
             headers: list[str] = []
             if role == "products" or (
                 selected_sheet is not None
