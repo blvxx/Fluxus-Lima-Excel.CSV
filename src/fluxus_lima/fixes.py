@@ -391,7 +391,7 @@ def _apply_csv(path: Path, selected_fixes: list[dict[str, Any]]) -> bytes:
         sample = stream.read(8192)
         stream.seek(0)
         try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t|")
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
             delimiter = dialect.delimiter
         except csv.Error:
             dialect = csv.excel
@@ -415,7 +415,7 @@ def _apply_csv(path: Path, selected_fixes: list[dict[str, Any]]) -> bytes:
             else csv.QUOTE_MINIMAL
         ),
         skipinitialspace=dialect.skipinitialspace,
-        lineterminator="\\r\\n" if "\\r\\n" in sample else "\\n",
+        lineterminator="\r\n" if "\r\n" in sample else "\n",
     )
     for row_number, row in enumerate(rows, start=1):
         for fix_column, fix in selected_by_row.get(row_number, []):
