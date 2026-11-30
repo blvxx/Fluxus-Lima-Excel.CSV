@@ -85,6 +85,7 @@ def preview_whitespace_fixes(
 
     source_hash_before_read = _source_hash(path)
     suffix = path.suffix.casefold()
+    resolved_sheet: str | None = None
     if suffix == ".csv":
         if sheet_name:
             raise ValueError("Worksheet selection is only available for XLSX files")
@@ -105,6 +106,7 @@ def preview_whitespace_fixes(
                 sheet = workbook[sheet_name]
             else:
                 sheet = workbook.worksheets[0]
+            resolved_sheet = sheet.title
             if sheet.max_column and sheet.max_column > MAX_COLUMNS:
                 raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
             raw_headers = next(
@@ -138,7 +140,7 @@ def preview_whitespace_fixes(
     return {
         "source_hash": source_hash_before_read,
         "source_name": path.name,
-        "sheet": sheet_name,
+        "sheet": resolved_sheet,
         "fix_type": "trim_surrounding_whitespace",
         "fixes": [proposal.__dict__ for proposal in proposals],
         "total_fixes": total_fixes,
