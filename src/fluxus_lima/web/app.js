@@ -144,6 +144,15 @@
       applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
       fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
+      fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
+      fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
+      fixesIntro: "Можно убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.",
+      previewFixes: "Посмотреть варианты", fixesProcessing: "Ищем безопасные исправления…",
+      fixPreviewTitle: "Предлагаемые изменения", fixesSummary: "Найдено изменений: {count}",
+      selectAllFixes: "Выбрать все", fixesPrivacy: "Значения показаны только для локального просмотра. Исходный файл не изменяется.",
+      applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
+      fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
+      fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога."
     },
     en: {
@@ -269,6 +278,15 @@
       applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
       fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
       fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
+      fixesUnavailable: "Fix previews are available after checking a single catalog.",
+      fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
+      fixesIntro: "Fluxus Lima can remove accidental spaces around text-cell values. Review every proposed change first.",
+      previewFixes: "Preview suggestions", fixesProcessing: "Looking for safe corrections…",
+      fixPreviewTitle: "Proposed changes", fixesSummary: "Changes found: {count}",
+      selectAllFixes: "Select all", fixesPrivacy: "Values are shown only for local review. The source file is not modified.",
+      applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
+      fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
+      fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog."
     }
   };
@@ -342,7 +360,9 @@
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
+    const pendingFixPreview = latestFixPreview;
     if (latestReport) renderReport(latestReport);
+    if (pendingFixPreview) renderFixPreview(pendingFixPreview);
   }
 
   function setMode(next) {
