@@ -145,3 +145,53 @@ def test_required_columns_flag_blank_values_and_unknown_columns(tmp_path):
     unknown = audit_file(path, required_columns=["Unknown"])
     assert unknown.error_count == 1
     assert unknown.issues[0].code == "missing_required_column"
+
+
+
+def test_xlsx_can_select_a_non_first_worksheet(tmp_path):
+    path = tmp_path / "multi-sheet.xlsx"
+    workbook = Workbook()
+    first = workbook.active
+    first.title = "Instructions"
+    first.append(["Title", "Text"])
+    first.append(["Guide", "Not catalog data"])
+    catalog = workbook.create_sheet("Catalog")
+    catalog.append(["SKU", "Price"])
+    catalog.append(["SKU-1", 100])
+    workbook.save(path)
+
+    default_report = audit_file(path)
+    selected_report = audit_file(path, sheet_name="Catalog")
+
+    assert default_report.sheet == "Instructions"
+    assert default_report.issues[0].code == "missing_sku_column"
+    assert selected_report.sheet == "Catalog"
+    assert selected_report.error_count == 0
+
+
+def test_xlsx_rejects_unknown_worksheet(tmp_path):
+    path = tmp_path / "multi-sheet.xlsx"
+    workbook = Workbook()
+    workbook.active.title = "Catalog"
+    workbook.save(path)
+
+    try:
+        audit_file(path, sheet_name="Missing")
+    except ValueError as exc:
+        assert "Worksheet not found" in str(exc)
+    else:
+        raise AssertionError("Expected unknown worksheet to fail")
+
+
+def test_catalog_column_limit_is_enforced(tmp_path):
+    path = tmp_path / "wide.csv"
+    headers = ["SKU"] + [f"Field-{index}" for index in range(512)]
+    path.write_text(";".join(headers) + "\n" + ";".join(["A"] * len(headers)) + "\n",
+                    encoding="utf-8")
+
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "512-column limit" in str(exc)
+    else:
+        raise AssertionError("Expected over-wide catalog to fail")
