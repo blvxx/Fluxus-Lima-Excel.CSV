@@ -17,6 +17,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000
 MAX_COLUMNS = 512
+MAX_DATA_CELLS = 5_000_000
 
 ALIASES = {
     "sku": ("sku", "артикул", "артикул продавца", "vendorcode", "vendor_code"),
@@ -104,10 +105,18 @@ def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
                 headers = next(reader)
             except StopIteration:
                 return [], [], None
+            if len(headers) > MAX_COLUMNS:
+                raise ValueError(f"Catalog exceeds the {MAX_COLUMNS}-column limit")
             rows: list[list[Any]] = []
+            total_cells = len(headers)
             for line_number, row in enumerate(reader, start=2):
                 if line_number - 1 > MAX_DATA_ROWS:
                     raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
+                if len(row) > MAX_COLUMNS:
+                    raise ValueError(f"Row {line_number} exceeds the {MAX_COLUMNS}-column limit")
+                total_cells += len(row)
+                if total_cells > MAX_DATA_CELLS:
+                    raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
                 rows.append(row)
     except csv.Error as exc:
         raise ValueError(f"Unable to parse CSV: {exc}") from exc
@@ -139,11 +148,20 @@ def _load_xlsx(
             raw_headers = next(iterator)
         except StopIteration:
             return [], [], sheet.title
+        if len(raw_headers) > MAX_COLUMNS:
+            raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
         rows: list[list[Any]] = []
+        total_cells = len(raw_headers)
         for index, row in enumerate(iterator, start=2):
             if index - 1 > MAX_DATA_ROWS:
                 raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
-            rows.append(list(row))
+            row_values = list(row)
+            if len(row_values) > MAX_COLUMNS:
+                raise ValueError(f"Row {index} exceeds the {MAX_COLUMNS}-column limit")
+            total_cells += len(row_values)
+            if total_cells > MAX_DATA_CELLS:
+                raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
+            rows.append(row_values)
         return [str(item or "").strip() for item in raw_headers], rows, sheet.title
     finally:
         workbook.close()
@@ -227,9 +245,6 @@ def read_table(
 
     if len(headers) > MAX_COLUMNS:
         raise ValueError(f"Catalog exceeds the {MAX_COLUMNS}-column limit")
-    for row_number, row in enumerate(rows, start=2):
-        if len(row) > MAX_COLUMNS:
-            raise ValueError(f"Row {row_number} exceeds the {MAX_COLUMNS}-column limit")
     return path, headers, rows, sheet
 
 
@@ -289,6 +304,9 @@ def audit_table(
         issues.append(Issue(1, sku_column or "SKU", "missing_sku_column", "error",
                             "SKU column was not found; use --sku-column to select it explicitly"))
         return AuditReport(path.name, sheet, len(rows), headers, issues)
+    if validate_gtin and barcode_idx is None:
+        issues.append(Issue(1, "Barcode", "missing_gtin_column", "error",
+                            "GTIN validation requires a barcode column; use --barcode-column"))
 
     for name, requested, index in (
         ("barcode", barcode_column, barcode_idx),
