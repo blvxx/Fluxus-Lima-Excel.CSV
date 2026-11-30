@@ -416,7 +416,7 @@ def create_app(
             or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip())
         ):
             raise HTTPException(400, "A valid invitation email is required.")
-        if role not in {"admin", "member", "viewer"}:
+        if not isinstance(role, str) or role not in {"admin", "member", "viewer"}:
             raise HTTPException(400, "Invitation role must be admin, member, or viewer.")
         email = email.strip().casefold()
         if db.scalar(
@@ -464,11 +464,13 @@ def create_app(
             raise HTTPException(400, "The invitation token is invalid.")
         digest = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         invitation = db.scalar(
-            select(WorkspaceInvitation).where(
+            select(WorkspaceInvitation)
+            .where(
                 WorkspaceInvitation.token_hash == digest,
                 WorkspaceInvitation.accepted_at.is_(None),
                 WorkspaceInvitation.expires_at > int(time.time()),
             )
+            .with_for_update()
         )
         if invitation is None or invitation.email != principal.email.strip().casefold():
             raise HTTPException(404, "Invitation not found or expired.")
