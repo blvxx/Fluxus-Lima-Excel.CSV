@@ -54,7 +54,7 @@ These are user-supplied workflow rules, not official or automatically synchroniz
 
 ### Conditional required fields by category
 
-Set `columns.category` to the category column, then define `[validation.category_rules]` as a table from category values to the columns required for that category. In the example above, a `Мебель` row must contain both `Материал` and `Цвет`; an `Электроника` row must contain `Мощность` and `Тип питания`.
+Define `[validation.category_rules]` as a table from category values to the columns required for that category. Fluxus Lima uses `columns.category` when supplied, or auto-detects common headings such as `Category`, `Категория`, or `Предмет`. If `columns.category` is set, it must be paired with at least one category rule. In the example above, a `Мебель` row must contain both `Материал` and `Цвет`; an `Электроника` row must contain `Мощность` and `Тип питания`.
 
 - Category names are trimmed and compared case-insensitively.
 - Only categories listed in `category_rules` activate conditional checks. Other categories are left alone; use `allowed_values` as well when the category vocabulary itself must be restricted.
