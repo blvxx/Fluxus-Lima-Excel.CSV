@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from fluxus_lima.comparison import compare_files
+from fluxus_lima.reports import render_comparison_json, render_comparison_markdown
+
+
+def write_csv(path, content):
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def test_comparison_detects_added_removed_updated_and_risky_changes(tmp_path):
+    baseline = write_csv(
+        tmp_path / "baseline.csv",
+        "SKU;Price;Stock;Name\n"
+        "A;100;100;Old title\n"
+        "B;200;30;Keep title\n"
+        "C;400;5;Removed\n"
+        "D;1000;10;Unchanged\n",
+    )
+    candidate = write_csv(
+        tmp_path / "candidate.csv",
+        "Name;Stock;SKU;Price;Color\n"
+        "New title;0;A;0;Red\n"
+        "Keep title;1;B;100;Blue\n"
+        "Unchanged;10;D;1000;\n"
+        "New product;2;E;50;Green\n",
+    )
+
+    report = compare_files(baseline, candidate)
+
+    assert len(report.added) == 1
+    assert len(report.removed) == 1
+    assert len(report.updated) == 2
+    assert report.unchanged_rows == 1
+    assert report.added_columns == ["Color"]
+    assert report.removed_columns == []
+    assert report.review_flags == {
+        "price_became_zero": 1,
+        "stock_zeroed": 1,
+        "large_price_drop": 1,
+        "large_stock_drop": 1,
+    }
+    assert report.changed_rows == 4
+
+
+def test_comparison_hides_values_by_default_and_includes_them_by_opt_in(tmp_path):
+    baseline = write_csv(tmp_path / "before.csv", "SKU;Price\nPRIVATE-SKU;100\n")
+    candidate = write_csv(tmp_path / "after.csv", "SKU;Price\nPRIVATE-SKU;40\n")
+
+    report = compare_files(baseline, candidate)
+    safe_json = render_comparison_json(report)
+    private_json = render_comparison_json(report, include_values=True)
+
+    assert "PRIVATE-SKU" not in safe_json
+    assert '"before"' not in safe_json
+    assert "PRIVATE-SKU" in private_json
+    assert '"before"' in private_json
+    assert json.loads(safe_json)["privacy"]["raw_values_included"] is False
+    assert json.loads(private_json)["privacy"]["raw_values_included"] is True
+
+
+def test_comparison_marks_duplicate_sku_groups_ambiguous_and_does_not_guess(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Price\nA;100\nA;110\nB;200\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Price\nA;100\nB;200\n",
+    )
+
+    report = compare_files(baseline, candidate)
+
+    assert report.ambiguous_baseline_skus == 1
+    assert report.ambiguous_candidate_skus == 0
+    assert report.error_count == 1
+    assert report.unchanged_rows == 1
+    assert report.changed_rows == 0
+
+
+def test_comparison_treats_reordered_columns_and_decimal_format_as_equal(tmp_path):
+    baseline = write_csv(tmp_path / "before.csv", "SKU;Price;Stock\nA;1 234,50;10\n")
+    candidate = write_csv(tmp_path / "after.csv", "Stock;SKU;Price\n10;A;1234.50\n")
+
+    report = compare_files(baseline, candidate)
+
+    assert report.changed_rows == 0
+    assert report.unchanged_rows == 1
+
+
+def test_comparison_detects_added_and_removed_columns(tmp_path):
+    baseline = write_csv(tmp_path / "before.csv", "SKU;Price;Legacy\nA;100;old\n")
+    candidate = write_csv(tmp_path / "after.csv", "SKU;Price;NewField\nA;100;new\n")
+
+    report = compare_files(baseline, candidate)
+
+    assert report.added_columns == ["NewField"]
+    assert report.removed_columns == ["Legacy"]
+    assert report.updated[0].changed_columns == ["Legacy", "NewField"]
+
+
+def test_comparison_rejects_bad_headers_and_thresholds(tmp_path):
+    duplicate = write_csv(tmp_path / "duplicate.csv", "SKU;sku;Price\nA;A;10\n")
+    clean = write_csv(tmp_path / "clean.csv", "SKU;Price\nA;10\n")
+
+    with pytest.raises(ValueError, match="headers are ambiguous"):
+        compare_files(duplicate, clean)
+    with pytest.raises(ValueError, match="greater than 0"):
+        compare_files(clean, clean, price_drop_threshold=0)
+
+
+def test_comparison_marks_mass_product_removal(tmp_path):
+    before_lines = ["SKU;Price"] + [f"SKU-{index};100" for index in range(10)]
+    after_lines = ["SKU;Price"] + [f"SKU-{index};100" for index in range(5)]
+    baseline = write_csv(tmp_path / "before.csv", "\n".join(before_lines) + "\n")
+    candidate = write_csv(tmp_path / "after.csv", "\n".join(after_lines) + "\n")
+
+    report = compare_files(baseline, candidate)
+
+    assert len(report.removed) == 5
+    assert report.review_flags["mass_product_removal"] == 1
+
+
+def test_comparison_markdown_is_compact_and_redacts_values_by_default(tmp_path):
+    baseline = write_csv(tmp_path / "before.csv", "SKU;Price\nSECRET-1;100\n")
+    candidate = write_csv(tmp_path / "after.csv", "SKU;Price\nSECRET-1;25\n")
+
+    markdown = render_comparison_markdown(compare_files(baseline, candidate))
+
+    assert "SECRET-1" not in markdown
+    assert "large_price_drop" in markdown
+    assert "hidden" in markdown
