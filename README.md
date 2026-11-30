@@ -30,9 +30,11 @@ The project includes a guided local interface for people who prefer not to use a
 
 ### Guided local interface
 
-Start the guided Russian/English interface:
+Start the guided Russian/English interface from a terminal:
 
     fluxus-lima gui
+
+On Windows, you can also double-click `start-windows.bat`. On macOS/Linux, run `bash start-local.sh`. The launcher creates a local virtual environment and installs the project on first use; Python 3.11 or newer is required.
 
 Fluxus Lima opens a local browser page with three workflows: check one catalog, compare two exports, or check a completed workbook against its original template. You can optionally attach a TOML profile; standard checks work without one.
 
