@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 from importlib.resources import files
 
+from . import __version__
 from .application import audit_catalog, compare_catalogs, preflight_template
 from .audit import MAX_FILE_SIZE
 from .config import MAX_PROFILE_SIZE, CatalogProfile, load_profile
@@ -243,12 +244,15 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Frame-Options", "DENY")
-            self.send_header(
-                "Content-Security-Policy",
+            csp = (
                 "default-src 'self'; script-src 'self'; style-src 'self'; "
                 "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
-                "base-uri 'none'; form-action 'self'",
+                "base-uri 'none'; form-action 'self'"
             )
+            if extra_headers and "X-Fluxus-CSP-Nonce" in extra_headers:
+                nonce = extra_headers["X-Fluxus-CSP-Nonce"]
+                csp = csp.replace("script-src 'self'", "script-src 'self' 'nonce-" + nonce + "'")
+            self.send_header("Content-Security-Policy", csp)
             for name, value in (extra_headers or {}).items():
                 self.send_header(name, value)
             self.end_headers()
@@ -281,15 +285,19 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                 except (FileNotFoundError, ModuleNotFoundError):
                     self._send_json(500, {"ok": False, "error": "The local interface is not installed"})
                     return
-                self._send(200, html, "text/html; charset=utf-8")
-                return
-
-            if route == "/session.js":
-                if not self._authorized():
-                    self._send_json(403, {"ok": False, "error": "Local session is not authorized"})
-                    return
-                script = f"window.FLUXUS_TOKEN = {json.dumps(state.token)};".encode("utf-8")
-                self._send(200, script, "text/javascript; charset=utf-8")
+                nonce = secrets.token_urlsafe(18)
+                marker = b"<!-- FLUXUS_SESSION -->"
+                bootstrap = (
+                    f'<script nonce="{nonce}">window.FLUXUS_TOKEN = '
+                    f'{json.dumps(state.token)};</script>'
+                ).encode("utf-8")
+                html = html.replace(marker, bootstrap)
+                self._send(
+                    200,
+                    html,
+                    "text/html; charset=utf-8",
+                    extra_headers={"X-Fluxus-CSP-Nonce": nonce},
+                )
                 return
 
             if route.startswith("/assets/"):
@@ -310,7 +318,7 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                 if not self._authorized():
                     self._send_json(403, {"ok": False, "error": "Local session is not authorized"})
                     return
-                self._send_json(200, {"ok": True, "version": "0.1.0a1", "storage": "local"})
+                self._send_json(200, {"ok": True, "version": __version__, "storage": "local"})
                 return
 
             if route.startswith("/api/download/"):
