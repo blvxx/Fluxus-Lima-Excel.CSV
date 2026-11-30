@@ -90,6 +90,8 @@ TOML-профиль позволяет сохранить названия ст�
 
 Первая цель упаковки — формат onedir: папка `dist/FluxusLima/` для Windows и `dist/FluxusLima.app` для macOS. В Windows требуется WebView2 Runtime и runtime-зависимости pywebview. Первые сборки пока не подписаны и не notarized; цифровая подпись, notarization, установщики и доставка обновлений — отдельные релизные этапы.
 
+**Готовые архивы:** после публикации версии с тегом `desktop-v*` GitHub Actions соберёт архивы для Windows и macOS и прикрепит их к [релизам GitHub](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/releases). В Windows нужно распаковать всю папку и запустить `FluxusLima.exe` внутри неё; в macOS — распаковать `FluxusLima.app` и переместить приложение в Applications. Первые сборки не подписаны и не notarized. Инструкция — в [руководстве по распространению desktop-версии](docs/desktop-distribution.md).
+
 ### Командная версия
 
 Отдельная архитектура многопользовательской/облачной версии описана в [архитектуре Team и Cloud](docs/team-cloud-architecture.md). Пока это только проектирование: облачные endpoints, аккаунты, удалённое хранилище и автоматическая синхронизация файлов не включены. Локальные версии остаются самостоятельными и работают локально.
