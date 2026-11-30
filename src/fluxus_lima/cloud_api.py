@@ -76,12 +76,14 @@ async def _store_upload(
     max_bytes: int,
 ) -> tuple[Path, str, str]:
     """Stream one UploadFile to a generated temp name and return path/name/SHA-256."""
-    safe_name = _clean_filename(upload.filename, suffixes)
-    suffix = Path(safe_name).suffix.casefold()
-    target = directory / f"{generated_name}{suffix}"
-    digest = hashlib.sha256()
-    size = 0
+    target: Path | None = None
+    safe_name = "upload"
     try:
+        safe_name = _clean_filename(upload.filename, suffixes)
+        suffix = Path(safe_name).suffix.casefold()
+        target = directory / f"{generated_name}{suffix}"
+        digest = hashlib.sha256()
+        size = 0
         with target.open("xb") as destination:
             while True:
                 chunk = await upload.read(_CHUNK_SIZE)
@@ -95,12 +97,12 @@ async def _store_upload(
                     )
                 digest.update(chunk)
                 destination.write(chunk)
+        if size == 0:
+            target.unlink(missing_ok=True)
+            raise HTTPException(400, f"'{safe_name}' is empty.")
+        return target, safe_name, digest.hexdigest()
     finally:
         await upload.close()
-    if size == 0:
-        target.unlink(missing_ok=True)
-        raise HTTPException(400, f"'{safe_name}' is empty.")
-    return target, safe_name, digest.hexdigest()
 
 
 def _parse_mapping(raw: str, label: str) -> dict[str, str]:
