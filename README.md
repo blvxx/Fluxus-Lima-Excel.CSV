@@ -16,6 +16,7 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 - Validate numeric prices and stock quantities, including common Russian decimal formats.
 - Flag negative prices/stock and fractional stock values.
 - Require non-empty values in user-selected columns.
+- Detect CSV/XLSX rows whose cell count does not match the header.
 - Produce JSON, Markdown, or standalone offline HTML reports.
 - Brand HTML reports with an agency name and accent color using a TOML profile or CLI options.
 - Return CI-friendly exit codes.

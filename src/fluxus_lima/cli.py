@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from . import __version__
 from .audit import audit_file
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile, validate_accent_color
@@ -90,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="error",
         help="Exit code policy; in compare mode warnings include risk flags (default: error)",
     )
-    parser.add_argument("--version", action="version", version="Fluxus Lima 0.1.0a1")
+    parser.add_argument("--version", action="version", version=f"Fluxus Lima {__version__}")
     return parser
 
 

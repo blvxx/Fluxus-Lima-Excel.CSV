@@ -5,7 +5,9 @@ All notable changes to Fluxus Lima are documented here.
 ## Unreleased
 
 - Add local CSV and XLSX catalog audits, including automatic detection of UTF-8, UTF-16, and Windows-1251 CSV input.
-- Detect empty/duplicate SKU values, duplicate barcodes, invalid/negative prices and stock, fractional stock, and optional required-field omissions.
+- Detect empty/duplicate SKU values, duplicate barcodes, malformed row widths, invalid/negative prices and stock, fractional stock, and optional required-field omissions.
+- Preserve numeric zero as a valid identifier instead of treating it as an empty SKU or barcode.
+- Normalize GTIN/EAN spaces and hyphens before checksum and duplicate checks.
 - Add optional GTIN/EAN check-digit validation.
 - Add reusable, versioned TOML rule profiles with safe parsing, command-line overrides, and optional white-label HTML branding.
 - Add catalog snapshot comparison by SKU, including additions, removals, updates, semantic Russian/English header matching, schema changes, and heuristic risk flags.
