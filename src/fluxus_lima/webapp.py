@@ -8,6 +8,7 @@ import json
 import re
 import secrets
 import tempfile
+import time
 import webbrowser
 from dataclasses import dataclass
 from email import policy
@@ -26,6 +27,7 @@ from .application import (
     preflight_template,
 )
 from .config import MAX_PROFILE_SIZE, load_profile
+from .history import HistoryStore
 from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
@@ -65,6 +67,7 @@ ALLOWED_FORM_FIELDS = {
     "baseline_category_column",
     "candidate_category_column",
     "replacements",
+    "enabled",
 }
 MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
@@ -332,11 +335,17 @@ def _asset_path(name: str) -> Path:
     return Path(__file__).with_name("web") / name
 
 
-def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 0,
+    *,
+    history_path: Path | str | None = None,
+) -> ThreadingHTTPServer:
     """Create an authenticated local server; remote bind addresses are forbidden."""
     if host not in {"127.0.0.1", "localhost"}:
         raise ValueError("Fluxus Lima can only run on this computer.")
     token = secrets.token_urlsafe(32)
+    history = HistoryStore(history_path)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "FluxusLimaLocal"
@@ -418,6 +427,24 @@ def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer
                 return
 
             route = urlsplit(self.path).path
+            if route in {"/api/history", "/api/history/status"}:
+                if not secrets.compare_digest(
+                    self.headers.get("X-Fluxus-Token", ""),
+                    token,
+                ):
+                    self._send(403, b"Local session expired. Reload Fluxus Lima.", "text/plain; charset=utf-8")
+                    return
+                try:
+                    payload = history.recent() if route == "/api/history" else history.status()
+                    response = json.dumps(
+                        {"ok": True, "result": payload},
+                        ensure_ascii=False,
+                    ).encode("utf-8")
+                    self._send(200, response, "application/json; charset=utf-8")
+                except RuntimeError:
+                    self._send(500, b"Local history could not be accessed.", "text/plain; charset=utf-8")
+                return
+
             if route == "/":
                 path = _asset_path("index.html")
                 if not path.is_file():
@@ -474,11 +501,45 @@ def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer
                 return
 
             try:
+                started = time.perf_counter()
                 body = self.rfile.read(request_size)
                 fields = parse_multipart(self.headers.get("Content-Type", ""), body)
                 route = urlsplit(self.path).path
-                with tempfile.TemporaryDirectory(prefix="fluxus-lima-") as temp_dir:
-                    result = _process_form(route, fields, Path(temp_dir))
+                if route == "/api/history/settings":
+                    enabled_text = fields.get("enabled")
+                    if not isinstance(enabled_text, str) or enabled_text.casefold() not in {
+                        "true", "false", "1", "0", "yes", "no", "on", "off"
+                    }:
+                        raise ValueError("Choose whether to enable or disable local history.")
+                    enabled = enabled_text.casefold() in {"true", "1", "yes", "on"}
+                    result = history.set_enabled(enabled)
+                elif route == "/api/history/clear":
+                    deleted = history.clear()
+                    result = {"deleted": deleted, **history.status()}
+                else:
+                    with tempfile.TemporaryDirectory(prefix="fluxus-lima-") as temp_dir:
+                        result = _process_form(route, fields, Path(temp_dir))
+                    if isinstance(result, dict) and result.get("mode") in {
+                        "audit", "comparison", "template"
+                    } and isinstance(result.get("summary"), dict):
+                        file_types = [
+                            Path(part.filename).suffix.casefold()
+                            for field_name, part in fields.items()
+                            if field_name in {"file", "baseline", "candidate", "template"}
+                            and isinstance(part, UploadedPart)
+                        ]
+                        try:
+                            result["history_saved"] = history.record(
+                                mode=result["mode"],
+                                file_types=file_types,
+                                summary=result["summary"],
+                                duration_ms=round((time.perf_counter() - started) * 1000),
+                                profile_used=("profile" in fields or "rules" in fields),
+                            )
+                        except RuntimeError:
+                            # History is optional; a database problem must not discard a report.
+                            result["history_saved"] = False
+                            result["history_warning"] = "The report is ready, but local history could not be saved."
                 if isinstance(result, FixArtifact):
                     self._send_download(result)
                     return
