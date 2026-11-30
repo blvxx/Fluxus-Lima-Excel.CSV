@@ -4,7 +4,12 @@ import json
 
 from openpyxl import Workbook
 
-from fluxus_lima.application import audit_catalog, compare_catalogs, preflight_template
+from fluxus_lima.application import (
+    audit_catalog,
+    compare_catalogs,
+    inspect_catalog_pair,
+    preflight_template,
+)
 
 
 def test_audit_catalog_returns_a_privacy_safe_application_result(tmp_path):
@@ -135,3 +140,44 @@ def test_audit_catalog_uses_user_selected_column_overrides(tmp_path):
 
     assert result["summary"]["errors"] == 1
     assert result["issues"][0]["code"] == "invalid_price"
+
+
+
+def test_inspect_catalog_pair_suggests_mappings_independently_without_cell_values(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    baseline.write_text(
+        "Internal SKU;Legacy Price\nPRIVATE-SKU-001;100\n",
+        encoding="utf-8",
+    )
+    candidate.write_text(
+        "Product Ref;Retail Amount\nPRIVATE-SKU-001;90\n",
+        encoding="utf-8",
+    )
+
+    result = inspect_catalog_pair(baseline, candidate)
+    serialized = json.dumps(result, ensure_ascii=False)
+
+    assert result["baseline"]["suggested_mappings"]["sku"] == ""
+    assert result["candidate"]["suggested_mappings"]["sku"] == ""
+    assert result["baseline"]["columns"] == ["Internal SKU", "Legacy Price"]
+    assert result["candidate"]["columns"] == ["Product Ref", "Retail Amount"]
+    assert "PRIVATE-SKU-001" not in serialized
+    assert "100" not in serialized
+
+
+def test_compare_catalogs_passes_independent_baseline_and_candidate_mappings(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    baseline.write_text("Old Ref;Old Price\nA-1;100\n", encoding="utf-8")
+    candidate.write_text("New Ref;New Price\nA-1;40\n", encoding="utf-8")
+
+    result = compare_catalogs(
+        baseline,
+        candidate,
+        baseline_columns={"sku": "Old Ref", "price": "Old Price"},
+        candidate_columns={"sku": "New Ref", "price": "New Price"},
+    )
+
+    assert result["summary"]["updated"] == 1
+    assert any(issue["code"] == "large_price_drop" for issue in result["issues"])
