@@ -20,3 +20,8 @@ examples/template_broken.xlsx
 
 # PyInstaller-generated desktop build metadata
 *.spec
+
+# Local Team service secrets and runtime data
+.env
+.env.*
+!.env.team.example
