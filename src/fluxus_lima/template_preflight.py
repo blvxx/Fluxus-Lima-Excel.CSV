@@ -19,7 +19,6 @@ from . import __version__
 from .audit import (
     MAX_COLUMNS,
     MAX_FILE_SIZE,
-    MAX_XLSX_ZIP_MEMBERS,
     _validate_xlsx_container,
     canonical_header_key,
 )
