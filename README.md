@@ -70,7 +70,28 @@ The interface is bilingual (Russian/English). Fluxus Lima detects common column 
 
 The interface offers preview-first corrections: trimming accidental leading/trailing whitespace and exact dictionary replacements supplied by the user (for example, `Blu → Blue` in a Color column). Replacements require literal, case-sensitive matches, skip formulas, and show each affected cell before the user selects what to apply. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again with the same visual rules or uploaded profile. The source is never overwritten. Cell values shown in this correction preview are used only for explicit local review and are not added to ordinary audit reports.
 
-This is the first local UI milestone. Broader correction types, optional local profile/history storage, and packaged desktop installers will be added separately. No cloud upload or account connection is required.
+### Native desktop app
+
+The optional native window uses the same local UI and loopback server as the browser version. It does not expose a LAN service and does not upload files.
+
+Install and start it on Windows or macOS with Python 3.11+:
+
+    python -m pip install ".[desktop]"
+    fluxus-lima-desktop
+
+To build a Windows folder bundle from a checkout, run in PowerShell:
+
+    ./scripts/build-desktop-windows.ps1
+
+To build a macOS app bundle:
+
+    bash scripts/build-desktop-macos.sh
+
+The first packaging target is an onedir bundle: `dist/FluxusLima/` on Windows and `dist/FluxusLima.app` on macOS. Windows needs the WebView2 Runtime and the pywebview Windows runtime dependencies. The initial bundles are not code-signed or notarized; signing, notarization, installers, and update delivery are separate release steps.
+
+### Team edition
+
+A separate multi-user/cloud architecture is documented in [Team and cloud architecture](docs/team-cloud-architecture.md). It is a design only: no cloud endpoints, accounts, remote storage, or automatic file synchronization are enabled. The local editions remain independent and local-first.
 
 ## Install
 
