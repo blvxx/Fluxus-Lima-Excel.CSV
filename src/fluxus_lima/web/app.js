@@ -720,6 +720,11 @@
     profileInput.value = "";
     document.getElementById("profile-name").textContent = "";
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
+    if (mode === "compare") {
+      latestCompareInspection = null;
+      compareColumnMappings = { baseline: {}, candidate: {} };
+      inspectCompareColumns();
+    }
   }
 
   async function importVisualProfile(file) {
