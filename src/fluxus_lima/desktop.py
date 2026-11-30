@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import threading
+
 from . import __version__
 from .webapp import create_server
 
