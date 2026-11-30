@@ -207,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
         stock_column = args.stock_column or profile.stock_column
         category_column = args.category_column or profile.category_column
         category_rules = dict(profile.category_rules)
+        if category_column and not category_rules:
+            raise ValueError("--category-column requires [validation.category_rules] in the profile")
         required_columns = _resolved_required_columns(profile, args.required_column)
         allowed_values = dict(profile.allowed_values)
         sheet_name = args.sheet if args.sheet is not None else profile.sheet_name
