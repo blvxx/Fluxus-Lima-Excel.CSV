@@ -40,7 +40,7 @@ Use `--required-column` more than once when a process requires specific columns:
       --required-column "Категория" \
       --required-column "Цена"
 
-Use `--sku-column`, `--price-column`, `--stock-column`, and `--barcode-column` when headers are non-standard.
+Use `--sku-column`, `--price-column`, `--stock-column`, and `--barcode-column` when headers are non-standard. Use `--sheet` when product data is not on the first worksheet, and `--validate-gtin` to check standard GTIN/EAN check digits in the candidate.
 
 ## Report privacy
 
@@ -52,7 +52,7 @@ The source files are never edited. If `--output` resolves to either input path, 
 
 ## Known limitations
 
-- XLSX checks only the first worksheet.
+- XLSX checks the first worksheet by default; `--sheet` selects another worksheet.
 - Matching is by SKU only. Product variants with reused SKUs are intentionally treated as ambiguous.
 - Marketplace-specific category rules and official upload-template validation are not included in this alpha.
 - The tool does not know whether a price or stock update is commercially correct. It only identifies changes for human review.
