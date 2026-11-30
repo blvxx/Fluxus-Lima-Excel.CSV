@@ -36,6 +36,12 @@ POST /api/compare accepts a baseline and candidate CSV/XLSX pair. The service ca
 
 POST /api/template accepts an original and completed XLSX workbook. It compares workbook structure and can optionally audit the detected product worksheet. A profile can provide sheet/column mappings and category rules.
 
+### Safe correction preview
+
+POST /api/fixes/preview accepts one CSV/XLSX catalog and returns up to 500 deterministic proposals to trim surrounding whitespace from text cells. Formula cells and text cells longer than 500 characters are skipped. Before/after values are intentionally returned for local review only.
+
+POST /api/fixes/apply accepts the same file, a source SHA-256 fingerprint, and the selected proposal IDs. It verifies the source has not changed, applies only the selected cells, returns a separate corrected copy, and enforces the 25 MiB output limit. The browser automatically runs the catalog audit again on the corrected copy. The source file is never overwritten.
+
 ## Local security and file lifecycle
 
 - The HTTP server refuses non-loopback bind addresses. The default launcher binds to 127.0.0.1 and chooses an available port.
