@@ -8,6 +8,7 @@ import json
 from .audit import AuditReport
 from .comparison import ComparisonReport, RowChange
 from .config import validate_accent_color
+from .template_preflight import TemplateComparisonReport
 
 
 def _e(value: object) -> str:
@@ -247,3 +248,82 @@ def render_comparison_html(
         )
     body.append("</section>")
     return _shell("Catalog comparison", brand_name, accent_color, "\n".join(body))
+
+
+
+def render_template_comparison_html(
+    report: TemplateComparisonReport,
+    *,
+    brand_name: str = "Fluxus Lima",
+    accent_color: str = "#2563EB",
+) -> str:
+    """Render a standalone, offline workbook-template preflight report."""
+    body = [
+        _header(
+            "Marketplace template preflight",
+            brand_name,
+            [("Template", report.template), ("Filled workbook", report.candidate)],
+        ),
+        '<div class="metrics">',
+        _metric("Template worksheets", len(report.template_sheets)),
+        _metric("Candidate worksheets", len(report.candidate_sheets)),
+        _metric("Errors", report.error_count, "error" if report.error_count else "ok"),
+        _metric("Warnings", report.warning_count, "warning" if report.warning_count else "ok"),
+        "</div>",
+        '<section class="panel"><h2>Layout hint</h2>',
+        f'<p>{_e(report.marketplace_hint)}</p>',
+        '<p class="muted">Inferred from worksheet names only. This does not authenticate the template.</p>',
+        "</section>",
+        '<section class="panel"><h2>Findings</h2>',
+    ]
+    if report.issues:
+        body.extend([
+            '<table><thead><tr><th>Severity</th><th>Code</th><th>Worksheet</th><th>Finding</th></tr></thead><tbody>'
+        ])
+        for issue in report.issues:
+            expected = _e(", ".join(issue.expected or []))
+            actual = _e(", ".join(issue.actual or []))
+            detail = ""
+            if issue.expected is not None or issue.actual is not None:
+                detail = f'<br><span class="muted">Expected: {expected}<br>Actual: {actual}</span>'
+            body.append(
+                f'<tr><td class="{_e(issue.severity)}">{_e(issue.severity)}</td>'
+                f'<td><code>{_e(issue.code)}</code></td>'
+                f'<td>{_e(issue.sheet or "—")}</td>'
+                f'<td>{_e(issue.message)}{detail}</td></tr>'
+            )
+        body.append("</tbody></table>")
+    else:
+        body.append('<p class="ok">No structural differences were detected.</p>')
+    body.extend([
+        "</section>",
+        '<section class="panel"><h2>Worksheet structure</h2>',
+        '<table><thead><tr><th>Worksheet</th><th>Role</th><th>Template columns</th><th>Candidate columns</th></tr></thead><tbody>',
+    ])
+    candidate_by_name = {sheet.name.casefold(): sheet for sheet in report.candidate_sheets}
+    for expected in report.template_sheets:
+        actual = candidate_by_name.get(expected.name.casefold())
+        body.append(
+            f'<tr><td>{_e(expected.name)}</td><td>{_e(expected.role)}</td>'
+            f'<td>{len(expected.headers)}</td><td>{len(actual.headers) if actual else "missing"}</td></tr>'
+        )
+    for actual in report.candidate_sheets:
+        if actual.name.casefold() not in {
+            sheet.name.casefold() for sheet in report.template_sheets
+        }:
+            body.append(
+                f'<tr><td>{_e(actual.name)}</td><td>{_e(actual.role)}</td>'
+                f'<td>—</td><td>{len(actual.headers)}</td></tr>'
+            )
+    body.extend([
+        "</tbody></table>",
+        '<p class="muted">Only worksheet names, dimensions and detected header labels are inspected. Product cell values are not included.</p>',
+        '<p class="muted">This is a structural preflight, not an official marketplace acceptance check. Category-specific required attributes are not inferred.</p>',
+        "</section>",
+    ])
+    return _shell(
+        "Marketplace template preflight",
+        brand_name,
+        accent_color,
+        "\\n".join(body),
+    )
