@@ -24,6 +24,7 @@ ALIASES = {
     "barcode": ("barcode", "штрихкод", "ean", "gtin"),
     "price": ("price", "цена", "цена продажи", "розничная цена"),
     "stock": ("stock", "остаток", "остатки", "количество", "доступный остаток"),
+    "name": ("name", "название", "наименование", "productname", "product_name", "title"),
 }
 
 
