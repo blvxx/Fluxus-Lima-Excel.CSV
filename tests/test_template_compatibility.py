@@ -49,6 +49,18 @@ def test_detects_removed_and_extra_columns(tmp_path):
     assert "template_column_removed" not in codes
 
 
+
+def test_detects_inserted_column_without_mislabeling_following_fields(tmp_path):
+    template = tmp_path / "blank.xlsx"
+    completed = tmp_path / "filled.xlsx"
+    _workbook(template, [("Products", [["SKU", "Name", "Price"]])])
+    _workbook(completed, [("Products", [["SKU", "NewField", "Name", "Price"]])])
+
+    codes = [issue.code for issue in compare_template(template, completed).issues]
+
+    assert codes == ["unexpected_column"]
+
+
 def test_detects_reordered_columns(tmp_path):
     template = tmp_path / "blank.xlsx"
     completed = tmp_path / "filled.xlsx"
