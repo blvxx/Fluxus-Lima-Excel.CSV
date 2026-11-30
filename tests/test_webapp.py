@@ -178,3 +178,12 @@ def test_web_ui_assets_are_available_as_package_data():
     assert _asset_path("index.html").is_file()
     assert _asset_path("app.css").is_file()
     assert _asset_path("app.js").is_file()
+
+
+
+def test_parse_multipart_rejects_unknown_form_fields():
+    boundary = "unknown-field-boundary"
+    body = _multipart(boundary, [("shell_command", None, b"whoami")])
+
+    with pytest.raises(ValueError, match="unsupported field"):
+        parse_multipart(f"multipart/form-data; boundary={boundary}", body)
