@@ -12,6 +12,8 @@ All notable changes to Fluxus Lima are documented here.
 - Add optional GTIN/EAN check-digit validation.
 - Add reusable, versioned TOML rule profiles with safe parsing, command-line overrides, and optional white-label HTML branding.
 - Add catalog snapshot comparison by SKU, including additions, removals, updates, semantic Russian/English header matching, schema changes, and heuristic risk flags.
+- Flag barcode changes, additions/removals, and product names cleared between snapshots.
+- Preserve numeric zero identifiers and detect malformed CSV rows even when automatic delimiter sniffing fails.
 - Add JSON, Markdown, and standalone offline HTML reports, including agency branding, atomic report writes, and explicit privacy controls for comparison values.
 - Add configurable worksheet selection, input size/row/column/cell limits, XLSX ZIP expansion/member limits, sample catalogs, pilot discovery materials, security policy, and contribution guidance.
 - Add cross-platform Python CI, distribution builds, and Twine metadata validation.
