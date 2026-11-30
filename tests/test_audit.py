@@ -195,3 +195,43 @@ def test_catalog_column_limit_is_enforced(tmp_path):
         assert "512-column limit" in str(exc)
     else:
         raise AssertionError("Expected over-wide catalog to fail")
+
+
+
+def test_gtin_checksum_validation_is_opt_in(tmp_path):
+    path = tmp_path / "barcodes.csv"
+    path.write_text(
+        "SKU;Barcode\nA;4006381333931\nB;4006381333932\nC;INTERNAL-01\n",
+        encoding="utf-8",
+    )
+
+    default_report = audit_file(path)
+    gtin_report = audit_file(path, validate_gtin=True)
+
+    assert default_report.error_count == 0
+    assert "invalid_gtin_checksum" not in [issue.code for issue in default_report.issues]
+    codes = [issue.code for issue in gtin_report.issues]
+    assert "invalid_gtin_checksum" in codes
+    assert "unrecognized_gtin_format" in codes
+
+
+def test_gtin_validation_requires_a_barcode_column(tmp_path):
+    path = tmp_path / "no-barcode.csv"
+    path.write_text("SKU;Price\nA;10\n", encoding="utf-8")
+    report = audit_file(path, validate_gtin=True)
+    assert "missing_gtin_column" in [issue.code for issue in report.issues]
+
+
+def test_total_cell_limit_is_enforced_during_csv_read(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    monkeypatch.setattr(audit_module, "MAX_DATA_CELLS", 3)
+    path = tmp_path / "cells.csv"
+    path.write_text("SKU;Price\nA;10\n", encoding="utf-8")
+
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "3-cell limit" in str(exc)
+    else:
+        raise AssertionError("Expected total cell limit to fail")
