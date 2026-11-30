@@ -82,7 +82,7 @@
       massProductRemoval: "Из новой выгрузки исчезла большая доля товаров.",
       priceColumnRemoved: "В новой выгрузке отсутствует столбец цены.",
       stockColumnRemoved: "В новой выгрузке отсутствует столбец остатков.",
-      affected: "Затронуто товаров",
+      affected: "Затронуто товаров", expected: "Ожидалось", actual: "Получено",
       helpInvalidPrice: "Укажите числовую цену. Уберите символы валюты и проверьте разделитель дробной части.",
       helpNegativePrice: "Проверьте цену и исправьте отрицательное значение, если это не предусмотренная скидка или служебное значение.",
       helpInvalidStock: "Укажите количество числом. Проверьте разделитель и посторонние символы.",
@@ -197,7 +197,7 @@
       massProductRemoval: "A large share of products disappeared from the new export.",
       priceColumnRemoved: "The price column is missing from the new export.",
       stockColumnRemoved: "The stock column is missing from the new export.",
-      affected: "Affected products",
+      affected: "Affected products", expected: "Expected", actual: "Actual",
       helpInvalidPrice: "Enter a numeric price. Remove currency symbols and check the decimal separator.",
       helpNegativePrice: "Verify the price and correct negative values unless they are an intentional business value.",
       helpInvalidStock: "Enter stock as a number. Check the decimal separator and remove unrelated characters.",
@@ -486,6 +486,13 @@
         const message = document.createElement("p");
         message.textContent = detailText;
         body.append(message);
+      }
+      if (Array.isArray(issue.expected) || Array.isArray(issue.actual)) {
+        const structure = document.createElement("p");
+        const expected = Array.isArray(issue.expected) ? issue.expected.join(", ") : "—";
+        const actual = Array.isArray(issue.actual) ? issue.actual.join(", ") : "—";
+        structure.textContent = t("expected") + ": " + expected + " · " + t("actual") + ": " + actual;
+        body.append(structure);
       }
       const meta = document.createElement("div");
       meta.className = "finding-meta";
