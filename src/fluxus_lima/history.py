@@ -40,9 +40,8 @@ class HistoryStore:
 
         try:
             if create:
-                parent_was_missing = not self.path.parent.exists()
                 self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-                if parent_was_missing and os.name != "nt":
+                if os.name != "nt":
                     os.chmod(self.path.parent, 0o700)
 
             connection = sqlite3.connect(self.path, timeout=5)
