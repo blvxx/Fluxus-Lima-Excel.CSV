@@ -273,7 +273,7 @@ def _cell(row: list[Any], index: int | None) -> Any:
 
 def _gtin_digits(value: str) -> str | None:
     """Return compact digits for a supported GTIN length, otherwise None."""
-    digits = re.sub(r"[\\s-]", "", value)
+    digits = re.sub(r"[\s-]", "", value)
     if digits.isdigit() and len(digits) in {8, 12, 13, 14}:
         return digits
     return None
