@@ -21,7 +21,7 @@ def test_audit_catalog_returns_a_privacy_safe_application_result(tmp_path):
     assert result["summary"]["errors"] == 1
     assert result["issues"][0]["code"] == "invalid_price"
     assert "PRIVATE-SKU-001" not in serialized
-    assert result["payload"]["privacy"]["product_cell_values_included"] is False
+    assert result["privacy"]["product_cell_values_included"] is False
 
 
 def test_compare_catalogs_does_not_expose_product_identifiers_or_values(tmp_path):
