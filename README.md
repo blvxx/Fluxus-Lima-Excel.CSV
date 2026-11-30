@@ -1,5 +1,7 @@
 # Fluxus Lima
 
+Русская версия: [README.ru.md](README.ru.md).
+
 **Local-first quality checks and change detection for Excel/CSV product catalogs.**
 
 Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 1C integrators catch data-quality problems before bulk uploads and identify risky changes between catalog exports.
