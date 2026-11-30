@@ -569,20 +569,20 @@ def audit_table(
                 and str(value).strip().casefold() not in permitted
             ):
                 issues.append(Issue(
-                        row_number,
-                        headers[column_index],
-                        "invalid_allowed_value",
-                        "error",
-                        "Value is not in the configured allowed-values list",
-                    ))
+                    row_number,
+                    headers[column_index],
+                    "invalid_allowed_value",
+                    "error",
+                    "Value is not in the configured allowed-values list",
+                ))
 
-        if category_rule_map and category_idx is not None and sku:
+        if category_rule_map and category_idx is not None:
             category_value = _cell(row, category_idx)
             category_key = (
                 str(category_value).strip().casefold()
                 if category_value is not None else ""
             )
-            if not category_key:
+            if not category_key and sku:
                 issues.append(Issue(
                     row_number,
                     headers[category_idx],
