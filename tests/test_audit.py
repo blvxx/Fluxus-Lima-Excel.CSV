@@ -521,3 +521,17 @@ def test_audit_requires_a_category_column_when_category_rules_are_configured(tmp
 
     assert report.error_count == 1
     assert report.issues[0].code == "missing_category_column"
+
+
+
+def test_audit_does_not_duplicate_a_missing_category_already_reported_as_required(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;Category;Material\nA-1;;Wood\n", encoding="utf-8")
+
+    report = audit_file(
+        path,
+        required_columns=["Category"],
+        category_rules={"Furniture": ["Material"]},
+    )
+
+    assert [issue.code for issue in report.issues] == ["missing_required_value"]
