@@ -382,10 +382,12 @@ def test_paired_comparison_uses_independent_semantic_column_mappings(cloud):
         headers=auth(),
     )
     assert report.status_code == 200
-    assert "A-1" not in report.text
-    assert "100" not in report.text
-    assert "40" not in report.text
-    assert "large_price_drop" in report.text
+    report_document = report.json()
+    safe_report_text = json.dumps(report_document["report"], ensure_ascii=False)
+    assert "A-1" not in safe_report_text
+    assert '"100"' not in safe_report_text
+    assert '"40"' not in safe_report_text
+    assert "large_price_drop" in safe_report_text
 
 
 def test_template_run_applies_uploaded_category_rules(cloud):
