@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import json
+
+import pytest
+from openpyxl import Workbook
+
+from fluxus_lima.template_preflight import compare_template_files
+from fluxus_lima.template_reports import render_template_json, render_template_markdown
+
+
+def make_workbook(path, *, product_sheet="Товары", headers=None, product_rows=None, extra_sheets=None):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = product_sheet
+    sheet.append(headers if headers is not None else ["Артикул продавца", "Штрихкод", "Цена"])
+    for row in product_rows or []:
+        sheet.append(row)
+
+    instructions = workbook.create_sheet("Инструкция")
+    instructions.append(["Не изменяйте структуру шаблона"])
+
+    for name in extra_sheets or []:
+        workbook.create_sheet(name)
+
+    workbook.save(path)
+    return path
+
+
+def test_wildberries_template_layout_matches_when_only_product_rows_are_added(tmp_path):
+    template = make_workbook(tmp_path / "template.xlsx")
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_rows=[["SKU-SECRET-001", "4606381333931", 1490]],
+    )
+
+    report = compare_template_files(template, candidate)
+
+    assert report.marketplace_hint == "possible_wildberries"
+    assert report.error_count == 0
+    assert report.warning_count == 0
+    assert report.issues == []
+    assert report.template_sheets[0].role == "products"
+    assert report.template_sheets[0].headers == [
+        "Артикул продавца", "Штрихкод", "Цена"
+    ]
+
+
+def test_ozon_template_sheets_are_recognized_without_claiming_acceptance(tmp_path):
+    template = make_workbook(
+        tmp_path / "ozon-template.xlsx",
+        product_sheet="Шаблон Поставщика",
+        headers=["Артикул", "Штрихкод товара", "Регламентированная цена"],
+        extra_sheets=["Ozon.Видеообложка", "Ozon.Видео", "Документация PDF"],
+    )
+    candidate = make_workbook(
+        tmp_path / "ozon-filled.xlsx",
+        product_sheet="Шаблон Поставщика",
+        headers=["Артикул", "Штрихкод товара", "Регламентированная цена"],
+        product_rows=[["A-100", "1234567890123", 100]],
+        extra_sheets=["Ozon.Видеообложка", "Ozon.Видео", "Документация PDF"],
+    )
+
+    report = compare_template_files(template, candidate)
+    payload = report.to_dict()
+
+    assert report.marketplace_hint == "possible_ozon"
+    assert report.error_count == 0
+    assert payload["marketplace_hint_note"].startswith("Inferred from worksheet names")
+    assert payload["privacy"]["product_cell_values_included"] is False
+
+
+def test_column_reordering_is_an_error(tmp_path):
+    template = make_workbook(tmp_path / "template.xlsx")
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        headers=["Цена", "Артикул продавца", "Штрихкод"],
+        product_rows=[[100, "A-1", "123"]],
+    )
+
+    report = compare_template_files(template, candidate)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "worksheet_column_order_changed"
+    assert report.issues[0].expected == ["Артикул продавца", "Штрихкод", "Цена"]
+    assert report.issues[0].actual == ["Цена", "Артикул продавца", "Штрихкод"]
+
+
+def test_added_or_removed_columns_are_reported(tmp_path):
+    template = make_workbook(tmp_path / "template.xlsx")
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        headers=["Артикул продавца", "Цена", "Новая колонка"],
+    )
+
+    report = compare_template_files(template, candidate)
+
+    assert report.error_count == 1
+    issue = report.issues[0]
+    assert issue.code == "worksheet_columns_changed"
+    assert "Штрихкод" in issue.expected
+    assert "Новая колонка" in issue.actual
+
+
+def test_blank_template_column_positions_are_preserved(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        headers=["SKU", "Название", None, "Цена"],
+    )
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        headers=["SKU", "Название", "Новая колонка", "Цена"],
+    )
+
+    report = compare_template_files(template, candidate)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "worksheet_columns_changed"
+    assert report.issues[0].expected == ["SKU", "Название", "", "Цена"]
+
+
+def test_missing_extra_and_reordered_sheets_are_detected(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        extra_sheets=["Ozon.Видео"],
+    )
+    workbook = Workbook()
+    workbook.active.title = "Инструкция"
+    products = workbook.create_sheet("Товары")
+    products.append(["Артикул продавца", "Штрихкод", "Цена"])
+    workbook.create_sheet("Дополнительный лист")
+    candidate = tmp_path / "candidate.xlsx"
+    workbook.save(candidate)
+
+    report = compare_template_files(template, candidate)
+    codes = {issue.code for issue in report.issues}
+
+    assert "missing_worksheet" in codes
+    assert "unexpected_worksheet" in codes
+    assert "worksheet_order_changed" in codes
+
+
+def test_explicit_sheet_selects_a_custom_named_data_sheet(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        product_sheet="Data Export",
+        headers=["Code", "Retail Cost"],
+    )
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_sheet="Data Export",
+        headers=["Code", "Retail Cost"],
+        product_rows=[["X-1", 10]],
+    )
+
+    report = compare_template_files(template, candidate, sheet_name="Data Export")
+
+    assert report.error_count == 0
+    assert report.warning_count == 0
+
+
+def test_report_never_contains_product_cell_values(tmp_path):
+    template = make_workbook(tmp_path / "template.xlsx")
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_rows=[["PRIVATE-CATALOG-SKU", "PRIVATE-BARCODE", "99123"]],
+    )
+
+    report = compare_template_files(template, candidate)
+    json_report = render_template_json(report)
+    markdown_report = render_template_markdown(report)
+
+    assert "PRIVATE-CATALOG-SKU" not in json_report
+    assert "PRIVATE-BARCODE" not in json_report
+    assert "PRIVATE-CATALOG-SKU" not in markdown_report
+    assert "PRIVATE-BARCODE" not in markdown_report
+    assert json.loads(json_report)["mode"] == "template_preflight"
+    assert "Product cell values are not included" in json_report
+
+
+def test_non_xlsx_input_is_rejected(tmp_path):
+    source = tmp_path / "template.csv"
+    source.write_text("SKU;Price\nA;100\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="supports .xlsx files only"):
+        compare_template_files(source, source)
