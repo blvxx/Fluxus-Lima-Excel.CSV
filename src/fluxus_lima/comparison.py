@@ -160,6 +160,11 @@ def _normalized_value(
     return str(value).strip()
 
 
+def _sku_text(value: Any) -> str:
+    """Format an identifier without treating numeric zero as an empty value."""
+    return "" if value is None else str(value).strip()
+
+
 def _value_text(value: Any) -> str:
     if value is None:
         return ""
@@ -297,7 +302,7 @@ def compare_files(
     for key in sorted(added_keys):
         row_number, values = new_map[key]
         added.append(RowChange(
-            sku=str(values.get(new_headers[sku_index_new]) or ""),
+            sku=_sku_text(values.get(new_headers[sku_index_new])),
             baseline_row=None,
             candidate_row=row_number,
             changed_columns=list(new_headers),
@@ -308,7 +313,7 @@ def compare_files(
     for key in sorted(removed_keys):
         row_number, values = base_map[key]
         removed.append(RowChange(
-            sku=str(values.get(base_headers[sku_index_base]) or ""),
+            sku=_sku_text(values.get(base_headers[sku_index_base])),
             baseline_row=row_number,
             candidate_row=None,
             changed_columns=list(base_headers),
@@ -366,7 +371,7 @@ def compare_files(
         before = {column: _value_text(old_values.get(column)) for column in changed_columns}
         after = {column: _value_text(new_values.get(column)) for column in changed_columns}
         updated.append(RowChange(
-            sku=str(old_values.get(base_headers[sku_index_base]) or ""),
+            sku=_sku_text(old_values.get(base_headers[sku_index_base])),
             baseline_row=base_row_number,
             candidate_row=new_row_number,
             changed_columns=changed_columns,
