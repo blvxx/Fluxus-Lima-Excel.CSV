@@ -162,3 +162,50 @@ def test_cli_profile_can_be_overridden_with_no_validate_gtin(tmp_path):
 
     assert enabled_exit == 1
     assert disabled_exit == 0
+
+
+
+def test_cli_creates_branded_html_report_from_profile(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "agency.toml"
+    output = tmp_path / "client-report.html"
+    source.write_text("SKU;Price\nA-1;bad\n", encoding="utf-8")
+    profile.write_text(
+        'version = 1\n'
+        '[report]\n'
+        'brand_name = "Northwind Studio & Co"\n'
+        'accent_color = "#12abEF"\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(source),
+        "--profile", str(profile),
+        "--format", "html",
+        "--output", str(output),
+    ])
+
+    report = output.read_text(encoding="utf-8")
+    assert exit_code == 1
+    assert report.startswith("<!doctype html>")
+    assert "Northwind Studio &amp; Co" in report
+    assert "--accent: #12ABEF" in report
+    assert "cdn." not in report.lower()
+    assert "https://" not in report.lower()
+
+
+def test_cli_returns_friendly_error_for_non_string_profile_accent(tmp_path, capsys):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "agency.toml"
+    source.write_text("SKU;Price\nA-1;10\n", encoding="utf-8")
+    profile.write_text(
+        "version = 1\n"
+        "[report]\n"
+        "accent_color = 123\n",
+        encoding="utf-8",
+    )
+
+    exit_code = main([str(source), "--profile", str(profile), "--format", "html"])
+
+    assert exit_code == 2
+    assert "hexadecimal color string" in capsys.readouterr().err
