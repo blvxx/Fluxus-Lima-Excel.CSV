@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 
 from .cloud.settings import TeamSettings
 
@@ -16,6 +20,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.parse_args(argv)
     settings = TeamSettings.from_env()
     settings.validate()
+
+    migration_dir = Path(__file__).parent / "cloud" / "migrations"
+    alembic_config = Config()
+    alembic_config.set_main_option("script_location", str(migration_dir))
+    alembic_config.set_main_option(
+        "sqlalchemy.url",
+        settings.database_url.replace("%", "%%"),
+    )
+    command.upgrade(alembic_config, "head")
 
     try:
         import uvicorn
