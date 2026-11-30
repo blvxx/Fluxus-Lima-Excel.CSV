@@ -14,7 +14,6 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
-
 HEADERS = ["Артикул WB", "Баркод", "Цена", "Остаток", "Название"]
 
 
