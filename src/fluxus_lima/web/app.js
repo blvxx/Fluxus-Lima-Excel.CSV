@@ -18,6 +18,8 @@
   let latestReport = null;
   let latestAuditFile = null;
   let latestProfileFile = null;
+  let latestRulesJson = null;
+  let categoryColumnManuallySet = false;
   let latestFixPreview = null;
   let latestColumnInspection = null;
   let selectedColumnMappings = {};
@@ -157,12 +159,43 @@
       fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
+      visualRulesTitle: "Настроить свои правила",
+      visualRulesSubtitle: "Без кода и файлов настроек — только простые поля",
+      visualRulesIntro: "Можно оставить всё пустым: Fluxus Lima выполнит базовую проверку автоматически.",
+      requiredColumnsLabel: "Какие столбцы всегда должны быть заполнены?",
+      requiredColumnsPlaceholder: "Например: Название товара\\nПроизводитель",
+      oneColumnPerLine: "Укажите название каждого столбца с новой строки.",
+      allowedValuesTitle: "Списки допустимых значений",
+      allowedValuesHint: "Например, для цвета, статуса или категории.",
+      categoryRulesTitle: "Обязательные поля по категориям",
+      categoryRulesHint: "Например, для мебели обязательны материал и цвет.",
+      categoryColumnLabel: "В каком столбце указана категория?",
+      categoryColumnPlaceholder: "Например: Категория",
+      addRule: "＋ Добавить",
+      addCategoryRule: "＋ Добавить категорию",
+      ruleColumnLabel: "Столбец",
+      ruleColumnPlaceholder: "Например: Цвет",
+      ruleValuesLabel: "Допустимые значения — по одному на строку",
+      ruleValuesPlaceholder: "Белый\\nЧёрный\\nСерый",
+      ruleCategoryLabel: "Название категории",
+      ruleCategoryPlaceholder: "Например: Мебель",
+      ruleFieldsLabel: "Обязательные характеристики — по одной на строку",
+      ruleFieldsPlaceholder: "Материал\\nЦвет",
+      removeRule: "Удалить",
+      downloadProfile: "Скачать профиль для повторного использования",
+      profileDownloaded: "Профиль сохранён. Его можно загрузить в дополнительных правилах.",
+      profileExportFailed: "Не удалось создать профиль.",
+      incompleteRule: "Заполните все поля правила или удалите пустую строку.",
+      chooseCategoryColumn: "Выберите или укажите столбец с категорией товара.",
+      rulesLocalNote: "Правила применяются только к этой проверке, пока вы не сохраните профиль.",
+      visualProfileConflict: "Сначала уберите загруженный TOML-профиль или очистите визуальные правила — смешивать два набора настроек нельзя.",
+      profileEmpty: "Добавьте хотя бы одно правило перед скачиванием профиля.",
       mappingTitle: "Распознавание столбцов",
       mappingSummary: "Проверьте, правильно ли Fluxus Lima сопоставил названия столбцов. При необходимости выберите нужное поле вручную.",
       mappingSku: "Артикул товара", mappingBarcode: "Штрихкод", mappingPrice: "Цена",
       mappingStock: "Остаток", mappingCategory: "Категория",
       autoDetect: "Автоматически", notSelected: "Не найдено — выберите вручную",
-      columnsFound: "Найдено столбцов: {count}. Значения товаров не читаются для этого шага.",
+      columnsFound: "Найдено столбцов: {count}. В сопоставлении показываются только заголовки, не значения товаров.",
       mappingScanning: "Изучаем названия столбцов…", mappingHeaderRows: "Строк с данными: {count}"
     },
     en: {
@@ -298,12 +331,43 @@
       fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
       fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
+      visualRulesTitle: "Set up your own checks",
+      visualRulesSubtitle: "No code or configuration files — just simple fields",
+      visualRulesIntro: "You can leave everything empty. Fluxus Lima will run its standard checks automatically.",
+      requiredColumnsLabel: "Which columns must always contain a value?",
+      requiredColumnsPlaceholder: "For example: Product name\\nManufacturer",
+      oneColumnPerLine: "Enter one column name per line.",
+      allowedValuesTitle: "Allowed-value lists",
+      allowedValuesHint: "For example, for color, status, or category.",
+      categoryRulesTitle: "Required fields by category",
+      categoryRulesHint: "For example, furniture may require material and color.",
+      categoryColumnLabel: "Which column contains the product category?",
+      categoryColumnPlaceholder: "For example: Category",
+      addRule: "＋ Add",
+      addCategoryRule: "＋ Add category",
+      ruleColumnLabel: "Column",
+      ruleColumnPlaceholder: "For example: Color",
+      ruleValuesLabel: "Allowed values — one per line",
+      ruleValuesPlaceholder: "White\\nBlack\\nGrey",
+      ruleCategoryLabel: "Category name",
+      ruleCategoryPlaceholder: "For example: Furniture",
+      ruleFieldsLabel: "Required attributes — one per line",
+      ruleFieldsPlaceholder: "Material\\nColor",
+      removeRule: "Remove",
+      downloadProfile: "Download profile for reuse",
+      profileDownloaded: "Profile saved. Upload it later in additional rules.",
+      profileExportFailed: "The profile could not be created.",
+      incompleteRule: "Complete every field in the rule or remove the empty row.",
+      chooseCategoryColumn: "Choose or enter the column that contains product categories.",
+      rulesLocalNote: "Rules apply to this check unless you save the profile.",
+      visualProfileConflict: "Remove the uploaded TOML profile or clear the visual rules first. The two settings sources cannot be combined.",
+      profileEmpty: "Add at least one rule before downloading a profile.",
       mappingTitle: "Column mapping",
       mappingSummary: "Check whether Fluxus Lima matched the column names correctly. Choose a field manually when needed.",
       mappingSku: "Product SKU", mappingBarcode: "Barcode", mappingPrice: "Price",
       mappingStock: "Stock", mappingCategory: "Category",
       autoDetect: "Automatic", notSelected: "Not detected — choose manually",
-      columnsFound: "Columns found: {count}. Product values are not read for this step.",
+      columnsFound: "Columns found: {count}. Only column headings are shown; product values are not displayed.",
       mappingScanning: "Inspecting column names…", mappingHeaderRows: "Data rows: {count}"
     }
   };
@@ -372,6 +436,9 @@
       if (value.includes("<br>")) element.innerHTML = value;
       else element.textContent = value;
     });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+      element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
     languageButtons.forEach((button) => {
       const selected = button.dataset.language === language;
       button.classList.toggle("selected", selected);
@@ -385,6 +452,12 @@
 
   function setMode(next) {
     mode = next;
+    if (mode !== "audit" && !categoryColumnManuallySet) {
+      document.getElementById("builder-category-column").value = "";
+    } else if (mode === "audit" && !categoryColumnManuallySet) {
+      document.getElementById("builder-category-column").value =
+        selectedColumnMappings.category || "";
+    }
     document.querySelectorAll("[data-panel]").forEach((panel) => {
       panel.classList.toggle("hidden", panel.dataset.panel !== mode);
     });
@@ -414,12 +487,178 @@
     ["category", "mappingCategory"]
   ];
 
+
+  function addBuilderField(labelKey, placeholderKey, type, className) {
+    const label = document.createElement("label");
+    label.className = "builder-rule-field";
+    const caption = document.createElement("span");
+    caption.dataset.i18n = labelKey;
+    caption.textContent = t(labelKey);
+    const input = document.createElement(type);
+    input.className = className;
+    input.dataset.i18nPlaceholder = placeholderKey;
+    input.placeholder = t(placeholderKey);
+    label.append(caption, input);
+    return { label, input };
+  }
+
+  function addAllowedRuleRow(initial = {}) {
+    const row = document.createElement("div");
+    row.className = "builder-rule-row allowed-rule-row";
+    const column = addBuilderField(
+      "ruleColumnLabel", "ruleColumnPlaceholder", "input", "builder-rule-column"
+    );
+    const values = addBuilderField(
+      "ruleValuesLabel", "ruleValuesPlaceholder", "textarea", "builder-rule-values"
+    );
+    column.input.value = initial.column || "";
+    values.input.value = (initial.values || []).join("\n");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-rule-button";
+    remove.dataset.i18n = "removeRule";
+    remove.textContent = t("removeRule");
+    remove.addEventListener("click", () => row.remove());
+    row.append(column.label, values.label, remove);
+    document.getElementById("allowed-rules-list").append(row);
+  }
+
+  function addCategoryRuleRow(initial = {}) {
+    const row = document.createElement("div");
+    row.className = "builder-rule-row category-rule category-rule-row";
+    const category = addBuilderField(
+      "ruleCategoryLabel", "ruleCategoryPlaceholder", "input", "builder-rule-category"
+    );
+    const fields = addBuilderField(
+      "ruleFieldsLabel", "ruleFieldsPlaceholder", "textarea", "builder-rule-fields"
+    );
+    category.input.value = initial.category || "";
+    fields.input.value = (initial.required_fields || []).join("\n");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-rule-button";
+    remove.dataset.i18n = "removeRule";
+    remove.textContent = t("removeRule");
+    remove.addEventListener("click", () => row.remove());
+    row.append(category.label, fields.label, remove);
+    document.getElementById("category-rules-list").append(row);
+  }
+
+  function splitBuilderLines(value) {
+    return value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+  }
+
+  function collectVisualSettings() {
+    const columns = {};
+    if (mode === "audit") {
+      ["sku", "barcode", "price", "stock"].forEach((kind) => {
+        const selected = document.querySelector('select[name="' + kind + '_column"]')?.value
+          || selectedColumnMappings[kind]
+          || "";
+        if (selected.trim()) columns[kind] = selected.trim();
+      });
+    }
+
+    const requiredColumns = splitBuilderLines(
+      document.getElementById("builder-required-columns").value
+    );
+    const allowedValues = [];
+    document.querySelectorAll(".allowed-rule-row").forEach((row) => {
+      const column = row.querySelector(".builder-rule-column").value.trim();
+      const values = splitBuilderLines(row.querySelector(".builder-rule-values").value);
+      if (!column && values.length === 0) return;
+      if (!column || values.length === 0) throw new Error(t("incompleteRule"));
+      allowedValues.push({ column, values });
+    });
+
+    const categoryRules = [];
+    document.querySelectorAll(".category-rule-row").forEach((row) => {
+      const category = row.querySelector(".builder-rule-category").value.trim();
+      const fields = splitBuilderLines(row.querySelector(".builder-rule-fields").value);
+      if (!category && fields.length === 0) return;
+      if (!category || fields.length === 0) throw new Error(t("incompleteRule"));
+      categoryRules.push({ category, required_fields: fields });
+    });
+
+    const categoryColumn = document.getElementById("builder-category-column").value.trim()
+      || (mode === "audit"
+        ? (document.querySelector('select[name="category_column"]')?.value
+          || selectedColumnMappings.category
+          || "")
+        : "");
+    if (categoryRules.length && !categoryColumn) throw new Error(t("chooseCategoryColumn"));
+
+    return {
+      columns,
+      required_columns: requiredColumns,
+      allowed_values: allowedValues,
+      category_column: categoryRules.length ? categoryColumn : "",
+      category_rules: categoryRules
+    };
+  }
+
+  function hasVisualCustomRules(settings) {
+    return settings.required_columns.length > 0
+      || settings.allowed_values.length > 0
+      || settings.category_rules.length > 0;
+  }
+
+  function hasVisualProfileSettings(settings) {
+    return hasVisualCustomRules(settings) || Object.keys(settings.columns).length > 0;
+  }
+
+  function appendVisualSettings(data, settingsJson = latestRulesJson) {
+    if (settingsJson) data.append("rules", settingsJson);
+  }
+
+  async function downloadVisualProfile() {
+    const status = document.getElementById("profile-export-status");
+    status.textContent = "";
+    try {
+      if (document.getElementById("profile-file").files?.[0]) {
+        throw new Error(t("visualProfileConflict"));
+      }
+      const settings = collectVisualSettings();
+      if (!hasVisualProfileSettings(settings)) throw new Error(t("profileEmpty"));
+      const data = new FormData();
+      data.append("rules", JSON.stringify(settings));
+      const response = await fetch("/api/profile/export", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || t("profileExportFailed"));
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "fluxus-lima-profile.toml";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = t("profileDownloaded");
+    } catch (error) {
+      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileExportFailed")));
+    }
+  }
+
   function renderColumnMappings(info) {
     const panel = document.getElementById("mapping-panel");
     const fields = document.getElementById("mapping-fields");
     fields.replaceChildren();
     selectedColumnMappings = { ...selectedColumnMappings };
     const headers = Array.isArray(info.columns) ? info.columns : [];
+    const columnOptions = document.getElementById("builder-column-options");
+    columnOptions.replaceChildren();
+    headers.filter(Boolean).forEach((header) => {
+      const option = document.createElement("option");
+      option.value = header;
+      columnOptions.append(option);
+    });
     document.getElementById("mapping-summary").textContent =
       t("columnsFound").replace("{count}", String(headers.length)) +
       " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0));
@@ -456,10 +695,17 @@
       }
       select.addEventListener("change", () => {
         selectedColumnMappings[kind] = select.value;
+        if (kind === "category" && !categoryColumnManuallySet) {
+          document.getElementById("builder-category-column").value = select.value;
+        }
       });
       label.append(caption, select);
       fields.append(label);
     });
+    if (!categoryColumnManuallySet) {
+      document.getElementById("builder-category-column").value =
+        selectedColumnMappings.category || "";
+    }
     panel.classList.toggle("hidden", mode !== "audit");
   }
 
@@ -470,6 +716,10 @@
     if (!file) {
       latestColumnInspection = null;
       selectedColumnMappings = {};
+      document.getElementById("builder-column-options").replaceChildren();
+      if (!categoryColumnManuallySet) {
+        document.getElementById("builder-category-column").value = "";
+      }
       panel.classList.add("hidden");
       return;
     }
@@ -653,6 +903,7 @@
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
+    appendVisualSettings(data);
     try {
       const response = await fetch("/api/fixes/preview", {
         method: "POST",
@@ -692,6 +943,7 @@
       data.append("selected", JSON.stringify(selected));
       data.append("source_hash", latestFixPreview.source_hash);
       if (latestProfileFile) data.append("profile", latestProfileFile);
+      appendVisualSettings(data);
       const response = await fetch("/api/fixes/apply", {
         method: "POST",
         headers: { "X-Fluxus-Token": token },
@@ -866,8 +1118,24 @@
       data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
     }
+    let visualSettings;
+    try {
+      visualSettings = collectVisualSettings();
+      if (selectedProfile && hasVisualCustomRules(visualSettings)) {
+        throw new Error(t("visualProfileConflict"));
+      }
+    } catch (error) {
+      showError(error.message || t("incompleteRule"));
+      return;
+    }
+    const visualRules = !selectedProfile && hasVisualProfileSettings(visualSettings)
+      ? JSON.stringify(visualSettings)
+      : null;
+    if (visualRules) data.append("rules", visualRules);
+
     latestAuditFile = mode === "audit" ? document.getElementById("audit-file").files[0] : null;
-    latestProfileFile = mode === "audit" ? document.getElementById("profile-file").files[0] : null;
+    latestProfileFile = mode === "audit" ? selectedProfile : null;
+    latestRulesJson = mode === "audit" ? visualRules : null;
     progress.classList.remove("hidden");
     resultSection.classList.add("hidden");
     document.getElementById("fixes-section").classList.add("hidden");
@@ -905,6 +1173,12 @@
   languageButtons.forEach((button) => button.addEventListener("click", () => setLanguage(button.dataset.language)));
   modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.getElementById("download-report").addEventListener("click", downloadReport);
+  document.getElementById("add-allowed-rule").addEventListener("click", () => addAllowedRuleRow());
+  document.getElementById("add-category-rule").addEventListener("click", () => addCategoryRuleRow());
+  document.getElementById("download-profile").addEventListener("click", downloadVisualProfile);
+  document.getElementById("builder-category-column").addEventListener("input", () => {
+    categoryColumnManuallySet = true;
+  });
   document.getElementById("preview-fixes").addEventListener("click", previewFixes);
   document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
   document.getElementById("select-all-fixes").addEventListener("change", (event) => {

@@ -26,7 +26,7 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 
 ### Header inspection and guided mapping
 
-POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. It does not return product cell values. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
+POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. The workflow parses the local file to determine its row count, but its response contains no product cell values; the mapping interface displays column headings only. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
 
 ### Catalog audit
 
@@ -39,6 +39,12 @@ POST /api/compare accepts a baseline and candidate CSV/XLSX pair. The service ca
 ### Template preflight
 
 POST /api/template accepts an original and completed XLSX workbook. It compares workbook structure and can optionally audit the detected product worksheet. A profile can provide sheet/column mappings and category rules.
+
+### Visual profile editor
+
+The local UI can build a profile without requiring the user to know TOML. The editor accepts global required columns, allowed-value lists, and required fields for individual categories. It generates a strictly validated version-1 TOML profile through `profile_builder.py`; the same temporary profile is passed to the existing application service for audits, comparisons, template preflight, and correction re-checks. The user can also download the generated TOML profile for reuse.
+
+The visual editor is optional. Leaving it empty keeps the standard automatic checks. An uploaded TOML profile and non-empty visual rules cannot be mixed in one run; the UI explains this rather than silently merging settings. Visual rules are sent only to the loopback server and are not persisted unless the user downloads the profile.
 
 ### Safe correction preview
 
@@ -76,7 +82,7 @@ The console remains available:
 
 1. **Broader correction engine:** expand beyond whitespace trimming only after each transformation has a deterministic preview, rollback-safe output, and regression tests (for example, carefully normalized numeric formats and explicit dictionary replacements).
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
-3. **Local profile manager:** create/edit allowed-value dictionaries and category rules in a form, then save them as TOML.
+3. **Local profile manager:** the first visual editor is implemented: create/edit required fields, allowed-value dictionaries, and category rules in a form, then download a reusable TOML profile. Future work: import a profile back into the editor and provide guided marketplace-specific starter profiles.
 4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
 5. **Desktop installers:** wrap the local server with a Windows/macOS webview and package the Python runtime/assets. The browser UI remains available as a fallback.
 6. **Optional team edition:** only after security review; add explicit account/workspace boundaries and configurable retention. It must remain a separate deployment from the offline/local edition.
@@ -87,7 +93,10 @@ The current API is intentionally small:
 
 - GET / serves the application UI.
 - GET /assets/app.css and GET /assets/app.js serve static packaged assets.
-- POST /api/audit, POST /api/compare, and POST /api/template handle multipart workflows.
+- POST /api/inspect returns column mapping suggestions and a row count without returning product cell values.
+- POST /api/audit, POST /api/compare, and POST /api/template handle the three catalog workflows.
+- POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace correction for a separate output copy.
+- POST /api/profile/export validates visual-editor settings and downloads a reusable TOML profile.
 
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 

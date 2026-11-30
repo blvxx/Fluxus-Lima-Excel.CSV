@@ -324,3 +324,122 @@ button:focus-visible, .advanced-profile summary:focus-visible,
 @media (max-width: 420px) {
   .mapping-fields { grid-template-columns: 1fr; }
 }
+
+
+/* Beginner-friendly visual rule builder */
+textarea, select { font: inherit; }
+.visual-rules {
+  margin-top: 16px;
+  border: 1px solid #dfe7f1;
+  border-radius: 10px;
+  background: #fbfcfe;
+  overflow: hidden;
+}
+.visual-rules > summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 15px;
+  cursor: pointer;
+  list-style: none;
+  color: #334560;
+}
+.visual-rules > summary::-webkit-details-marker { display: none; }
+.visual-rules > summary::after { content: "+"; margin-left: auto; color: var(--blue); font-size: 19px; }
+.visual-rules[open] > summary::after { content: "−"; }
+.rules-summary-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #edf3fc;
+  color: var(--blue);
+  font-size: 17px;
+}
+.visual-rules > summary strong { display: block; font-size: 11px; }
+.visual-rules > summary small { display: block; margin-top: 3px; color: #8995a6; font-size: 9px; font-weight: 400; }
+.visual-rules-body { padding: 0 15px 15px; }
+.rules-intro { margin: 0 0 14px; color: #78879b; font-size: 10px; line-height: 1.5; }
+.builder-field { display: grid; gap: 6px; min-width: 0; color: #53647b; font-size: 10px; font-weight: 650; }
+.builder-field > small { color: #909bac; font-size: 9px; font-weight: 400; }
+.builder-field input, .builder-field textarea, .builder-rule-row input, .builder-rule-row textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #e0e6ef;
+  border-radius: 7px;
+  padding: 9px 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+  outline: none;
+}
+.builder-field textarea, .builder-rule-row textarea { resize: vertical; }
+.builder-field input:focus, .builder-field textarea:focus, .builder-rule-row input:focus, .builder-rule-row textarea:focus {
+  border-color: #7ca0d1;
+  box-shadow: 0 0 0 2px #edf3fc;
+}
+.builder-section { margin-top: 17px; padding-top: 14px; border-top: 1px solid #e9edf3; }
+.builder-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.builder-section-heading h3 { margin: 0; color: #34445d; font-size: 11px; }
+.builder-section-heading p { margin: 4px 0 0; color: #8793a4; font-size: 9px; line-height: 1.45; }
+.small-secondary-button {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #dce5f1;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--blue);
+  font-size: 9px;
+  font-weight: 700;
+}
+.small-secondary-button:hover { border-color: #b7c9e2; background: #f7faff; }
+.builder-rules-list { display: grid; gap: 8px; }
+.builder-rule-row {
+  display: grid;
+  grid-template-columns: minmax(150px, .75fr) minmax(200px, 1.25fr) auto;
+  align-items: end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  background: #fff;
+}
+.builder-rule-row.category-rule { grid-template-columns: minmax(130px, .65fr) minmax(200px, 1.35fr) auto; }
+.builder-rule-row label { display: grid; gap: 5px; min-width: 0; color: #7e8ba0; font-size: 9px; }
+.remove-rule-button {
+  padding: 8px 9px;
+  border: 1px solid #e6eaf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #8a96a7;
+  font-size: 9px;
+}
+.remove-rule-button:hover { border-color: #f0caca; background: #fff7f6; color: #ad4b4b; }
+.category-column-field { max-width: 460px; margin: 0 0 10px; }
+.rules-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid #e9edf3;
+}
+.rules-footer > span { max-width: 360px; color: #8b97a8; font-size: 9px; line-height: 1.45; }
+.rules-footer .secondary-button { gap: 8px; padding: 9px 12px; font-size: 9px; }
+@media (max-width: 620px) {
+  .visual-rules > summary { align-items: flex-start; flex-wrap: wrap; }
+  .visual-rules > summary .optional { margin-left: 41px; }
+  .builder-section-heading { align-items: flex-start; flex-direction: column; }
+  .builder-rule-row, .builder-rule-row.category-rule { grid-template-columns: 1fr; }
+  .remove-rule-button { justify-self: start; }
+  .rules-footer { align-items: stretch; flex-direction: column; }
+  .rules-footer .secondary-button { width: 100%; }
+}
+
+.builder-rule-field { display: grid; gap: 5px; min-width: 0; color: #7e8ba0; font-size: 9px; }
+.profile-export-status { flex: 1 1 100%; color: #26815d; font-size: 9px; line-height: 1.4; }
