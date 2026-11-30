@@ -379,6 +379,7 @@
     });
     const pendingFixPreview = latestFixPreview;
     if (latestReport) renderReport(latestReport);
+    if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
     if (pendingFixPreview) renderFixPreview(pendingFixPreview);
   }
 
@@ -399,6 +400,10 @@
     errorBox.classList.add("hidden");
     resultSection.classList.add("hidden");
     document.getElementById("fixes-section").classList.add("hidden");
+    document.getElementById("mapping-panel").classList.toggle(
+      "hidden",
+      mode !== "audit" || !latestColumnInspection
+    );
   }
 
   const mappingFields = [
@@ -496,11 +501,16 @@
     }
   }
 
-  function updateFileLabel(input) {
+  function updateFileLabel(input, inspect = true) {
     const target = document.querySelector('[data-file-label="' + input.id + '"]');
     if (target) target.textContent = input.files?.[0]?.name || "";
     if (input.id === "profile-file") {
       document.getElementById("profile-name").textContent = input.files?.[0]?.name || "";
+    }
+    if (inspect && (input.id === "audit-file" || input.id === "profile-file")) {
+      latestColumnInspection = null;
+      selectedColumnMappings = {};
+      inspectAuditColumns();
     }
   }
 
@@ -708,7 +718,7 @@
       const transfer = new DataTransfer();
       transfer.items.add(correctedFile);
       input.files = transfer.files;
-      updateFileLabel(input);
+      updateFileLabel(input, false);
       latestAuditFile = correctedFile;
       latestFixPreview = null;
       document.getElementById("fix-preview-area").classList.add("hidden");
@@ -845,6 +855,12 @@
     activeInputs.forEach(([field, id]) => data.append(field, document.getElementById(id).files[0]));
     const selectedProfile = document.getElementById("profile-file").files[0];
     if (selectedProfile) data.append("profile", selectedProfile);
+    if (mode === "audit") {
+      mappingFields.forEach(([kind]) => {
+        const selectedColumn = document.querySelector('select[name="' + kind + '_column"]')?.value || "";
+        if (selectedColumn) data.append(kind + "_column", selectedColumn);
+      });
+    }
     if (mode === "template") {
       data.append("audit_data", form.querySelector('input[name="audit_data"]').checked ? "true" : "false");
       data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
