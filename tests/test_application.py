@@ -41,6 +41,7 @@ def test_compare_catalogs_does_not_expose_product_identifiers_or_values(tmp_path
 
     assert result["mode"] == "comparison"
     assert result["summary"]["updated"] == 1
+    assert any(issue["code"] == "large_price_drop" for issue in result["issues"])
     assert "PRIVATE-SKU-001" not in serialized
     assert '"before"' not in serialized
     assert '"after"' not in serialized
