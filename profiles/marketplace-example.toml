@@ -8,10 +8,19 @@ sku = "Артикул продавца"
 barcode = "Штрихкод"
 price = "Цена"
 stock = "Остаток"
+category = "Категория"
 required = ["Название", "Категория"]
 
 [validation]
 validate_gtin = false
+
+[validation.allowed_values]
+"Категория" = ["Мебель", "Электроника", "Освещение"]
+"Цвет" = ["Белый", "Чёрный", "Серый"]
+
+[validation.category_rules]
+"Мебель" = ["Материал", "Цвет"]
+"Электроника" = ["Мощность", "Тип питания"]
 
 [comparison]
 price_drop_threshold = 35
