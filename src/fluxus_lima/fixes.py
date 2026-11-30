@@ -25,6 +25,7 @@ from .audit import (
     _detect_csv_encoding,
     _fallback_csv_delimiter,
     _validate_xlsx_container,
+    normalize_header,
     read_table,
 )
 
@@ -41,6 +42,7 @@ class FixPreview:
     column: str
     before: str
     after: str
+    kind: str = "trim"
 
 
 @dataclass(frozen=True)
@@ -71,10 +73,92 @@ def _is_trim_candidate(value: Any) -> bool:
     )
 
 
+def validate_replacement_rules(replacements: Any) -> list[dict[str, str]]:
+    """Validate explicit per-column exact-value replacements from the local UI."""
+    if replacements is None:
+        return []
+    if not isinstance(replacements, list):
+        raise TypeError("Replacement rules must be a list.")
+    if len(replacements) > 100:
+        raise ValueError("You can define at most 100 replacement rules.")
+
+    validated: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for rule in replacements:
+        if not isinstance(rule, dict) or set(rule) != {"column", "from_value", "to_value"}:
+            raise ValueError("Each replacement needs a column, source value, and new value.")
+        values: dict[str, str] = {}
+        for key in ("column", "from_value", "to_value"):
+            raw = rule[key]
+            if not isinstance(raw, str) or not raw.strip():
+                raise ValueError("Replacement columns and values cannot be empty.")
+            normalized = raw.strip()
+            if len(normalized) > MAX_FIX_VALUE_LENGTH:
+                raise ValueError(
+                    f"Replacement {key} exceeds the {MAX_FIX_VALUE_LENGTH}-character limit."
+                )
+            values[key] = normalized
+        if values["from_value"] == values["to_value"]:
+            raise ValueError("A replacement source and new value must be different.")
+        identity = (normalize_header(values["column"]), values["from_value"].casefold())
+        if identity in seen:
+            raise ValueError("A source value can only be replaced once per column.")
+        seen.add(identity)
+        validated.append(values)
+    return validated
+
+
+def _replacement_proposals(
+    headers: list[str],
+    rows: list[list[Any]],
+    replacements: list[dict[str, str]],
+) -> tuple[list[FixPreview], int]:
+    if not replacements:
+        return [], 0
+    indexes: list[tuple[int, dict[str, str]]] = []
+    for rule_index, rule in enumerate(replacements, start=1):
+        matches = [
+            index for index, header in enumerate(headers)
+            if normalize_header(header) == normalize_header(rule["column"])
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Replacement column '{rule['column']}' was not found uniquely in the catalog."
+            )
+        indexes.append((matches[0], {**rule, "rule_index": str(rule_index)}))
+
+    proposals: list[FixPreview] = []
+    total_fixes = 0
+    for row_number, row in enumerate(rows, start=2):
+        for column_index, rule in indexes:
+            value = row[column_index] if column_index < len(row) else None
+            if (
+                not isinstance(value, str)
+                or len(value) > MAX_FIX_VALUE_LENGTH
+                or value.lstrip().startswith("=")
+                or value != rule["from_value"]
+                or _is_trim_candidate(value)
+            ):
+                continue
+            total_fixes += 1
+            if len(proposals) >= MAX_FIX_PROPOSALS:
+                continue
+            proposals.append(FixPreview(
+                fix_id=f"replace:{rule['rule_index']}:{row_number}:{column_index + 1}",
+                row=row_number,
+                column=headers[column_index] or f"column {column_index + 1}",
+                before=value,
+                after=rule["to_value"],
+                kind="replace",
+            ))
+    return proposals, total_fixes
+
+
 def preview_whitespace_fixes(
     filename: str | Path,
     *,
     sheet_name: str | None = None,
+    replacements: Any = None,
 ) -> dict[str, Any]:
     """Return bounded, privacy-sensitive before/after proposals for user review."""
     path = Path(filename)
@@ -83,6 +167,7 @@ def preview_whitespace_fixes(
     if path.stat().st_size > MAX_FILE_SIZE:
         raise ValueError("Input file exceeds the 25 MiB limit")
 
+    validated_replacements = validate_replacement_rules(replacements)
     source_hash_before_read = _source_hash(path)
     suffix = path.suffix.casefold()
     resolved_sheet: str | None = None
@@ -91,6 +176,11 @@ def preview_whitespace_fixes(
             raise ValueError("Worksheet selection is only available for XLSX files")
         _, headers, rows, _ = read_table(path)
         proposals, total_fixes = _proposals(headers, rows)
+        replace_proposals, replace_total = _replacement_proposals(
+            headers, rows, validated_replacements
+        )
+        proposals.extend(replace_proposals[: max(0, MAX_FIX_PROPOSALS - len(proposals))])
+        total_fixes += replace_total
     elif suffix == ".xlsx":
         _validate_xlsx_container(path)
         try:
@@ -141,7 +231,10 @@ def preview_whitespace_fixes(
         "source_hash": source_hash_before_read,
         "source_name": path.name,
         "sheet": resolved_sheet,
-        "fix_type": "trim_surrounding_whitespace",
+        "fix_type": (
+            "trim_and_explicit_replacements"
+            if validated_replacements else "trim_surrounding_whitespace"
+        ),
         "fixes": [proposal.__dict__ for proposal in proposals],
         "total_fixes": total_fixes,
         "shown_fixes": len(proposals),
@@ -184,6 +277,7 @@ def apply_whitespace_fixes(
     *,
     expected_source_hash: str,
     sheet_name: str | None = None,
+    replacements: Any = None,
 ) -> FixArtifact:
     """Apply selected trim proposals to a separate copy after verifying its source hash."""
     path = Path(filename)
@@ -200,7 +294,10 @@ def apply_whitespace_fixes(
     if len(set(selected_fix_ids)) != len(selected_fix_ids):
         raise ValueError("The selected fix list contains duplicates.")
 
-    preview = preview_whitespace_fixes(path, sheet_name=sheet_name)
+    validated_replacements = validate_replacement_rules(replacements)
+    preview = preview_whitespace_fixes(
+        path, sheet_name=sheet_name, replacements=validated_replacements
+    )
     if preview["source_hash"] != expected_source_hash:
         raise ValueError("The source file changed after preview. Run the preview again.")
     available = {item["fix_id"]: item for item in preview["fixes"]}
@@ -209,11 +306,12 @@ def apply_whitespace_fixes(
         raise ValueError("One or more selected fixes are no longer available. Preview again.")
 
     suffix = path.suffix.casefold()
+    selected_fixes = [available[fix_id] for fix_id in selected_fix_ids]
     if suffix == ".csv":
-        content = _apply_csv(path, selected_fix_ids)
+        content = _apply_csv(path, selected_fixes)
         content_type = "text/csv; charset=utf-8"
     elif suffix == ".xlsx":
-        content = _apply_xlsx(path, selected_fix_ids, sheet_name=sheet_name)
+        content = _apply_xlsx(path, selected_fixes, sheet_name=sheet_name)
         content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
@@ -229,25 +327,45 @@ def apply_whitespace_fixes(
     )
 
 
-def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
+def _selected_cells(fixes: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
+    selected: dict[tuple[int, int], dict[str, Any]] = {}
+    for fix in fixes:
+        if fix["kind"] not in {"trim", "replace"}:
+            raise ValueError("A selected correction type is not supported.")
+        location = (int(fix["row"]), int(fix["column_index"]))
+        if location in selected:
+            raise ValueError("Two selected corrections target the same cell.")
+        selected[location] = fix
+    return selected
+
+
+def _matches_preview(value: Any, fix: dict[str, Any]) -> bool:
+    if value != fix["before"]:
+        return False
+    if fix["kind"] == "trim":
+        return _is_trim_candidate(value)
+    return (
+        isinstance(value, str)
+        and len(value) <= MAX_FIX_VALUE_LENGTH
+        and not value.lstrip().startswith("=")
+        and not _is_trim_candidate(value)
+    )
+
+
+def _apply_csv(path: Path, selected_fixes: list[dict[str, Any]]) -> bytes:
     encoding = _detect_csv_encoding(path)
     with path.open("r", encoding=encoding, newline="") as stream:
         sample = stream.read(8192)
         stream.seek(0)
         try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t|")
             delimiter = dialect.delimiter
         except csv.Error:
             dialect = csv.excel
             delimiter = _fallback_csv_delimiter(sample)
         rows = list(csv.reader(stream, dialect))
 
-    selected_by_row: dict[int, list[int]] = {}
-    for fix_id in selected_fix_ids:
-        row_number, column_number = (
-            int(piece) for piece in fix_id.split(":")
-        )
-        selected_by_row.setdefault(row_number, []).append(column_number)
+    selected_cells = _selected_cells(selected_fixes)
     output = io.StringIO(newline="")
     writer = csv.writer(
         output,
@@ -261,19 +379,20 @@ def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
             else csv.QUOTE_MINIMAL
         ),
         skipinitialspace=dialect.skipinitialspace,
-        lineterminator="\r\n" if "\r\n" in sample else "\n",
+        lineterminator="\\r\\n" if "\\r\\n" in sample else "\\n",
     )
     for row_number, row in enumerate(rows, start=1):
-        for fix_column in selected_by_row.get(row_number, []):
+        for (fix_row, fix_column), fix in selected_cells.items():
+            if fix_row != row_number:
+                continue
             if not 1 <= fix_column <= len(row):
                 raise ValueError("A selected cell no longer exists. Preview again.")
             value = row[fix_column - 1]
-            if not _is_trim_candidate(value):
+            if not _matches_preview(value, fix):
                 raise ValueError("A selected cell no longer matches its preview. Preview again.")
-            row[fix_column - 1] = value.strip()
+            row[fix_column - 1] = fix["after"]
         writer.writerow(row)
 
-    # Re-encode with the detected source encoding, preserving BOM behavior where present.
     encoded = output.getvalue().encode(encoding)
     if len(encoded) > MAX_FILE_SIZE:
         raise ValueError("The corrected CSV would exceed the 25 MiB output limit.")
@@ -282,7 +401,7 @@ def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
 
 def _apply_xlsx(
     path: Path,
-    selected_fix_ids: list[str],
+    selected_fixes: list[dict[str, Any]],
     *,
     sheet_name: str | None,
 ) -> bytes:
@@ -292,10 +411,7 @@ def _apply_xlsx(
     except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
         raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
 
-    selected = {
-        tuple(int(piece) for piece in fix_id.split(":"))
-        for fix_id in selected_fix_ids
-    }
+    selected_cells = _selected_cells(selected_fixes)
     try:
         if sheet_name:
             if sheet_name not in workbook.sheetnames:
@@ -306,15 +422,15 @@ def _apply_xlsx(
                 raise ValueError("The workbook does not contain any worksheets.")
             sheet = workbook.worksheets[0]
 
-        for row_number, column_number in selected:
+        for (row_number, column_number), fix in selected_cells.items():
             if row_number < 2 or column_number < 1:
                 raise ValueError("A selected cell location is invalid.")
             if row_number > sheet.max_row or column_number > sheet.max_column:
                 raise ValueError("A selected cell no longer exists. Preview again.")
             cell = sheet.cell(row=row_number, column=column_number)
-            if not _is_trim_candidate(cell.value):
+            if not _matches_preview(cell.value, fix):
                 raise ValueError("A selected cell no longer matches its preview. Preview again.")
-            cell.value = cell.value.strip()
+            cell.value = fix["after"]
 
         output = io.BytesIO()
         workbook.save(output)
