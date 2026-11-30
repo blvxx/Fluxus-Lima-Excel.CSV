@@ -16,4 +16,4 @@ RUN python -m pip install --no-cache-dir ".[cloud]"
 
 USER fluxus
 EXPOSE 8080
-CMD ["sh", "-c", "alembic upgrade head && fluxus-lima-team"]
+CMD ["fluxus-lima-team"]
