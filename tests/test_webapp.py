@@ -281,3 +281,45 @@ def test_loopback_server_returns_corrected_file_as_attachment():
         server.shutdown()
         thread.join(timeout=5)
         server.server_close()
+
+
+
+def test_process_form_inspects_headers_without_exposing_product_cells(tmp_path):
+    result = _process_form(
+        "/api/inspect",
+        {
+            "file": UploadedPart(
+                "file",
+                "custom.csv",
+                b"Product Ref;Retail Amount\nPRIVATE-SKU;bad-price\n",
+            )
+        },
+        tmp_path,
+    )
+
+    serialized = json.dumps(result, ensure_ascii=False)
+    assert result["columns"] == ["Product Ref", "Retail Amount"]
+    assert result["suggested_mappings"]["sku"] == ""
+    assert result["suggested_mappings"]["price"] == ""
+    assert result["rows_detected"] == 1
+    assert "PRIVATE-SKU" not in serialized
+    assert "bad-price" not in serialized
+
+
+def test_process_form_passes_manual_column_overrides_to_catalog_audit(tmp_path):
+    result = _process_form(
+        "/api/audit",
+        {
+            "file": UploadedPart(
+                "file",
+                "custom.csv",
+                b"Product Ref;Retail Amount\nA-1;bad-price\n",
+            ),
+            "sku_column": "Product Ref",
+            "price_column": "Retail Amount",
+        },
+        tmp_path,
+    )
+
+    assert result["summary"]["errors"] == 1
+    assert result["issues"][0]["code"] == "invalid_price"
