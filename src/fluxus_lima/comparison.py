@@ -11,6 +11,7 @@ from .audit import (
     ALIASES,
     AuditReport,
     _find_column,
+    canonical_header_key,
     _number,
     audit_table,
     normalize_header,
@@ -48,6 +49,7 @@ class ComparisonReport:
     candidate_quality: AuditReport
     added_columns: list[str]
     removed_columns: list[str]
+    renamed_columns: list[str]
     review_flags: dict[str, int]
 
     @property
@@ -99,6 +101,7 @@ class ComparisonReport:
             "columns": {
                 "added": self.added_columns,
                 "removed": self.removed_columns,
+                "renamed": self.renamed_columns,
             },
             "review_flags": self.review_flags,
             "candidate_quality": self.candidate_quality.to_dict(),
@@ -235,16 +238,21 @@ def compare_files(
         validate_gtin=validate_gtin,
     )
 
-    base_columns = {normalize_header(column): column for column in base_headers}
-    new_columns = {normalize_header(column): column for column in new_headers}
+    base_columns = {canonical_header_key(column): column for column in base_headers}
+    new_columns = {canonical_header_key(column): column for column in new_headers}
     all_columns = list(base_headers) + [
-        column for column in new_headers if normalize_header(column) not in base_columns
+        column for column in new_headers if canonical_header_key(column) not in base_columns
     ]
     added_columns = [
-        column for column in new_headers if normalize_header(column) not in base_columns
+        column for column in new_headers if canonical_header_key(column) not in base_columns
     ]
     removed_columns = [
-        column for column in base_headers if normalize_header(column) not in new_columns
+        column for column in base_headers if canonical_header_key(column) not in new_columns
+    ]
+    renamed_columns = [
+        f"{base_columns[key]} -> {new_columns[key]}"
+        for key in base_columns.keys() & new_columns.keys()
+        if normalize_header(base_columns[key]) != normalize_header(new_columns[key])
     ]
 
     new_price_idx = _find_column(new_headers, price_column, "price")
@@ -310,8 +318,8 @@ def compare_files(
         new_row_number, new_values_raw = new_map[key]
         new_values = {}
         for column in all_columns:
-            normalized = normalize_header(column)
-            candidate_column = new_columns.get(normalized)
+            semantic_key = canonical_header_key(column)
+            candidate_column = new_columns.get(semantic_key)
             new_values[column] = (
                 new_values_raw.get(candidate_column) if candidate_column is not None else None
             )
@@ -368,12 +376,10 @@ def compare_files(
         flags["mass_product_removal"] = 1
 
     # A renamed or removed price/stock column affects interpretation of every product.
-    for index, headers, label in (
-        (base_price_idx, base_headers, "price"),
-        (base_stock_idx, base_headers, "stock"),
-    ):
-        if index is not None and normalize_header(headers[index]) not in new_columns:
-            flags[f"{label}_column_removed"] = 1
+    if base_price_idx is not None and new_price_idx is None:
+        flags["price_column_removed"] = 1
+    if base_stock_idx is not None and new_stock_idx is None:
+        flags["stock_column_removed"] = 1
 
     return ComparisonReport(
         baseline=base_path.name,
@@ -390,5 +396,6 @@ def compare_files(
         candidate_quality=candidate_quality,
         added_columns=added_columns,
         removed_columns=removed_columns,
+        renamed_columns=renamed_columns,
         review_flags=flags,
     )
