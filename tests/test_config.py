@@ -170,6 +170,7 @@ def test_catalog_profile_keeps_existing_positional_field_order():
             'version = 1\n[validation.category_rules]\n"Мебель" = ["Материал"]\n"мебель" = ["Цвет"]',
             "category names must be unique",
         ),
+        ('version = 1\\n[columns]\\ncategory = "Category"', "requires validation.category_rules"),
     ],
 )
 def test_rejects_invalid_category_rules_configuration(tmp_path, text, message):
