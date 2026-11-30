@@ -324,3 +324,36 @@ def test_xlsx_entry_size_limit_is_enforced(tmp_path, monkeypatch):
         assert "archive entry" in str(exc)
     else:
         raise AssertionError("Expected XLSX entry limit to fail")
+
+
+def test_numeric_zero_is_a_valid_sku_and_barcode(tmp_path):
+    path = tmp_path / "zero-identifiers.csv"
+    path.write_text("SKU;Barcode;Price;Stock\\n0;0;0;0\\n", encoding="utf-8")
+
+    report = audit_file(path)
+
+    codes = {issue.code for issue in report.issues}
+    assert "empty_sku" not in codes
+    assert "missing_sku_column" not in codes
+    assert report.rows_checked == 1
+    assert report.error_count == 0
+
+
+def test_csv_rows_with_missing_or_extra_cells_are_reported(tmp_path):
+    path = tmp_path / "ragged.csv"
+    path.write_text(
+        "SKU;Price;Stock\\n"
+        "A-1;100\\n"
+        "A-2;200;2;unexpected\\n",
+        encoding="utf-8",
+    )
+
+    report = audit_file(path)
+
+    mismatches = [issue for issue in report.issues
+                  if issue.code == "row_column_count_mismatch"]
+    assert [(issue.row, issue.message) for issue in mismatches] == [
+        (2, "Row contains 2 cells; header contains 3 columns"),
+        (3, "Row contains 4 cells; header contains 3 columns"),
+    ]
+    assert report.error_count == 2

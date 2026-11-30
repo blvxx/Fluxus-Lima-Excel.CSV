@@ -261,3 +261,16 @@ def test_comparison_rejects_multiple_semantic_aliases(tmp_path):
 
     with pytest.raises(ValueError, match="ambiguous_semantic_header"):
         compare_files(baseline, candidate)
+
+
+
+def test_numeric_zero_sku_is_matched_as_a_real_identifier(tmp_path):
+    baseline = write_csv(tmp_path / "before.csv", "SKU;Price\\n0;100\\n")
+    candidate = write_csv(tmp_path / "after.csv", "SKU;Price\\n0;120\\n")
+
+    report = compare_files(baseline, candidate, price_drop_threshold=50)
+
+    assert len(report.updated) == 1
+    assert report.updated[0].sku == "0"
+    assert report.updated[0].changed_columns == ["Price"]
+    assert report.unchanged_rows == 0

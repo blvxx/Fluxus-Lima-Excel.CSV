@@ -416,7 +416,17 @@ def audit_table(
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
 
     for row_number, row in enumerate(rows, start=2):
-        sku = str(_cell(row, sku_idx) or "").strip()
+        if len(row) != len(headers):
+            issues.append(Issue(
+                row_number,
+                "row",
+                "row_column_count_mismatch",
+                "error",
+                f"Row contains {len(row)} cells; header contains {len(headers)} columns",
+            ))
+
+        sku_value = _cell(row, sku_idx)
+        sku = "" if sku_value is None else str(sku_value).strip()
         if not sku:
             issues.append(Issue(row_number, headers[sku_idx], "empty_sku", "error",
                                 "SKU is empty"))
@@ -434,7 +444,10 @@ def audit_table(
                     "Required value is empty",
                 ))
 
-        barcode = str(_cell(row, barcode_idx) or "").strip() if barcode_idx is not None else ""
+        barcode_value = _cell(row, barcode_idx)
+        barcode = (
+            "" if barcode_value is None else str(barcode_value).strip()
+        ) if barcode_idx is not None else ""
         if barcode:
             seen_barcodes[barcode].append(row_number)
             if validate_gtin:

@@ -129,7 +129,7 @@ def _index_rows(
     blank_sku_rows = 0
     for row_number, row in enumerate(rows, start=2):
         sku_value = row[sku_index] if sku_index < len(row) else None
-        sku = str(sku_value or "").strip()
+        sku = "" if sku_value is None else str(sku_value).strip()
         if not sku:
             blank_sku_rows += 1
             continue
