@@ -119,14 +119,36 @@ def _sheet_role(name: str) -> str:
     return "other"
 
 
-def _header_row(worksheet: Any) -> tuple[int | None, list[str]]:
-    """Choose the densest plausible header row near the top of a data worksheet."""
+def _header_row(
+    worksheet: Any,
+    header_row_override: int | None = None,
+) -> tuple[int | None, list[str]]:
+    """Choose the densest plausible header row or inspect an explicitly selected row."""
     max_row = worksheet.max_row or 1
     max_column = worksheet.max_column or 1
     if max_column > MAX_COLUMNS:
         raise ValueError(
             f"Worksheet {worksheet.title!r} exceeds the {MAX_COLUMNS}-column limit"
         )
+
+    if header_row_override is not None:
+        if not 1 <= header_row_override <= MAX_HEADER_SCAN_ROWS:
+            raise ValueError(
+                f"Header row must be between 1 and {MAX_HEADER_SCAN_ROWS}"
+            )
+        values = next(
+            worksheet.iter_rows(
+                min_row=header_row_override,
+                max_row=header_row_override,
+                max_col=max_column,
+                values_only=True,
+            ),
+            (),
+        )
+        headers = ["" if value is None else str(value).strip() for value in values]
+        while headers and not headers[-1]:
+            headers.pop()
+        return (header_row_override, headers) if sum(bool(value) for value in headers) >= 2 else (None, headers)
 
     best_row: int | None = None
     best_headers: list[str] = []
@@ -145,8 +167,7 @@ def _header_row(worksheet: Any) -> tuple[int | None, list[str]]:
         while headers and not headers[-1]:
             headers.pop()
         non_empty_count = sum(bool(value) for value in headers)
-        # A row needs at least two labels to distinguish a header from a title.
-        # Keep blank cells between labels so inserting a column is detectable.
+        # Keep blank cells between labels so inserted columns remain detectable.
         if non_empty_count > best_score:
             best_row = row_number
             best_headers = headers
@@ -155,7 +176,12 @@ def _header_row(worksheet: Any) -> tuple[int | None, list[str]]:
     return best_row, best_headers
 
 
-def _inspect_workbook(filename: str | Path) -> tuple[Path, list[SheetStructure]]:
+def _inspect_workbook(
+    filename: str | Path,
+    *,
+    selected_sheet: str | None = None,
+    header_row: int | None = None,
+) -> tuple[Path, list[SheetStructure]]:
     path = Path(filename)
     if path.suffix.casefold() != ".xlsx":
         raise ValueError("Marketplace template preflight currently supports .xlsx files only")
@@ -178,8 +204,13 @@ def _inspect_workbook(filename: str | Path) -> tuple[Path, list[SheetStructure]]
             role = _sheet_role(worksheet.title)
             header_row: int | None = None
             headers: list[str] = []
-            if role == "products":
-                header_row, headers = _header_row(worksheet)
+            if role == "products" or (
+                selected_sheet is not None
+                and worksheet.title.casefold() == selected_sheet.casefold()
+            ):
+                detected_header_row, headers = _header_row(worksheet, header_row)
+            else:
+                detected_header_row = None
 
             max_column = worksheet.max_column
             if max_column is not None and max_column > MAX_COLUMNS:
@@ -193,7 +224,7 @@ def _inspect_workbook(filename: str | Path) -> tuple[Path, list[SheetStructure]]
                     state=worksheet.sheet_state,
                     max_row=worksheet.max_row,
                     max_column=max_column,
-                    header_row=header_row,
+                    header_row=detected_header_row,
                     headers=headers,
                 )
             )
@@ -216,14 +247,21 @@ def compare_template_files(
     candidate_file: str | Path,
     *,
     sheet_name: str | None = None,
+    header_row: int | None = None,
 ) -> TemplateComparisonReport:
     """Compare workbook structure with a freshly downloaded blank template.
 
     Product row values are deliberately ignored. The check covers worksheet
     names/order and detected header row/column labels on the data worksheet.
     """
-    template_path, template_sheets = _inspect_workbook(template_file)
-    candidate_path, candidate_sheets = _inspect_workbook(candidate_file)
+    if header_row is not None and not 1 <= header_row <= MAX_HEADER_SCAN_ROWS:
+        raise ValueError(f"Header row must be between 1 and {MAX_HEADER_SCAN_ROWS}")
+    template_path, template_sheets = _inspect_workbook(
+        template_file, selected_sheet=sheet_name, header_row=header_row
+    )
+    candidate_path, candidate_sheets = _inspect_workbook(
+        candidate_file, selected_sheet=sheet_name, header_row=header_row
+    )
 
     issues: list[TemplateIssue] = []
     template_names = [sheet.name for sheet in template_sheets]
@@ -289,8 +327,8 @@ def compare_template_files(
             issues.append(
                 TemplateIssue(
                     "data_worksheet_not_detected",
-                    "warning",
-                    "No known product worksheet was detected; use --sheet to select it explicitly",
+                    "error",
+                    "No known product worksheet was detected; select it explicitly with --sheet",
                 )
             )
 
@@ -302,8 +340,8 @@ def compare_template_files(
             issues.append(
                 TemplateIssue(
                     "template_header_not_detected",
-                    "warning",
-                    "Could not confidently detect a header row in the template worksheet",
+                    "error",
+                    "Could not detect a header row in the template worksheet; use --header-row",
                     sheet=expected_sheet.name,
                 )
             )
