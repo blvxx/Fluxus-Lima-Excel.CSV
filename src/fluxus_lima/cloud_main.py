@@ -24,7 +24,6 @@ def main(argv: list[str] | None = None) -> int:
             "Install the optional service dependencies with "
             "'python -m pip install fluxus-lima[cloud]'."
         )
-        raise exc
 
     settings = TeamSettings.from_env()
     settings.validate()
