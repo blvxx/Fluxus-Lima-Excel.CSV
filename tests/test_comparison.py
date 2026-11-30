@@ -351,3 +351,29 @@ def test_comparison_applies_allowed_values_to_candidate_quality_without_exposing
     assert report.candidate_quality.issues[0].code == "invalid_allowed_value"
     assert report.error_count == 1
     assert "UNAPPROVED-CATEGORY" not in payload
+
+
+
+def test_comparison_applies_category_rules_to_candidate_quality(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Category;Material;Color;Power\n"
+        "A-1;Furniture;Wood;White;\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Category;Material;Color;Power\n"
+        "A-1;Furniture;Wood;;\n",
+    )
+
+    report = compare_files(
+        baseline,
+        candidate,
+        category_column="Category",
+        category_rules={"Furniture": ["Material", "Color"], "Electronics": ["Power"]},
+    )
+
+    assert report.candidate_quality.error_count == 1
+    assert report.candidate_quality.issues[0].code == "missing_category_required_value"
+    assert report.candidate_quality.issues[0].column == "Color"
+    assert report.error_count == 1

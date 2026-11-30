@@ -81,6 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--barcode-column", help="Explicit barcode column name (overrides the profile)")
     parser.add_argument("--price-column", help="Explicit price column name (overrides the profile)")
     parser.add_argument("--stock-column", help="Explicit stock column name (overrides the profile)")
+    parser.add_argument("--category-column", help="Explicit category column name (overrides the profile)")
     parser.add_argument(
         "--validate-gtin",
         action=argparse.BooleanOptionalAction,
@@ -177,12 +178,15 @@ def _has_catalog_audit_rules(args: argparse.Namespace, profile: CatalogProfile) 
         or args.barcode_column
         or args.price_column
         or args.stock_column
+        or args.category_column
         or args.required_column
         or args.validate_gtin is not None
         or profile.sku_column
         or profile.barcode_column
         or profile.price_column
         or profile.stock_column
+        or profile.category_column
+        or profile.category_rules
         or profile.required_columns
         or profile.allowed_values
         or profile.validate_gtin
@@ -201,6 +205,10 @@ def main(argv: list[str] | None = None) -> int:
         barcode_column = args.barcode_column or profile.barcode_column
         price_column = args.price_column or profile.price_column
         stock_column = args.stock_column or profile.stock_column
+        category_column = args.category_column or profile.category_column
+        category_rules = dict(profile.category_rules)
+        if category_column and not category_rules:
+            raise ValueError("--category-column requires [validation.category_rules] in the profile")
         required_columns = _resolved_required_columns(profile, args.required_column)
         allowed_values = dict(profile.allowed_values)
         sheet_name = args.sheet if args.sheet is not None else profile.sheet_name
@@ -306,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
                             validate_gtin=validate_gtin,
                             header_row=audit_header_row,
                             allowed_values=allowed_values,
+                            category_column=category_column,
+                            category_rules=category_rules,
                         )
                 if args.format == "json":
                     content = render_template_audit_json(report, catalog_report)
@@ -363,6 +373,8 @@ def main(argv: list[str] | None = None) -> int:
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
                 allowed_values=allowed_values,
+                category_column=category_column,
+                category_rules=category_rules,
             )
             if args.format == "json":
                 content = render_comparison_json(report, include_values=args.include_values)
@@ -400,6 +412,8 @@ def main(argv: list[str] | None = None) -> int:
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
                 allowed_values=allowed_values,
+                category_column=category_column,
+                category_rules=category_rules,
             )
             if args.format == "json":
                 content = render_json(report)

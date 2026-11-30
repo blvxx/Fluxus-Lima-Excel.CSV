@@ -678,3 +678,184 @@ def test_cli_applies_profile_allowed_values_during_combined_template_audit(tmp_p
     assert payload["summary"]["catalog_errors"] == 1
     assert payload["catalog_audit"]["issues"][0]["code"] == "invalid_allowed_value"
     assert "UNAPPROVED-CATEGORY" not in raw
+
+
+
+def test_cli_applies_category_rules_from_profile_to_catalog_audit(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "profile.toml"
+    output = tmp_path / "audit.json"
+    source.write_text(
+        "SKU;Item group;Material;Color;Power\n"
+        "A-1;Furniture;Wood;;\n"
+        "A-2;Electronics;;;12V\n"
+        "A-3;Other;;;\n",
+        encoding="utf-8",
+    )
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'category = "Item group"\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material", "Color"]\n'
+        '"Electronics" = ["Power"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(source),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    raw = output.read_text(encoding="utf-8")
+    payload = json.loads(raw)
+    assert exit_code == 1
+    assert payload["summary"]["errors"] == 1
+    assert payload["issues"][0]["code"] == "missing_category_required_value"
+    assert payload["issues"][0]["column"] == "Color"
+    assert "A-1" not in raw
+
+
+def test_cli_category_rules_apply_to_combined_template_audit(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    profile = tmp_path / "profile.toml"
+    output = tmp_path / "preflight.json"
+    for path, rows in (
+        (template, [["SKU", "Product type", "Material", "Color"]]),
+        (candidate, [
+            ["SKU", "Product type", "Material", "Color"],
+            ["A-1", "Furniture", "Wood", ""],
+        ]),
+    ):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        for row in rows:
+            products.append(row)
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'category = "Product type"\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material", "Color"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--audit-catalog",
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    raw = output.read_text(encoding="utf-8")
+    payload = json.loads(raw)
+    assert exit_code == 1
+    assert payload["summary"]["catalog_errors"] == 1
+    assert payload["catalog_audit"]["issues"][0]["code"] == "missing_category_required_value"
+    assert payload["catalog_audit"]["issues"][0]["column"] == "Color"
+    assert "A-1" not in raw
+
+
+def test_cli_category_column_option_overrides_profile_mapping(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "profile.toml"
+    source.write_text(
+        "SKU;Item type;Group;Material\n"
+        "A-1;Other;Furniture;\n",
+        encoding="utf-8",
+    )
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'category = "Group"\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(source),
+        "--profile", str(profile),
+        "--category-column", "Item type",
+        "--format", "json",
+    ])
+
+    assert exit_code == 0
+
+
+
+def test_cli_applies_category_rules_to_candidate_during_comparison(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    profile = tmp_path / "profile.toml"
+    output = tmp_path / "comparison.json"
+    baseline.write_text(
+        "SKU;Category;Material;Color\nA-1;Furniture;Wood;White\n",
+        encoding="utf-8",
+    )
+    candidate.write_text(
+        "SKU;Category;Material;Color\nA-1;Furniture;Wood;\n",
+        encoding="utf-8",
+    )
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'category = "Category"\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material", "Color"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(baseline),
+        "--compare", str(candidate),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert exit_code == 1
+    assert payload["candidate_quality"]["issues"][0]["code"] == "missing_category_required_value"
+    assert payload["candidate_quality"]["issues"][0]["column"] == "Color"
+
+
+
+def test_cli_requires_explicit_template_audit_for_category_rules_in_profile(tmp_path, capsys):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    profile = tmp_path / "profile.toml"
+    for path in (template, candidate):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(["SKU", "Category", "Material"])
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+    profile.write_text(
+        'version = 1\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--profile", str(profile),
+    ])
+
+    assert exit_code == 2
+    assert "--audit-catalog" in capsys.readouterr().err

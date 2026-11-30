@@ -30,6 +30,7 @@ ALIASES = {
     "price": ("price", "цена", "цена продажи", "розничная цена"),
     "stock": ("stock", "остаток", "остатки", "количество", "доступный остаток"),
     "name": ("name", "название", "наименование", "productname", "product_name", "title"),
+    "category": ("category", "категория", "предмет", "группа товара", "product category", "subject"),
 }
 
 
@@ -388,6 +389,8 @@ def audit_file(
     validate_gtin: bool = False,
     header_row: int | None = None,
     allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
+    category_column: str | None = None,
+    category_rules: dict[str, list[str] | tuple[str, ...]] | None = None,
 ) -> AuditReport:
     path, headers, rows, sheet = read_table(
         filename, sheet_name=sheet_name, header_row=header_row
@@ -405,6 +408,8 @@ def audit_file(
         validate_gtin=validate_gtin,
         first_data_row=(header_row + 1) if header_row is not None else 2,
         allowed_values=allowed_values,
+        category_column=category_column,
+        category_rules=category_rules,
     )
 
 
@@ -422,6 +427,8 @@ def audit_table(
     validate_gtin: bool = False,
     first_data_row: int = 2,
     allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
+    category_column: str | None = None,
+    category_rules: dict[str, list[str] | tuple[str, ...]] | None = None,
 ) -> AuditReport:
     """Audit an already-loaded table without reading the source file again."""
     issues = validate_headers(headers, path.name)
@@ -454,9 +461,11 @@ def audit_table(
                                 f"Configured {name} column was not found"))
 
     required_indexes: list[int] = []
+    missing_required_columns: set[str] = set()
     for requested in required_columns or []:
         index = _find_column(headers, requested, "sku")
         if index is None:
+            missing_required_columns.add(normalize_header(requested))
             issues.append(Issue(1, requested, "missing_required_column", "error",
                                 "Configured required column was not found"))
         elif index != sku_idx and index not in required_indexes:
@@ -477,6 +486,53 @@ def audit_table(
         allowed_indexes[index] = {
             str(value).strip().casefold() for value in values
         }
+
+    category_rule_map = {
+        str(category).strip().casefold(): tuple(fields)
+        for category, fields in (category_rules or {}).items()
+    }
+    category_idx = (
+        _find_column(headers, category_column, "category")
+        if category_rule_map else None
+    )
+    category_field_indexes: dict[str, list[int]] = {}
+    if category_rule_map:
+        if category_idx is None:
+            issues.append(Issue(
+                1,
+                category_column or "Category",
+                "missing_category_column",
+                "error",
+                "Category-specific rules are configured but the category column was not found",
+            ))
+        else:
+            active_categories = {
+                str(value).strip().casefold()
+                for row in rows
+                if (value := _cell(row, category_idx)) is not None and str(value).strip()
+            }
+            missing_category_fields: set[str] = set()
+            for category_key in active_categories & category_rule_map.keys():
+                indexes: list[int] = []
+                for field in category_rule_map[category_key]:
+                    field_index = _find_column(headers, field, "sku")
+                    if field_index is None:
+                        field_key = normalize_header(field)
+                        if (
+                            field_key not in missing_category_fields
+                            and field_key not in missing_required_columns
+                        ):
+                            missing_category_fields.add(field_key)
+                            issues.append(Issue(
+                                1,
+                                field,
+                                "missing_category_required_column",
+                                "error",
+                                "A field required by an active category rule was not found",
+                            ))
+                    elif field_index not in indexes and field_index not in required_indexes:
+                        indexes.append(field_index)
+                category_field_indexes[category_key] = indexes
 
     seen_skus: dict[str, list[int]] = defaultdict(list)
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
@@ -518,12 +574,38 @@ def audit_table(
                 and str(value).strip().casefold() not in permitted
             ):
                 issues.append(Issue(
-                        row_number,
-                        headers[column_index],
-                        "invalid_allowed_value",
-                        "error",
-                        "Value is not in the configured allowed-values list",
-                    ))
+                    row_number,
+                    headers[column_index],
+                    "invalid_allowed_value",
+                    "error",
+                    "Value is not in the configured allowed-values list",
+                ))
+
+        if category_rule_map and category_idx is not None:
+            category_value = _cell(row, category_idx)
+            category_key = (
+                str(category_value).strip().casefold()
+                if category_value is not None else ""
+            )
+            if not category_key and sku and category_idx not in required_indexes:
+                issues.append(Issue(
+                    row_number,
+                    headers[category_idx],
+                    "missing_category_value",
+                    "error",
+                    "Category is required to apply category-specific validation rules",
+                ))
+            else:
+                for column_index in category_field_indexes.get(category_key, []):
+                    value = _cell(row, column_index)
+                    if value is None or str(value).strip() == "":
+                        issues.append(Issue(
+                            row_number,
+                            headers[column_index],
+                            "missing_category_required_value",
+                            "error",
+                            "Value is required for this product category",
+                        ))
 
         barcode_value = _cell(row, barcode_idx)
         barcode = (
