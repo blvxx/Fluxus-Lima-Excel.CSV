@@ -17,21 +17,20 @@ from fluxus_lima.webapp import (
 )
 
 
-def _multipart(boundary: str, fields: list[tuple[str, str, bytes]]) -> bytes:
+def _multipart(boundary: str, fields: list[tuple[str, str | None, bytes]]) -> bytes:
     chunks: list[bytes] = []
     for name, filename, content in fields:
+        disposition = f'Content-Disposition: form-data; name="{name}"'
+        if filename is not None:
+            disposition += f'; filename="{filename}"'
         chunks.extend([
             f"--{boundary}\r\n".encode(),
-            (
-                f'Content-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
-                "Content-Type: application/octet-stream\r\n\r\n"
-            ).encode(),
+            (disposition + "\r\nContent-Type: application/octet-stream\r\n\r\n").encode(),
             content,
             b"\r\n",
         ])
     chunks.append(f"--{boundary}--\r\n".encode())
     return b"".join(chunks)
-
 
 def test_parse_multipart_extracts_files_and_text_fields():
     boundary = "fluxus-test-boundary"
