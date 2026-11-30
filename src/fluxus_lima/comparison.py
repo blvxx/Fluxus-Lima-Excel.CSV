@@ -189,6 +189,7 @@ def compare_files(
     price_drop_threshold: float = 50.0,
     stock_drop_threshold: float = 80.0,
     required_columns: list[str] | None = None,
+    sheet_name: str | None = None,
 ) -> ComparisonReport:
     """Compare two snapshots by unique SKU and flag potentially risky changes.
 
@@ -200,8 +201,8 @@ def compare_files(
     if not 0 < stock_drop_threshold <= 100:
         raise ValueError("Stock drop threshold must be greater than 0 and at most 100")
 
-    base_path, base_headers, base_rows, _ = read_table(baseline_file)
-    new_path, new_headers, new_rows, new_sheet = read_table(candidate_file)
+    base_path, base_headers, base_rows, _ = read_table(baseline_file, sheet_name=sheet_name)
+    new_path, new_headers, new_rows, new_sheet = read_table(candidate_file, sheet_name=sheet_name)
 
     base_header_issues = validate_headers(base_headers, base_path.name)
     new_header_issues = validate_headers(new_headers, new_path.name)
