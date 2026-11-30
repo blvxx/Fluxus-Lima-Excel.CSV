@@ -1,4 +1,3 @@
-# ruff: noqa: B008
 """Optional multi-tenant API for the separately deployed Fluxus Lima Team edition.
 
 This module is not imported by the local CLI, browser launcher, or desktop shell.
@@ -15,9 +14,9 @@ import re
 import tempfile
 import time
 import uuid
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from collections.abc import Callable, Iterator
 from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
