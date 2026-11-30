@@ -527,3 +527,59 @@ def test_visual_profile_export_rejects_an_empty_profile(tmp_path):
             {"rules": json.dumps({})},
             tmp_path,
         )
+
+
+
+def test_process_form_imports_a_toml_profile_into_editable_settings(tmp_path):
+    profile_text = (
+        'version = 1\n'
+        '[columns]\n'
+        'sku = "Артикул"\n'
+        'category = "Категория"\n'
+        'required = ["Название"]\n'
+        '[validation]\n'
+        'validate_gtin = true\n'
+        '[validation.allowed_values]\n'
+        '"Цвет" = ["Белый", "Чёрный"]\n'
+        '[validation.category_rules]\n'
+        '"Мебель" = ["Материал", "Цвет"]\n'
+        '[comparison]\n'
+        'price_drop_threshold = 35\n'
+        'stock_drop_threshold = 60\n'
+        '[workbook]\n'
+        'sheet_name = "Товары"\n'
+        '[report]\n'
+        'brand_name = "Example Agency"\n'
+        'accent_color = "#123ABC"\n'
+    ).encode("utf-8")
+
+    result = _process_form(
+        "/api/profile/import",
+        {"profile": UploadedPart("profile", "client-profile.toml", profile_text)},
+        tmp_path,
+    )
+
+    settings = result["settings"]
+    assert settings["columns"] == {"sku": "Артикул"}
+    assert settings["category_column"] == "Категория"
+    assert settings["required_columns"] == ["Название"]
+    assert settings["allowed_values"] == [{"column": "Цвет", "values": ["Белый", "Чёрный"]}]
+    assert settings["category_rules"] == [{
+        "category": "Мебель",
+        "required_fields": ["Материал", "Цвет"],
+    }]
+    assert settings["validate_gtin"] is True
+    assert settings["price_drop_threshold"] == 35
+    assert settings["stock_drop_threshold"] == 60
+    assert settings["sheet_name"] == "Товары"
+    assert settings["brand_name"] == "Example Agency"
+    assert settings["accent_color"] == "#123ABC"
+
+
+def test_process_form_rejects_import_of_invalid_toml_profile(tmp_path):
+    with pytest.raises(ValueError, match="Invalid TOML profile"):
+        _process_form(
+            "/api/profile/import",
+            {"profile": UploadedPart("profile", "broken.toml", b"version = [")},
+            tmp_path,
+        )
