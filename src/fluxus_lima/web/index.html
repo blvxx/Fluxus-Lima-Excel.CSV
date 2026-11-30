@@ -151,6 +151,35 @@
         <div class="result-footnote" data-i18n="reportPrivacy">Отчёт не содержит артикулы и значения ячеек товаров.</div>
       </section>
 
+      <section id="fixes-section" class="fixes-section hidden" aria-labelledby="fixes-heading">
+        <div class="fixes-heading">
+          <div>
+            <p class="eyebrow" data-i18n="fixesEyebrow">БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ</p>
+            <h2 id="fixes-heading" data-i18n="fixesTitle">Можно аккуратно исправить</h2>
+            <p data-i18n="fixesIntro">Fluxus Lima может убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.</p>
+          </div>
+          <button id="preview-fixes" class="secondary-button" type="button"><span>⌕</span><span data-i18n="previewFixes">Посмотреть варианты</span></button>
+        </div>
+        <div id="fixes-progress" class="fixes-progress hidden" aria-live="polite">
+          <span class="spinner"></span><span data-i18n="fixesProcessing">Ищем безопасные исправления…</span>
+        </div>
+        <div id="fix-preview-area" class="fix-preview-area hidden">
+          <div class="fix-preview-top">
+            <div><strong data-i18n="fixPreviewTitle">Предлагаемые изменения</strong><p id="fix-preview-summary"></p></div>
+            <label class="select-all"><input id="select-all-fixes" type="checkbox" checked><span data-i18n="selectAllFixes">Выбрать все</span></label>
+          </div>
+          <div id="fix-list" class="fix-list"></div>
+          <div class="fix-preview-bottom">
+            <span id="fix-privacy" data-i18n="fixesPrivacy">Значения показываются только для вашего локального просмотра.</span>
+            <button id="apply-fixes" class="primary-button" type="button" disabled><span data-i18n="applyFixes">Применить выбранное и скачать копию</span><span aria-hidden="true">↓</span></button>
+          </div>
+        </div>
+        <div id="fixes-empty" class="empty-state hidden">
+          <span>✓</span><strong data-i18n="fixesNone">Безопасные исправления не нужны</strong>
+          <p data-i18n="fixesNoneHint">Не нашли лишних пробелов по краям ячеек.</p>
+        </div>
+      </section>
+
       <footer class="footer"><span>Fluxus Lima · <span data-i18n="localAssistant">Локальный помощник</span></span><span data-i18n="notOfficial">Проверки помогают найти проблемы, но не гарантируют приём файла маркетплейсом.</span></footer>
     </main>
   </div>
