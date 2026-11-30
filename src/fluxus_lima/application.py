@@ -86,10 +86,33 @@ def compare_catalogs(
         stock_drop_threshold=options["stock_drop_threshold"],
     )
     payload = report.to_dict(include_values=False)
+    issues = list(payload["candidate_quality"]["issues"])
+    flag_messages = {
+        "price_became_zero": "A product price changed to zero.",
+        "large_price_drop": "A product price dropped by the configured threshold or more.",
+        "stock_zeroed": "A product stock value changed to zero.",
+        "large_stock_drop": "A product stock value dropped by the configured threshold or more.",
+        "barcode_changed": "A product barcode changed between snapshots.",
+        "barcode_removed": "A product barcode was removed.",
+        "barcode_added": "A product barcode was added.",
+        "product_name_cleared": "A product name was cleared.",
+        "mass_product_removal": "A large share of products disappeared from the new snapshot.",
+        "price_column_removed": "The price column is missing from the new snapshot.",
+        "stock_column_removed": "The stock column is missing from the new snapshot.",
+    }
+    for code, count in payload["review_flags"].items():
+        issues.append({
+            "row": None,
+            "column": "",
+            "code": code,
+            "severity": "warning",
+            "message": flag_messages.get(code, "A catalog change needs review."),
+            "affected": count,
+        })
     return {
         "mode": "comparison",
         "summary": payload["summary"],
-        "issues": payload["candidate_quality"]["issues"],
+        "issues": issues,
         "payload": payload,
     }
 
