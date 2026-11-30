@@ -107,6 +107,9 @@ def render_comparison_markdown(
         f"- **Unchanged:** {report.unchanged_rows}",
         f"- **Ambiguous SKU groups:** baseline {report.ambiguous_baseline_skus}, "
         f"candidate {report.ambiguous_candidate_skus}",
+        f"- **Blank SKU rows in baseline:** {report.baseline_blank_sku_rows}",
+        f"- **Candidate quality findings:** {report.candidate_quality.error_count} errors, "
+        f"{report.candidate_quality.warning_count} warnings",
         "",
         "## Potentially risky changes",
         "",
@@ -118,6 +121,24 @@ def render_comparison_markdown(
         )
     else:
         summary.append("No heuristic review flags were triggered.")
+    summary.extend(["", "## Candidate quality checks", ""])
+    if report.candidate_quality.issues:
+        summary.extend([
+            "| Row | Column | Severity | Code | Finding |",
+            "|---:|---|---|---|---|",
+        ])
+        for issue in report.candidate_quality.issues[:200]:
+            summary.append(
+                f"| {issue.row} | {_escape_markdown(issue.column)} | "
+                f"{issue.severity} | {_escape_markdown(issue.code)} | "
+                f"{_escape_markdown(issue.message)} |"
+            )
+        if len(report.candidate_quality.issues) > 200:
+            summary.append(
+                f"|  |  |  |  | {len(report.candidate_quality.issues) - 200} more findings omitted |"
+            )
+    else:
+        summary.append("No candidate quality findings.")
     summary.extend(["", "## Schema changes", ""])
     summary.append(
         "- **Added columns:** " + (", ".join(_escape_markdown(value) for value in report.added_columns) or "None")
