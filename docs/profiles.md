@@ -20,7 +20,7 @@ Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.t
     validate_gtin = false
 
     [validation.allowed_values]
-    "Категория" = ["Мебель", "Освещение", "Текстиль"]
+    "Категория" = ["Мебель", "Освещение", "Текстиль", "Электроника"]
     "Цвет" = ["Белый", "Чёрный", "Серый"]
 
     [validation.category_rules]
@@ -58,7 +58,7 @@ Define `[validation.category_rules]` as a table from category values to the colu
 
 - Category names are trimmed and compared case-insensitively.
 - Only categories listed in `category_rules` activate conditional checks. Other categories are left alone; use `allowed_values` as well when the category vocabulary itself must be restricted.
-- A non-empty SKU with a blank category produces `missing_category_value` while category rules are enabled.
+- A non-empty SKU with a blank category produces `missing_category_value`, unless the category is already in `columns.required`; in that case the existing `missing_required_value` finding is used without duplication.
 - If an active category requires a column that is absent from the input file, the report produces `missing_category_required_column`.
 - An empty required cell for a matching category produces `missing_category_required_value`.
 - Reports contain issue codes, row numbers, and column names only; product values are not copied.
