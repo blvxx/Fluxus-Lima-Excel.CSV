@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Any
 from zipfile import BadZipFile, ZipFile
 
-from . import __version__
-
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
+
+from . import __version__
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000

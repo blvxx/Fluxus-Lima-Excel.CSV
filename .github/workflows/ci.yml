@@ -50,3 +50,10 @@ jobs:
       - name: Validate distribution metadata
         if: runner.os == 'Linux' && matrix.python-version == '3.11'
         run: python -m twine check dist/*
+      - name: Smoke test installed wheel
+        if: runner.os == 'Linux' && matrix.python-version == '3.11'
+        run: |
+          python -m venv .venv-smoke
+          .venv-smoke/bin/python -m pip install dist/*.whl
+          .venv-smoke/bin/fluxus-lima examples/sample_catalog.csv --format json --fail-on never > smoke-report.json
+          .venv-smoke/bin/python -c "import json; report = json.load(open('smoke-report.json', encoding='utf-8')); assert report['tool'] == 'Fluxus Lima'; assert report['summary']['total_issues'] > 0"
