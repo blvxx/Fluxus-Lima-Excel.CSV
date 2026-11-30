@@ -197,6 +197,8 @@ def compare_files(
     candidate_file: str | Path,
     *,
     sku_column: str | None = None,
+    baseline_columns: dict[str, str] | None = None,
+    candidate_columns: dict[str, str] | None = None,
     barcode_column: str | None = None,
     price_column: str | None = None,
     stock_column: str | None = None,
@@ -228,12 +230,36 @@ def compare_files(
         names = [issue.code for issue in base_header_issues + new_header_issues]
         raise ValueError("Catalog headers are ambiguous: " + ", ".join(names))
 
-    sku_index_base = _find_column(base_headers, sku_column, "sku")
-    sku_index_new = _find_column(new_headers, sku_column, "sku")
+    baseline_overrides = baseline_columns or {}
+    candidate_overrides = candidate_columns or {}
+    baseline_requested = {
+        "sku": baseline_overrides.get("sku") or sku_column,
+        "barcode": baseline_overrides.get("barcode") or barcode_column,
+        "price": baseline_overrides.get("price") or price_column,
+        "stock": baseline_overrides.get("stock") or stock_column,
+        "category": baseline_overrides.get("category") or category_column,
+    }
+    candidate_requested = {
+        "sku": candidate_overrides.get("sku") or sku_column,
+        "barcode": candidate_overrides.get("barcode") or barcode_column,
+        "price": candidate_overrides.get("price") or price_column,
+        "stock": candidate_overrides.get("stock") or stock_column,
+        "category": candidate_overrides.get("category") or category_column,
+    }
+    baseline_indexes = {
+        kind: _find_column(base_headers, requested, kind)
+        for kind, requested in baseline_requested.items()
+    }
+    candidate_indexes = {
+        kind: _find_column(new_headers, requested, kind)
+        for kind, requested in candidate_requested.items()
+    }
+    sku_index_base = baseline_indexes["sku"]
+    sku_index_new = candidate_indexes["sku"]
     if sku_index_base is None:
-        raise ValueError("SKU column was not found in baseline; use --sku-column")
+        raise ValueError("SKU column was not found in baseline; choose the identifier column.")
     if sku_index_new is None:
-        raise ValueError("SKU column was not found in candidate; use --sku-column")
+        raise ValueError("SKU column was not found in candidate; choose the identifier column.")
 
     base_map, base_ambiguous, base_blank_sku_rows = _index_rows(
         base_headers, base_rows, sku_index_base
@@ -244,42 +270,71 @@ def compare_files(
         new_headers,
         new_rows,
         new_sheet,
-        sku_column=sku_column,
-        barcode_column=barcode_column,
-        price_column=price_column,
-        stock_column=stock_column,
+        sku_column=candidate_requested["sku"],
+        barcode_column=candidate_requested["barcode"],
+        price_column=candidate_requested["price"],
+        stock_column=candidate_requested["stock"],
         required_columns=required_columns,
         validate_gtin=validate_gtin,
         allowed_values=allowed_values,
-        category_column=category_column,
+        category_column=candidate_requested["category"],
         category_rules=category_rules,
     )
 
     base_columns = {canonical_header_key(column): column for column in base_headers}
     new_columns = {canonical_header_key(column): column for column in new_headers}
+    matched_candidate_to_baseline: dict[str, str] = {}
+    for kind in ("sku", "barcode", "price", "stock", "category"):
+        base_index = baseline_indexes[kind]
+        candidate_index = candidate_indexes[kind]
+        if base_index is None or candidate_index is None:
+            continue
+        baseline_name = base_headers[base_index]
+        candidate_name = new_headers[candidate_index]
+        if baseline_name != candidate_name:
+            matched_candidate_to_baseline[candidate_name] = baseline_name
+
+    mapped_candidate_names = set(matched_candidate_to_baseline)
+    mapped_baseline_names = set(matched_candidate_to_baseline.values())
     all_columns = list(base_headers) + [
-        column for column in new_headers if canonical_header_key(column) not in base_columns
+        column
+        for column in new_headers
+        if canonical_header_key(column) not in base_columns
+        and column not in mapped_candidate_names
     ]
     added_columns = [
-        column for column in new_headers if canonical_header_key(column) not in base_columns
+        column
+        for column in new_headers
+        if canonical_header_key(column) not in base_columns
+        and column not in mapped_candidate_names
     ]
     removed_columns = [
-        column for column in base_headers if canonical_header_key(column) not in new_columns
-    ]
-    renamed_columns = [
-        f"{base_columns[key]} -> {new_columns[key]}"
+        column
         for column in base_headers
-        for key in [canonical_header_key(column)]
-        if key in new_columns
-        and normalize_header(column) != normalize_header(new_columns[key])
+        if canonical_header_key(column) not in new_columns
+        and column not in mapped_baseline_names
     ]
+    mapped_baseline_to_candidate = {
+        baseline_name: candidate_name
+        for candidate_name, baseline_name in matched_candidate_to_baseline.items()
+    }
+    renamed_columns = []
+    for baseline_name in base_headers:
+        candidate_name = mapped_baseline_to_candidate.get(baseline_name)
+        if candidate_name is None:
+            candidate_name = new_columns.get(canonical_header_key(baseline_name))
+        if (
+            candidate_name is not None
+            and normalize_header(baseline_name) != normalize_header(candidate_name)
+        ):
+            renamed_columns.append(f"{baseline_name} -> {candidate_name}")
 
-    new_price_idx = _find_column(new_headers, price_column, "price")
-    new_stock_idx = _find_column(new_headers, stock_column, "stock")
-    base_price_idx = _find_column(base_headers, price_column, "price")
-    base_stock_idx = _find_column(base_headers, stock_column, "stock")
-    new_barcode_idx = _find_column(new_headers, barcode_column, "barcode")
-    base_barcode_idx = _find_column(base_headers, barcode_column, "barcode")
+    new_price_idx = candidate_indexes["price"]
+    new_stock_idx = candidate_indexes["stock"]
+    base_price_idx = baseline_indexes["price"]
+    base_stock_idx = baseline_indexes["stock"]
+    new_barcode_idx = candidate_indexes["barcode"]
+    base_barcode_idx = baseline_indexes["barcode"]
     new_name_idx = _find_column(new_headers, None, "name")
     base_name_idx = _find_column(base_headers, None, "name")
     numeric_columns = {
@@ -350,7 +405,14 @@ def compare_files(
         new_values = {}
         for column in all_columns:
             semantic_key = canonical_header_key(column)
-            candidate_column = new_columns.get(semantic_key)
+            candidate_column = next(
+                (
+                    candidate_name
+                    for candidate_name, baseline_name in matched_candidate_to_baseline.items()
+                    if baseline_name == column
+                ),
+                new_columns.get(semantic_key),
+            )
             new_values[column] = (
                 new_values_raw.get(candidate_column) if candidate_column is not None else None
             )

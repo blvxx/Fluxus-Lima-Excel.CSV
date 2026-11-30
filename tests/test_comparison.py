@@ -377,3 +377,85 @@ def test_comparison_applies_category_rules_to_candidate_quality(tmp_path):
     assert report.candidate_quality.issues[0].code == "missing_category_required_value"
     assert report.candidate_quality.issues[0].column == "Color"
     assert report.error_count == 1
+
+
+
+def test_comparison_supports_different_column_names_for_each_snapshot(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "Internal SKU;Legacy Price;Qty Before;Barcode Old\n"
+        "A-1;100;20;4006381333931\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "Product Ref;Retail Amount;Warehouse Qty;EAN\n"
+        "A-1;0;0;4006381333932\n",
+    )
+
+    report = compare_files(
+        baseline,
+        candidate,
+        baseline_columns={
+            "sku": "Internal SKU",
+            "price": "Legacy Price",
+            "stock": "Qty Before",
+            "barcode": "Barcode Old",
+        },
+        candidate_columns={
+            "sku": "Product Ref",
+            "price": "Retail Amount",
+            "stock": "Warehouse Qty",
+            "barcode": "EAN",
+        },
+    )
+
+    assert len(report.updated) == 1
+    assert report.updated[0].changed_columns == [
+        "Legacy Price",
+        "Qty Before",
+        "Barcode Old",
+    ]
+    assert report.review_flags == {
+        "price_became_zero": 1,
+        "stock_zeroed": 1,
+        "barcode_changed": 1,
+    }
+    assert report.added_columns == []
+    assert report.removed_columns == []
+    assert set(report.renamed_columns) == {
+        "Internal SKU -> Product Ref",
+        "Legacy Price -> Retail Amount",
+        "Qty Before -> Warehouse Qty",
+        "Barcode Old -> EAN",
+    }
+    assert report.candidate_quality.error_count == 0
+
+
+def test_comparison_uses_candidate_side_category_mapping_for_quality_audit(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "Internal Ref;Old Category;Material;Color\nA-1;Furniture;Wood;White\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "Product Ref;Category Name;Material;Color\nA-1;Furniture;Wood;\n",
+    )
+
+    report = compare_files(
+        baseline,
+        candidate,
+        baseline_columns={
+            "sku": "Internal Ref",
+            "category": "Old Category",
+        },
+        candidate_columns={
+            "sku": "Product Ref",
+            "category": "Category Name",
+        },
+        category_rules={"Furniture": ["Material", "Color"]},
+        category_column="Category Name",
+    )
+
+    assert report.candidate_quality.error_count == 1
+    assert report.candidate_quality.issues[0].code == "missing_category_required_value"
+    assert report.candidate_quality.issues[0].column == "Color"
