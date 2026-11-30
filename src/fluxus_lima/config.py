@@ -1,0 +1,121 @@
+"""Safe TOML profile loading for reusable catalog validation rules."""
+
+from __future__ import annotations
+
+import math
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+MAX_PROFILE_SIZE = 256 * 1024
+SUPPORTED_PROFILE_VERSION = 1
+
+
+@dataclass(frozen=True)
+class CatalogProfile:
+    """Reusable, project-local settings for catalog audits and comparisons."""
+
+    sku_column: str | None = None
+    barcode_column: str | None = None
+    price_column: str | None = None
+    stock_column: str | None = None
+    required_columns: tuple[str, ...] = ()
+    validate_gtin: bool = False
+    price_drop_threshold: float = 50.0
+    stock_drop_threshold: float = 80.0
+    sheet_name: str | None = None
+
+
+def _table(data: dict[str, Any], key: str) -> dict[str, Any]:
+    value = data.get(key, {})
+    if not isinstance(value, dict):
+        raise ValueError(f"Profile section [{key}] must be a TOML table")
+    return value
+
+
+def _reject_unknown(data: dict[str, Any], allowed: set[str], context: str) -> None:
+    unknown = set(data) - allowed
+    if unknown:
+        names = ", ".join(sorted(unknown))
+        raise ValueError(f"Unknown key(s) in {context}: {names}")
+
+
+def _optional_string(data: dict[str, Any], key: str, context: str) -> str | None:
+    value = data.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{context}.{key} must be a non-empty string")
+    return value.strip()
+
+
+def _threshold(data: dict[str, Any], key: str, default: float) -> float:
+    value = data.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"comparison.{key} must be a number")
+    numeric = float(value)
+    if not math.isfinite(numeric) or not 0 < numeric <= 100:
+        raise ValueError(f"comparison.{key} must be greater than 0 and at most 100")
+    return numeric
+
+
+def load_profile(filename: str | Path) -> CatalogProfile:
+    """Load and validate a small, versioned TOML profile.
+
+    The file is parsed with Python's standard-library TOML reader. No executable
+    expressions, imports, network access, or external dependencies are involved.
+    """
+    path = Path(filename)
+    if not path.is_file():
+        raise FileNotFoundError(f"Profile file does not exist: {path}")
+    if path.stat().st_size > MAX_PROFILE_SIZE:
+        raise ValueError("Profile file exceeds the 256 KiB limit")
+
+    try:
+        with path.open("rb") as stream:
+            data = tomllib.load(stream)
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"Invalid TOML profile: {exc}") from exc
+
+    _reject_unknown(data, {"version", "columns", "validation", "comparison", "workbook"}, "profile")
+    version = data.get("version")
+    if version != SUPPORTED_PROFILE_VERSION or isinstance(version, bool):
+        raise ValueError(f"Profile version must be {SUPPORTED_PROFILE_VERSION}")
+
+    columns = _table(data, "columns")
+    validation = _table(data, "validation")
+    comparison = _table(data, "comparison")
+    workbook = _table(data, "workbook")
+
+    _reject_unknown(
+        columns,
+        {"sku", "barcode", "price", "stock", "required"},
+        "[columns]",
+    )
+    _reject_unknown(validation, {"validate_gtin"}, "[validation]")
+    _reject_unknown(comparison, {"price_drop_threshold", "stock_drop_threshold"}, "[comparison]")
+    _reject_unknown(workbook, {"sheet_name"}, "[workbook]")
+
+    required = columns.get("required", [])
+    if not isinstance(required, list) or any(
+        not isinstance(item, str) or not item.strip() for item in required
+    ):
+        raise ValueError("columns.required must be an array of non-empty strings")
+    required_columns = tuple(dict.fromkeys(item.strip() for item in required))
+
+    validate_gtin = validation.get("validate_gtin", False)
+    if not isinstance(validate_gtin, bool):
+        raise ValueError("validation.validate_gtin must be true or false")
+
+    return CatalogProfile(
+        sku_column=_optional_string(columns, "sku", "[columns]"),
+        barcode_column=_optional_string(columns, "barcode", "[columns]"),
+        price_column=_optional_string(columns, "price", "[columns]"),
+        stock_column=_optional_string(columns, "stock", "[columns]"),
+        required_columns=required_columns,
+        validate_gtin=validate_gtin,
+        price_drop_threshold=_threshold(comparison, "price_drop_threshold", 50.0),
+        stock_drop_threshold=_threshold(comparison, "stock_drop_threshold", 80.0),
+        sheet_name=_optional_string(workbook, "sheet_name", "[workbook]"),
+    )
