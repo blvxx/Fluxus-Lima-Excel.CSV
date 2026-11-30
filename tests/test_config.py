@@ -1,0 +1,77 @@
+from __future__ import annotations
+
+import pytest
+
+from fluxus_lima.config import load_profile
+
+
+def test_loads_complete_versioned_profile(tmp_path):
+    path = tmp_path / "marketplace.toml"
+    path.write_text(
+        """
+version = 1
+
+[columns]
+sku = "Артикул продавца"
+barcode = "Штрихкод"
+price = "Цена"
+stock = "Остаток"
+required = ["Название", "Категория", "Название"]
+
+[validation]
+validate_gtin = true
+
+[comparison]
+price_drop_threshold = 35
+stock_drop_threshold = 70
+
+[workbook]
+sheet_name = "Товары"
+""",
+        encoding="utf-8",
+    )
+
+    profile = load_profile(path)
+
+    assert profile.sku_column == "Артикул продавца"
+    assert profile.barcode_column == "Штрихкод"
+    assert profile.price_column == "Цена"
+    assert profile.stock_column == "Остаток"
+    assert profile.required_columns == ("Название", "Категория")
+    assert profile.validate_gtin is True
+    assert profile.price_drop_threshold == 35
+    assert profile.stock_drop_threshold == 70
+    assert profile.sheet_name == "Товары"
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("version = 2", "Profile version"),
+        ("version = 1\n[columns]\nunknown = 'x'", "Unknown key"),
+        ("version = 1\n[validation]\nvalidate_gtin = 'yes'", "must be true or false"),
+        ("version = 1\n[comparison]\nprice_drop_threshold = 0", "greater than 0"),
+        ("version = 1\n[columns]\nrequired = 'SKU'", "array of non-empty strings"),
+        ("version = 1\n[workbook]\nsheet_name = ''", "non-empty string"),
+    ],
+)
+def test_rejects_invalid_profiles(tmp_path, text, message):
+    path = tmp_path / "invalid.toml"
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        load_profile(path)
+
+
+def test_rejects_malformed_toml_and_oversized_profile(tmp_path, monkeypatch):
+    path = tmp_path / "broken.toml"
+    path.write_text("version = [", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid TOML profile"):
+        load_profile(path)
+
+    import fluxus_lima.config as config_module
+
+    monkeypatch.setattr(config_module, "MAX_PROFILE_SIZE", 4)
+    path.write_text("version = 1", encoding="utf-8")
+    with pytest.raises(ValueError, match="256 KiB"):
+        load_profile(path)
