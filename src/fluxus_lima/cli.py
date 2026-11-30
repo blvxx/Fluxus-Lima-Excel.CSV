@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -35,6 +36,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="CANDIDATE",
         help="Compare INPUT baseline with this newer CSV/XLSX catalog",
+    )
+    parser.add_argument(
+        "--template",
+        type=Path,
+        metavar="ORIGINAL_XLSX",
+        help="Check INPUT completed XLSX against this original blank template",
     )
     parser.add_argument(
         "--profile",
@@ -146,6 +153,33 @@ def _resolved_required_columns(
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.template:
+            if args.compare:
+                raise ValueError("--template cannot be combined with --compare")
+            if args.format == "html":
+                raise ValueError("Template compatibility reports support json or markdown")
+            if args.include_values:
+                raise ValueError("--include-values is not available in template mode")
+            from .template_compatibility import compare_template, render_template_markdown
+
+            report = compare_template(args.template, args.input)
+            content = (
+                json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
+                if args.format == "json"
+                else render_template_markdown(report)
+            )
+            inputs = [args.template, args.input]
+            exit_code = _exit_code(
+                args.fail_on,
+                errors=report.error_count,
+                warnings=report.warning_count,
+            )
+            if args.output:
+                _write_report(args.output, content, inputs)
+            else:
+                print(content)
+            return exit_code
+
         profile = _resolve_profile(args)
         sku_column = args.sku_column or profile.sku_column
         barcode_column = args.barcode_column or profile.barcode_column
