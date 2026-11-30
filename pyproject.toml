@@ -16,9 +16,12 @@ dependencies = ["openpyxl>=3.1,<4"]
 [project.scripts]
 fluxus-lima = "fluxus_lima.cli:main"
 fluxus-lima-app = "fluxus_lima.webapp:main"
+fluxus-lima-desktop = "fluxus_lima.desktop:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6", "build>=1.2", "twine>=5"]
+desktop = ["pywebview>=6.2,<7"]
+desktop-build = ["pyinstaller>=6.22.3,<7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
