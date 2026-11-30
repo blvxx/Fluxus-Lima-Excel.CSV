@@ -5,7 +5,7 @@ import tomllib
 import pytest
 
 from fluxus_lima.config import load_profile
-from fluxus_lima.profile_builder import build_profile_toml
+from fluxus_lima.profile_builder import build_profile_toml, profile_to_editor_settings
 
 
 def test_visual_profile_builder_generates_a_reusable_profile(tmp_path):
@@ -104,3 +104,48 @@ def test_visual_profile_builder_enforces_text_and_collection_limits():
                 "values": [f"Color {index}" for index in range(501)],
             }]
         })
+
+
+
+def test_imported_profile_preserves_advanced_settings_when_rebuilt(tmp_path):
+    original = build_profile_toml({
+        "columns": {"sku": "Артикул", "price": "Цена"},
+        "required_columns": ["Название", "Категория"],
+        "allowed_values": [
+            {"column": "Цвет", "values": ["Белый", "Чёрный"]},
+        ],
+        "category_column": "Категория",
+        "category_rules": [
+            {"category": "Мебель", "required_fields": ["Материал", "Цвет"]},
+        ],
+        "validate_gtin": True,
+        "price_drop_threshold": 35,
+        "stock_drop_threshold": 60,
+        "sheet_name": "Товары",
+        "brand_name": "Example Agency",
+        "accent_color": "#123abc",
+    })
+    source = tmp_path / "source.toml"
+    source.write_text(original, encoding="utf-8")
+
+    settings = profile_to_editor_settings(source)
+    rebuilt = load_profile_from_text_for_test(build_profile_toml(settings), tmp_path)
+
+    assert rebuilt.sku_column == "Артикул"
+    assert rebuilt.price_column == "Цена"
+    assert rebuilt.required_columns == ("Название", "Категория")
+    assert rebuilt.allowed_values == (("Цвет", ("Белый", "Чёрный")),)
+    assert rebuilt.category_column == "Категория"
+    assert rebuilt.category_rules == (("Мебель", ("Материал", "Цвет")),)
+    assert rebuilt.validate_gtin is True
+    assert rebuilt.price_drop_threshold == 35
+    assert rebuilt.stock_drop_threshold == 60
+    assert rebuilt.sheet_name == "Товары"
+    assert rebuilt.brand_name == "Example Agency"
+    assert rebuilt.accent_color == "#123ABC"
+
+
+def load_profile_from_text_for_test(document, tmp_path):
+    path = tmp_path / "rebuilt.toml"
+    path.write_text(document, encoding="utf-8")
+    return load_profile(path)
