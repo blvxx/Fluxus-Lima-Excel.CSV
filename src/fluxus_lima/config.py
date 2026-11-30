@@ -30,6 +30,8 @@ class CatalogProfile:
     brand_name: str | None = None
     accent_color: str = DEFAULT_ACCENT_COLOR
     allowed_values: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    category_column: str | None = None
+    category_rules: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def _table(data: dict[str, Any], key: str) -> dict[str, Any]:
@@ -113,10 +115,14 @@ def load_profile(filename: str | Path) -> CatalogProfile:
 
     _reject_unknown(
         columns,
-        {"sku", "barcode", "price", "stock", "required"},
+        {"sku", "barcode", "price", "stock", "required", "category"},
         "[columns]",
     )
-    _reject_unknown(validation, {"validate_gtin", "allowed_values"}, "[validation]")
+    _reject_unknown(
+        validation,
+        {"validate_gtin", "allowed_values", "category_rules"},
+        "[validation]",
+    )
     _reject_unknown(comparison, {"price_drop_threshold", "stock_drop_threshold"}, "[comparison]")
     _reject_unknown(workbook, {"sheet_name"}, "[workbook]")
     _reject_unknown(report, {"brand_name", "accent_color"}, "[report]")
@@ -163,6 +169,43 @@ def load_profile(filename: str | Path) -> CatalogProfile:
                 normalized_values_list.append(normalized_item)
         allowed_values.append((column.strip(), tuple(normalized_values_list)))
 
+    raw_category_rules = validation.get("category_rules", {})
+    if not isinstance(raw_category_rules, dict):
+        raise TypeError("validation.category_rules must be a TOML table")
+    if len(raw_category_rules) > 100:
+        raise ValueError("validation.category_rules supports at most 100 categories")
+    category_rules: list[tuple[str, tuple[str, ...]]] = []
+    seen_categories: set[str] = set()
+    for category, fields in raw_category_rules.items():
+        if not isinstance(category, str) or not category.strip():
+            raise ValueError("validation.category_rules category names must be non-empty strings")
+        category_name = category.strip()
+        category_key = category_name.casefold()
+        if category_key in seen_categories:
+            raise ValueError("validation.category_rules category names must be unique")
+        seen_categories.add(category_key)
+        if not isinstance(fields, list) or not fields:
+            raise ValueError(
+                f"validation.category_rules.{category_name} must be a non-empty array of strings"
+            )
+        if len(fields) > 100:
+            raise ValueError(
+                f"validation.category_rules.{category_name} supports at most 100 required fields"
+            )
+        if any(not isinstance(item, str) or not item.strip() for item in fields):
+            raise ValueError(
+                f"validation.category_rules.{category_name} must contain non-empty strings"
+            )
+        normalized_fields: list[str] = []
+        seen_fields: set[str] = set()
+        for field in fields:
+            field_name = field.strip()
+            field_key = field_name.casefold()
+            if field_key not in seen_fields:
+                seen_fields.add(field_key)
+                normalized_fields.append(field_name)
+        category_rules.append((category_name, tuple(normalized_fields)))
+
     accent_color = validate_accent_color(report.get("accent_color", DEFAULT_ACCENT_COLOR))
 
     return CatalogProfile(
@@ -172,6 +215,8 @@ def load_profile(filename: str | Path) -> CatalogProfile:
         stock_column=_optional_string(columns, "stock", "[columns]"),
         required_columns=required_columns,
         allowed_values=tuple(allowed_values),
+        category_column=_optional_string(columns, "category", "[columns]"),
+        category_rules=tuple(category_rules),
         validate_gtin=validate_gtin,
         price_drop_threshold=_threshold(comparison, "price_drop_threshold", 50.0),
         stock_drop_threshold=_threshold(comparison, "stock_drop_threshold", 80.0),
