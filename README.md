@@ -64,13 +64,18 @@ Fluxus Lima includes an optional local web interface for people who do not want 
     python -m pip install .
     fluxus-lima-app
 
+For a native desktop window on Windows or macOS:
+
+    python -m pip install "fluxus-lima[desktop]"
+    fluxus-lima-desktop
+
 The application binds only to the loopback interface (`127.0.0.1`), uses a temporary session token, checks the request origin, and limits upload sizes. Uploaded files are processed in a temporary directory and removed after the workflow finishes. Ordinary audit reports do not include product cell values or SKUs.
 
 The interface is bilingual (Russian/English). Fluxus Lima detects common column names automatically and provides dropdowns for mapping non-standard headers after file selection. It can suggest high-confidence typo-tolerant matches, while ambiguous candidates are left for manual selection. During snapshot comparison, the old and new exports can map the same semantic field to different column names; the comparison core uses those pairs for SKU matching, price/stock risk checks, barcode checks, and renamed-column reporting. The mapping interface displays column headings only; product cell values are not shown there. In **Set up your own checks**, users can add required columns, allowed-value lists, and category-specific required fields using ordinary form fields. Existing TOML profiles can be imported into the visual editor, including GTIN, comparison thresholds, worksheet, and report-brand settings; users can edit and export the profile again. The same rules are used for catalog audits, snapshot comparisons, and template preflight. The existing `fluxus-lima` CLI remains available for scripts and CI. See the [local assistant architecture and security notes](docs/local-assistant.md).
 
 The interface offers preview-first corrections: trimming accidental leading/trailing whitespace and exact dictionary replacements supplied by the user (for example, `Blu → Blue` in a Color column). Replacements require literal, case-sensitive matches, skip formulas, and show each affected cell before the user selects what to apply. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again with the same visual rules or uploaded profile. The source is never overwritten. Cell values shown in this correction preview are used only for explicit local review and are not added to ordinary audit reports.
 
-This is the first local UI milestone. Broader correction types, optional local profile/history storage, and packaged desktop installers will be added separately. No cloud upload or account connection is required.
+The optional desktop launcher hosts the same local interface in a native Windows/macOS window; it does not change the local-only data flow. Build/test bundles can be produced with the desktop packaging workflow. Initial bundles are unsigned and not notarized. Broader correction types and optional local profile/history storage will be added separately. No cloud upload or account connection is required.
 
 ## Install
 
