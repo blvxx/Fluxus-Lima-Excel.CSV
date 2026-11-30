@@ -164,6 +164,8 @@ def _resolved_required_columns(
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.header_row is not None and not args.template:
+            raise ValueError("--header-row can only be used with --template")
         profile = _resolve_profile(args)
         sku_column = args.sku_column or profile.sku_column
         barcode_column = args.barcode_column or profile.barcode_column
@@ -257,8 +259,6 @@ def main(argv: list[str] | None = None) -> int:
                 changed_rows=report.changed_rows,
             )
         else:
-            if args.header_row is not None:
-                raise ValueError("--header-row can only be used with --template")
             if args.include_values:
                 raise ValueError("--include-values is only available with --compare")
             if (
