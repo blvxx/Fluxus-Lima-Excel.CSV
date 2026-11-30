@@ -9,15 +9,19 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from zipfile import BadZipFile
+
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000
 
 ALIASES = {
-    "sku": ("sku", "артикул", "артикулпродавца", "vendorcode", "vendor_code"),
+    "sku": ("sku", "артикул", "артикул продавца", "vendorcode", "vendor_code"),
     "barcode": ("barcode", "штрихкод", "ean", "gtin"),
-    "price": ("price", "цена", "ценапродажи", "розничнаяцена"),
-    "stock": ("stock", "остаток", "остатки", "количество", "доступныйостаток"),
+    "price": ("price", "цена", "цена продажи", "розничная цена"),
+    "stock": ("stock", "остаток", "остатки", "количество", "доступный остаток"),
 }
 
 
@@ -64,34 +68,57 @@ class AuditReport:
 
 
 def normalize_header(value: Any) -> str:
+    """Normalize spaces and punctuation in column names for tolerant matching."""
     return re.sub(r"[\s_\-]+", "", str(value or "")).casefold()
 
 
+def validate_headers(headers: list[str], filename: str) -> list[Issue]:
+    """Report ambiguous or unnamed columns before interpreting a table."""
+    issues: list[Issue] = []
+    seen: dict[str, int] = {}
+    for index, header in enumerate(headers, start=1):
+        normalized = normalize_header(header)
+        if not normalized:
+            issues.append(Issue(1, f"column {index}", "empty_header_name", "error",
+                                "Column name is empty"))
+        elif normalized in seen:
+            issues.append(Issue(1, str(header), "duplicate_header", "error",
+                                f"Column name duplicates column {seen[normalized]}"))
+        else:
+            seen[normalized] = index
+    return issues
+
+
 def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
-    with path.open("r", encoding="utf-8-sig", newline="") as stream:
-        sample = stream.read(8192)
-        stream.seek(0)
-        try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-        except csv.Error:
-            dialect = csv.excel
-        reader = csv.reader(stream, dialect)
-        try:
-            headers = next(reader)
-        except StopIteration:
-            return [], [], None
-        rows: list[list[Any]] = []
-        for line_number, row in enumerate(reader, start=2):
-            if line_number - 1 > MAX_DATA_ROWS:
-                raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
-            rows.append(row)
+    try:
+        with path.open("r", encoding="utf-8-sig", newline="") as stream:
+            sample = stream.read(8192)
+            stream.seek(0)
+            try:
+                dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            except csv.Error:
+                dialect = csv.excel
+            reader = csv.reader(stream, dialect)
+            try:
+                headers = next(reader)
+            except StopIteration:
+                return [], [], None
+            rows: list[list[Any]] = []
+            for line_number, row in enumerate(reader, start=2):
+                if line_number - 1 > MAX_DATA_ROWS:
+                    raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
+                rows.append(row)
+    except csv.Error as exc:
+        raise ValueError(f"Unable to parse CSV: {exc}") from exc
     return [str(item).strip() for item in headers], rows, None
 
 
 def _load_xlsx(path: Path) -> tuple[list[str], list[list[Any]], str]:
-    from openpyxl import load_workbook
+    try:
+        workbook = load_workbook(path, read_only=True, data_only=True)
+    except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
+        raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
 
-    workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         if not workbook.worksheets:
             return [], [], ""
@@ -117,8 +144,9 @@ def _find_column(headers: list[str], requested: str | None, kind: str) -> int | 
         target = normalize_header(requested)
         return normalized.index(target) if target in normalized else None
     for alias in ALIASES[kind]:
-        if alias in normalized:
-            return normalized.index(alias)
+        target = normalize_header(alias)
+        if target in normalized:
+            return normalized.index(target)
     return None
 
 
@@ -127,13 +155,22 @@ def _cell(row: list[Any], index: int | None) -> Any:
 
 
 def _number(value: Any) -> Decimal | None:
+    """Parse common decimal formats, including Russian comma decimals and grouped values."""
     if value is None or isinstance(value, bool):
         return None
-    text = str(value).strip().replace("\u00a0", "").replace(" ", "")
+    text = str(value).strip().replace("\u00a0", "").replace(" ", "").replace("'", "")
     if not text:
         return None
-    if "," in text and "." not in text:
+
+    if "," in text and "." in text:
+        # The last separator is treated as the decimal separator; the other is grouping.
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    elif "," in text:
         text = text.replace(",", ".")
+
     try:
         number = Decimal(text)
     except InvalidOperation:
@@ -141,14 +178,8 @@ def _number(value: Any) -> Decimal | None:
     return number if number.is_finite() else None
 
 
-def audit_file(
-    filename: str | Path,
-    *,
-    sku_column: str | None = None,
-    barcode_column: str | None = None,
-    price_column: str | None = None,
-    stock_column: str | None = None,
-) -> AuditReport:
+def read_table(filename: str | Path) -> tuple[Path, list[str], list[list[Any]], str | None]:
+    """Read a supported catalog with shared file and row limits."""
     path = Path(filename)
     if not path.is_file():
         raise FileNotFoundError(f"Input file does not exist: {path}")
@@ -162,11 +193,24 @@ def audit_file(
         headers, rows, sheet = _load_xlsx(path)
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
+    return path, headers, rows, sheet
 
-    issues: list[Issue] = []
+
+def audit_file(
+    filename: str | Path,
+    *,
+    sku_column: str | None = None,
+    barcode_column: str | None = None,
+    price_column: str | None = None,
+    stock_column: str | None = None,
+) -> AuditReport:
+    path, headers, rows, sheet = read_table(filename)
+    issues = validate_headers(headers, path.name)
     if not headers:
         issues.append(Issue(1, "", "empty_header", "error", "The file has no header row"))
         return AuditReport(path.name, sheet, 0, headers, issues)
+    if issues:
+        return AuditReport(path.name, sheet, len(rows), headers, issues)
 
     sku_idx = _find_column(headers, sku_column, "sku")
     barcode_idx = _find_column(headers, barcode_column, "barcode")
@@ -222,11 +266,12 @@ def audit_file(
                 issues.append(Issue(row_number, headers[column_index], "fractional_stock",
                                     "warning", "Stock is fractional; confirm that this is intentional"))
 
+    # Keep duplicate groups linear in size; do not repeat every row index in every finding.
     for row_numbers in seen_skus.values():
         if len(row_numbers) > 1:
             for row_number in row_numbers:
                 issues.append(Issue(row_number, headers[sku_idx], "duplicate_sku", "error",
-                                    f"SKU is duplicated in rows {', '.join(map(str, row_numbers))}"))
+                                    f"SKU occurs {len(row_numbers)} times in this catalog"))
 
     if barcode_idx is not None:
         for row_numbers in seen_barcodes.values():
@@ -234,7 +279,7 @@ def audit_file(
                 for row_number in row_numbers:
                     issues.append(Issue(row_number, headers[barcode_idx], "duplicate_barcode",
                                         "warning",
-                                        f"Barcode is duplicated in rows {', '.join(map(str, row_numbers))}"))
+                                        f"Barcode occurs {len(row_numbers)} times in this catalog"))
 
     issues.sort(key=lambda item: (item.row, item.column.casefold(), item.code))
     return AuditReport(path.name, sheet, len(rows), headers, issues)
