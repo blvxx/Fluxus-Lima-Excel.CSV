@@ -58,7 +58,7 @@ def test_team_settings_rejects_insecure_environment_values(monkeypatch, key, val
     valid_env(monkeypatch)
     monkeypatch.setenv(key, value)
 
-    if key in {"TEAM_ALLOWED_HOSTS", "TEAM_FILE_FINGERPRINT_SECRET"}:
+    if key == "TEAM_FILE_FINGERPRINT_SECRET":
         settings = TeamSettings.from_env()
         with pytest.raises(ValueError, match=message):
             settings.validate()
