@@ -89,6 +89,8 @@ To build a macOS app bundle:
 
 The first packaging target is an onedir bundle: `dist/FluxusLima/` on Windows and `dist/FluxusLima.app` on macOS. Windows needs the WebView2 Runtime and the pywebview Windows runtime dependencies. The initial bundles are not code-signed or notarized; signing, notarization, installers, and update delivery are separate release steps.
 
+**Ready-to-run archives:** when a `desktop-v*` version tag is published, GitHub Actions builds Windows and macOS archives and attaches them to [GitHub Releases](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/releases). Extract the complete Windows folder and run `FluxusLima.exe` from inside it; on macOS, extract `FluxusLima.app` and move it to Applications. These first builds are unsigned and not notarized. See the [desktop distribution guide](docs/desktop-distribution.md).
+
 ### Team edition
 
 A separate multi-user/cloud architecture is documented in [Team and cloud architecture](docs/team-cloud-architecture.md). It is a design only: no cloud endpoints, accounts, remote storage, or automatic file synchronization are enabled. The local editions remain independent and local-first.
