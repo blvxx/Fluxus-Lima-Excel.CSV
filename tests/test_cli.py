@@ -448,6 +448,7 @@ def test_cli_combined_template_audit_supports_markdown(tmp_path, capsys):
         "--template", str(template),
         "--audit-catalog",
         "--header-row", "2",
+        "--required-column", "Название",
         "--format", "markdown",
     ])
 
