@@ -253,7 +253,11 @@ def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
         quotechar=dialect.quotechar,
         doublequote=dialect.doublequote,
         escapechar=dialect.escapechar,
-        quoting=dialect.quoting,
+        quoting=(
+            dialect.quoting
+            if dialect.quoting != csv.QUOTE_NONE
+            else csv.QUOTE_MINIMAL
+        ),
         skipinitialspace=dialect.skipinitialspace,
         lineterminator="\r\n" if "\r\n" in sample else "\n",
     )
@@ -268,7 +272,10 @@ def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
         writer.writerow(row)
 
     # Re-encode with the detected source encoding, preserving BOM behavior where present.
-    return output.getvalue().encode(encoding)
+    encoded = output.getvalue().encode(encoding)
+    if len(encoded) > MAX_FILE_SIZE:
+        raise ValueError("The corrected CSV would exceed the 25 MiB output limit.")
+    return encoded
 
 
 def _apply_xlsx(
@@ -309,6 +316,9 @@ def _apply_xlsx(
 
         output = io.BytesIO()
         workbook.save(output)
-        return output.getvalue()
+        corrected = output.getvalue()
+        if len(corrected) > MAX_FILE_SIZE:
+            raise ValueError("The corrected XLSX would exceed the 25 MiB output limit.")
+        return corrected
     finally:
         workbook.close()
