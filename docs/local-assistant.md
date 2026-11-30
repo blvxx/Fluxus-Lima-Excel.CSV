@@ -1,0 +1,84 @@
+# Local assistant architecture
+
+## Product direction
+
+Fluxus Lima is built around one Python validation core and several possible shells:
+
+- **Local web app (first implementation):** opens in the user's default browser but binds only to 127.0.0.1.
+- **Desktop app (next packaging step):** a thin Windows/macOS webview around the same local server and frontend.
+- **Optional team/cloud edition (later, opt-in):** a separately deployed service layer with explicit authentication, retention controls, and per-tenant isolation. It is not part of the current application and must never silently receive local files.
+
+All shells reuse the same application workflows. File parsing, audit rules, comparison semantics, and report privacy stay in the Python core; the frontend does not reimplement validation.
+
+## Layering
+
+| Layer | Current module / location | Responsibility |
+|---|---|---|
+| Domain/core | audit.py, comparison.py, template_preflight.py, config.py | File reading, rule evaluation, comparisons, TOML profiles, report models |
+| Application | application.py | User-facing workflows that compose the core and return privacy-aware results |
+| Local transport | webapp.py | Loopback HTTP server, upload parsing, session guard, short-lived temporary files |
+| Web UI | web/ | Bilingual workflow screens, file selection, friendly findings, report download |
+| Desktop shell | Planned | Thin webview wrapper; no duplicated business logic |
+| Local persistence | Planned | Explicitly saved profiles and optional local history; no source catalog copies by default |
+| Team/cloud transport | Future optional edition | Authentication, tenant separation, job queue, retention and deletion policies |
+
+## Current workflows
+
+### Catalog audit
+
+POST /api/audit accepts one CSV/XLSX file and an optional TOML profile. The application service calls audit_file() and returns the existing structured report.
+
+### Snapshot comparison
+
+POST /api/compare accepts a baseline and candidate CSV/XLSX pair. The service calls compare_files() with include_values=False, so SKUs and before/after cell values are omitted.
+
+### Template preflight
+
+POST /api/template accepts an original and completed XLSX workbook. It compares workbook structure and can optionally audit the detected product worksheet. A profile can provide sheet/column mappings and category rules.
+
+## Local security and file lifecycle
+
+- The HTTP server refuses non-loopback bind addresses. The default launcher binds to 127.0.0.1 and chooses an available port.
+- The browser page receives a cryptographically random session token. API writes require the token and a same-origin request.
+- Host and Origin are checked. Cross-origin requests are not enabled.
+- Content Security Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Cache-Control: no-store headers are set.
+- Request size is bounded; each catalog file is limited to 25 MiB and a profile to 256 KiB. Core-level input and XLSX archive limits remain in force.
+- Uploaded filenames are never used as filesystem paths. Uploads are written to generated names inside a temporary directory.
+- The temporary directory is removed after the workflow returns, including when a validation error occurs.
+- The web interface uses text nodes for report content. It does not insert uploaded cell values as HTML.
+- The UI/API do not expose --include-values; comparison reports always use the privacy-safe mode.
+
+The local HTTP server is intended for use by a person at their own computer, not as a general network service. Do not bind it to a LAN/public interface or expose it through a reverse proxy.
+
+## Running
+
+Install the package and start the application:
+
+    python -m pip install .
+    fluxus-lima-app
+
+The console remains available:
+
+    fluxus-lima examples/sample_catalog.csv
+    fluxus-lima before.csv --compare after.csv
+
+## Next implementation milestones
+
+1. **Correction engine:** generate explicit, deterministic proposals; show before/after previews; let the user apply selected changes to a new copy only; never overwrite the source; run the audit again on the resulting copy.
+2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
+3. **Local profile manager:** create/edit allowed-value dictionaries and category rules in a form, then save them as TOML.
+4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
+5. **Desktop installers:** wrap the local server with a Windows/macOS webview and package the Python runtime/assets. The browser UI remains available as a fallback.
+6. **Optional team edition:** only after security review; add explicit account/workspace boundaries and configurable retention. It must remain a separate deployment from the offline/local edition.
+
+## API conventions
+
+The current API is intentionally small:
+
+- GET / serves the application UI.
+- GET /assets/app.css and GET /assets/app.js serve static packaged assets.
+- POST /api/audit, POST /api/compare, and POST /api/template handle multipart workflows.
+
+Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
+
+The API is a local implementation detail for the desktop shell to reuse. It is not a stable public or remote API contract yet.
