@@ -13,7 +13,13 @@ def render_template_json(report: TemplateComparisonReport) -> str:
 
 
 def _escape(value: object) -> str:
-    return html.escape(str(value), quote=False).replace("|", "\\|").replace("\n", " ").replace("\r", " ")
+    return (
+        html.escape(str(value), quote=False)
+        .replace("|", "\\|")
+        .replace("`", "\\`")
+        .replace("\n", " ")
+        .replace("\r", " ")
+    )
 
 
 def render_template_markdown(report: TemplateComparisonReport) -> str:
