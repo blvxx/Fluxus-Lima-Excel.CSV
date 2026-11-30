@@ -121,19 +121,30 @@ def _detect_csv_encoding(path: Path) -> str:
     with path.open("rb") as stream:
         sample = stream.read(8192)
 
-    if sample.startswith((b"\\xff\\xfe\\x00\\x00", b"\\x00\\x00\\xfe\\xff")):
+    # Check UTF-32 before UTF-16 because the little-endian BOMs share a prefix.
+    if sample.startswith((bytes.fromhex("fffe0000"), bytes.fromhex("0000feff"))):
         return "utf-32"
-    if sample.startswith((b"\\xff\\xfe", b"\\xfe\\xff")):
+    if sample.startswith((bytes.fromhex("fffe"), bytes.fromhex("feff"))):
         return "utf-16"
-    if sample.startswith(b"\\xef\\xbb\\xbf"):
+    if sample.startswith(bytes.fromhex("efbbbf")):
         return "utf-8-sig"
+
+    # Excel and some export tools omit the BOM; null-byte distribution is a useful
+    # fallback for the common UTF-16 LE/BE layouts.
+    if len(sample) >= 4:
+        even_nulls = sample[0::2].count(0)
+        odd_nulls = sample[1::2].count(0)
+        pairs = max(1, len(sample) // 2)
+        if odd_nulls / pairs > 0.30:
+            return "utf-16-le"
+        if even_nulls / pairs > 0.30:
+            return "utf-16-be"
 
     try:
         sample.decode("utf-8")
     except UnicodeDecodeError:
         return "cp1251"
     return "utf-8-sig"
-
 
 def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     try:
