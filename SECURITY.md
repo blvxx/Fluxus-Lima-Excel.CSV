@@ -10,7 +10,8 @@ Please do not publish secrets, private catalog files, or exploit details in a pu
 
 - Do not submit customer catalog exports or seller-account tokens in public issues.
 - The CLI does not make network requests or connect to marketplace accounts.
-- The optional local assistant binds only to `127.0.0.1` / `localhost`; it is not a LAN or public web server. Do not expose it through a reverse proxy or change it to listen on a public interface.
+- The optional local assistant and native desktop shell use the same loopback-only server (`127.0.0.1` / `localhost`); they are not LAN or public web servers. Do not expose them through a reverse proxy or change the bind address.
+- The desktop wrapper does not add a JavaScript-to-Python bridge or upload behavior. It opens the local UI URL in a native webview and stops the server when the window closes.
 - Local UI write requests require a temporary session token and same-origin checks. The server applies request, upload, workbook, and profile size limits.
 - Uploaded files are processed in a generated temporary directory and removed when the workflow finishes. Visual rules are validated locally and stored only in the temporary profile for that run unless the user downloads a reusable TOML profile.
 - Source files are read-only and are not intentionally modified.
@@ -18,5 +19,7 @@ Please do not publish secrets, private catalog files, or exploit details in a pu
 - Comparison reports omit SKU identifiers and raw values unless `--include-values` is explicitly selected.
 - Users are responsible for storing and sharing reports according to their data-handling obligations.
 - Before/after cell values appear only in the explicitly requested local correction preview. The corrected file is a separate download; the original is never overwritten.
+
+The Team/cloud edition described in `docs/team-cloud-architecture.md` is design-only and is not enabled. Do not assume the local edition uploads data or supports cloud accounts.
 
 Please use synthetic or fully anonymized examples for bug reports.
