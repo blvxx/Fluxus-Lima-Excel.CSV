@@ -456,3 +456,17 @@ textarea, select { font: inherit; }
   .builder-advanced-grid { grid-template-columns: 1fr; }
   .profile-import-name { max-width: 100%; }
 }
+
+.compare-mapping-panel { margin-top: 13px; padding: 13px; border: 1px solid #e3eaf3; border-radius: 9px; background: #fbfcfe; }
+.compare-mapping-headings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 10px 0 6px; color: #8a96a8; font-size: 8px; font-weight: 750; text-transform: uppercase; letter-spacing: .5px; }
+.compare-mapping-fields { display: grid; gap: 7px; }
+.compare-map-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 9px; padding: 8px; border: 1px solid #e8edf4; border-radius: 7px; background: #fff; }
+.compare-map-label { color: #64748b; font-size: 9px; font-weight: 650; }
+.compare-map-row select { width: 100%; min-width: 0; padding: 8px; border: 1px solid #e0e6ef; border-radius: 6px; background: #fff; color: #334155; font: inherit; font-size: 9px; }
+.compare-map-row select:focus { outline: none; border-color: #7ca0d1; box-shadow: 0 0 0 2px #edf3fc; }
+@media (max-width: 620px) {
+  .compare-mapping-headings { display: none; }
+  .compare-map-row { grid-template-columns: 1fr 1fr; }
+  .compare-map-label { grid-column: 1 / -1; }
+  .compare-map-row select::before { content: attr(aria-label); }
+}
