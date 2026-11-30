@@ -4,7 +4,7 @@ import sys
 import threading
 from types import SimpleNamespace
 
-import fluxus_lima.desktop as desktop
+from fluxus_lima import desktop
 
 
 class FakeServer:
