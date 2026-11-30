@@ -85,3 +85,40 @@ def test_rejects_malformed_toml_and_oversized_profile(tmp_path, monkeypatch):
     path.write_text("version = 1", encoding="utf-8")
     with pytest.raises(ValueError, match="256 KiB"):
         load_profile(path)
+
+
+
+def test_loads_allowed_values_and_deduplicates_entries(tmp_path):
+    path = tmp_path / "marketplace.toml"
+    path.write_text(
+        'version = 1\n'
+        '[validation.allowed_values]\n'
+        'Категория = ["Мебель", "Освещение", "Мебель"]\n'
+        'Цвет = ["Белый", " Чёрный "]\n',
+        encoding="utf-8",
+    )
+
+    profile = load_profile(path)
+
+    assert profile.allowed_values == (
+        ("Категория", ("Мебель", "Освещение")),
+        ("Цвет", ("Белый", "Чёрный")),
+    )
+
+
+@pytest.mark.parametrize(
+    ("section", "message"),
+    [
+        ("allowed_values = []", "must be a TOML table"),
+        ("[validation.allowed_values]\nКатегория = []", "non-empty array"),
+        ("[validation.allowed_values]\nКатегория = [1, 2]", "non-empty strings"),
+        ('[validation.allowed_values]\nКатегория = ["Мебель", " "]', "non-empty strings"),
+        ('[validation.allowed_values]\n"" = ["Мебель"]', "column names must be non-empty"),
+    ],
+)
+def test_rejects_invalid_allowed_values_configuration(tmp_path, section, message):
+    path = tmp_path / "invalid.toml"
+    path.write_text(f"version = 1\n[validation]\n{section}\n", encoding="utf-8")
+
+    with pytest.raises((TypeError, ValueError), match=message):
+        load_profile(path)
