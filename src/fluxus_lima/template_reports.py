@@ -71,8 +71,10 @@ def render_template_markdown(report: TemplateComparisonReport) -> str:
 
     lines.extend([
         "",
-        "> This is a structural preflight, not an official marketplace acceptance check. "
-        "Category-specific required attributes and current seller-account rules are not inferred.",
+        (
+            "> This is a structural preflight, not an official marketplace acceptance check. "
+            "Category-specific required attributes and current seller-account rules are not inferred."
+        ),
         "",
         "> Product cell values are not included in this report.",
         "",
