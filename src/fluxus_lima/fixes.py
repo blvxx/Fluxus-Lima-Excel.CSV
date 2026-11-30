@@ -101,6 +101,8 @@ def validate_replacement_rules(replacements: Any) -> list[dict[str, str]]:
             values[key] = normalized
         if values["from_value"] == values["to_value"]:
             raise ValueError("A replacement source and new value must be different.")
+        if values["to_value"].lstrip().startswith(("=", "+", "-", "@")):
+            raise ValueError("A replacement cannot create a formula-like spreadsheet value.")
         identity = (normalize_header(values["column"]), values["from_value"].casefold())
         if identity in seen:
             raise ValueError("A source value can only be replaced once per column.")
