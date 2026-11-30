@@ -1,3 +1,4 @@
+# ruff: noqa: B008
 """Optional multi-tenant API for the separately deployed Fluxus Lima Team edition.
 
 This module is not imported by the local CLI, browser launcher, or desktop shell.
@@ -16,11 +17,12 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from collections.abc import Callable, Iterator
+from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy import create_engine, delete, func, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -125,7 +127,7 @@ def _safe_report(result: dict[str, Any]) -> dict[str, Any]:
     summary = result.get("summary", {})
     issues = result.get("issues", [])
     if not isinstance(summary, dict) or not isinstance(issues, list):
-        raise ValueError("The workflow returned an invalid report.")
+        raise TypeError("The workflow returned an invalid report.")
     safe_issues: list[dict[str, Any]] = []
     for issue in issues[:5000]:
         if not isinstance(issue, dict):
