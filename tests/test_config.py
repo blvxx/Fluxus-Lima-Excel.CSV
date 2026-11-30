@@ -87,13 +87,12 @@ def test_rejects_malformed_toml_and_oversized_profile(tmp_path, monkeypatch):
         load_profile(path)
 
 
-
-def test_loads_allowed_values_and_deduplicates_entries(tmp_path):
+def test_loads_allowed_values_and_deduplicates_entries_case_insensitively(tmp_path):
     path = tmp_path / "marketplace.toml"
     path.write_text(
         'version = 1\n'
         '[validation.allowed_values]\n'
-        '"Категория" = ["Мебель", "Освещение", "Мебель"]\n'
+        '"Категория" = ["Мебель", "Освещение", "Мебель", "МЕБЕЛЬ"]\n'
         '"Цвет" = ["Белый", " Чёрный "]\n',
         encoding="utf-8",
     )
@@ -107,18 +106,18 @@ def test_loads_allowed_values_and_deduplicates_entries(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("section", "message"),
+    ("text", "message"),
     [
-        ("allowed_values = []", "must be a TOML table"),
-        ("[validation.allowed_values]\n"Категория" = []", "non-empty array"),
-        ("[validation.allowed_values]\n"Категория" = [1, 2]", "non-empty strings"),
-        ('[validation.allowed_values]\n"Категория" = ["Мебель", " "]', "non-empty strings"),
-        ('[validation.allowed_values]\n"" = ["Мебель"]', "column names must be non-empty"),
+        ("version = 1\n[validation]\nallowed_values = []", "must be a TOML table"),
+        ('version = 1\n[validation.allowed_values]\n"Категория" = []', "non-empty array"),
+        ('version = 1\n[validation.allowed_values]\n"Категория" = [1, 2]', "non-empty strings"),
+        ('version = 1\n[validation.allowed_values]\n"Категория" = ["Мебель", " "]', "non-empty strings"),
+        ('version = 1\n[validation.allowed_values]\n"" = ["Мебель"]', "column names must be non-empty"),
     ],
 )
-def test_rejects_invalid_allowed_values_configuration(tmp_path, section, message):
+def test_rejects_invalid_allowed_values_configuration(tmp_path, text, message):
     path = tmp_path / "invalid.toml"
-    path.write_text(f"version = 1\n[validation]\n{section}\n", encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
 
     with pytest.raises((TypeError, ValueError), match=message):
         load_profile(path)
