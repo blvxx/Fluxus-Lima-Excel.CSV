@@ -1,0 +1,209 @@
+"""Application-level workflows shared by the local web UI and future desktop shell.
+
+The service layer accepts paths to short-lived local upload files and returns
+privacy-aware dictionaries. It never writes to, or modifies, source catalogs.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .audit import audit_file
+from .comparison import compare_files
+from .config import CatalogProfile, load_profile
+from .template_preflight import compare_template_files
+from .template_reports import render_template_audit_json
+
+
+def _profile_options(profile_path: Path | None) -> dict[str, Any]:
+    profile = load_profile(profile_path) if profile_path is not None else CatalogProfile()
+    return {
+        "sku_column": profile.sku_column,
+        "barcode_column": profile.barcode_column,
+        "price_column": profile.price_column,
+        "stock_column": profile.stock_column,
+        "required_columns": list(profile.required_columns),
+        "sheet_name": profile.sheet_name,
+        "validate_gtin": profile.validate_gtin,
+        "allowed_values": dict(profile.allowed_values),
+        "category_column": profile.category_column,
+        "category_rules": dict(profile.category_rules),
+        "price_drop_threshold": profile.price_drop_threshold,
+        "stock_drop_threshold": profile.stock_drop_threshold,
+    }
+
+
+def audit_catalog(source: Path, *, profile_path: Path | None = None) -> dict[str, Any]:
+    """Run the standard privacy-aware catalog audit."""
+    options = _profile_options(profile_path)
+    report = audit_file(
+        source,
+        sku_column=options["sku_column"],
+        barcode_column=options["barcode_column"],
+        price_column=options["price_column"],
+        stock_column=options["stock_column"],
+        required_columns=options["required_columns"],
+        sheet_name=options["sheet_name"],
+        validate_gtin=options["validate_gtin"],
+        allowed_values=options["allowed_values"],
+        category_column=options["category_column"],
+        category_rules=options["category_rules"],
+    )
+    payload = report.to_dict()
+    return {
+        "mode": "audit",
+        "summary": payload["summary"],
+        "issues": payload["issues"],
+        "payload": payload,
+    }
+
+
+def compare_catalogs(
+    baseline: Path,
+    candidate: Path,
+    *,
+    profile_path: Path | None = None,
+) -> dict[str, Any]:
+    """Compare two snapshots without returning SKUs or product cell values."""
+    options = _profile_options(profile_path)
+    report = compare_files(
+        baseline,
+        candidate,
+        sku_column=options["sku_column"],
+        barcode_column=options["barcode_column"],
+        price_column=options["price_column"],
+        stock_column=options["stock_column"],
+        required_columns=options["required_columns"],
+        sheet_name=options["sheet_name"],
+        validate_gtin=options["validate_gtin"],
+        allowed_values=options["allowed_values"],
+        category_column=options["category_column"],
+        category_rules=options["category_rules"],
+        price_drop_threshold=options["price_drop_threshold"],
+        stock_drop_threshold=options["stock_drop_threshold"],
+    )
+    payload = report.to_dict(include_values=False)
+    return {
+        "mode": "comparison",
+        "summary": payload["summary"],
+        "issues": payload["candidate_quality"]["issues"],
+        "payload": payload,
+    }
+
+
+def preflight_template(
+    template: Path,
+    candidate: Path,
+    *,
+    profile_path: Path | None = None,
+    audit_data: bool = True,
+    sheet_name: str | None = None,
+    header_row: int | None = None,
+) -> dict[str, Any]:
+    """Compare an XLSX template and optionally audit the filled product sheet."""
+    options = _profile_options(profile_path)
+    selected_sheet = sheet_name or options["sheet_name"]
+    report = compare_template_files(
+        template,
+        candidate,
+        sheet_name=selected_sheet,
+        header_row=header_row,
+    )
+    if not audit_data:
+        payload = report.to_dict()
+        return {
+            "mode": "template",
+            "summary": payload["summary"],
+            "issues": payload["issues"],
+            "payload": payload,
+        }
+
+    audit_sheet = selected_sheet
+    if audit_sheet is None:
+        product_sheets = [
+            sheet.name for sheet in report.template_sheets if sheet.role == "products"
+        ]
+        if len(product_sheets) != 1:
+            raise ValueError(
+                "Fluxus Lima could not choose one product worksheet. "
+                "Select the sheet in advanced settings."
+            )
+        audit_sheet = product_sheets[0]
+
+    candidate_sheet = next(
+        (
+            item for item in report.candidate_sheets
+            if item.name.casefold() == audit_sheet.casefold()
+        ),
+        None,
+    )
+    if candidate_sheet is None:
+        from .audit import AuditReport, Issue
+
+        catalog_report = AuditReport(
+            source=candidate.name,
+            sheet=audit_sheet,
+            rows_checked=0,
+            columns=[],
+            issues=[
+                Issue(
+                    1,
+                    audit_sheet,
+                    "audit_worksheet_missing",
+                    "error",
+                    "The selected product worksheet is missing from the filled workbook.",
+                )
+            ],
+        )
+    elif candidate_sheet.header_row is None and header_row is None:
+        from .audit import AuditReport, Issue
+
+        catalog_report = AuditReport(
+            source=candidate.name,
+            sheet=candidate_sheet.name,
+            rows_checked=0,
+            columns=[],
+            issues=[
+                Issue(
+                    1,
+                    "",
+                    "audit_header_not_detected",
+                    "error",
+                    "Fluxus Lima could not detect the product header row.",
+                )
+            ],
+        )
+    else:
+        catalog_report = audit_file(
+            candidate,
+            sku_column=options["sku_column"],
+            barcode_column=options["barcode_column"],
+            price_column=options["price_column"],
+            stock_column=options["stock_column"],
+            required_columns=options["required_columns"],
+            sheet_name=candidate_sheet.name,
+            validate_gtin=options["validate_gtin"],
+            header_row=header_row or candidate_sheet.header_row,
+            allowed_values=options["allowed_values"],
+            category_column=options["category_column"],
+            category_rules=options["category_rules"],
+        )
+
+    payload = json.loads(render_template_audit_json(report, catalog_report))
+    return {
+        "mode": "template",
+        "summary": payload["summary"],
+        "issues": [
+            *(
+                {**issue, "source": "template"}
+                for issue in payload["template_preflight"]["issues"]
+            ),
+            *(
+                {**issue, "source": "catalog"}
+                for issue in payload["catalog_audit"]["issues"]
+            ),
+        ],
+        "payload": payload,
+    }
