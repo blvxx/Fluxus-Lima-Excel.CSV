@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .audit import _find_column, audit_file, read_table
+from .audit import _find_column, audit_file, read_table, suggest_column
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile
 from .template_preflight import compare_template_files
@@ -82,18 +82,23 @@ def inspect_catalog_columns(
         "stock": options["stock_column"],
         "category": options["category_column"],
     }
-    suggested = {}
+    suggested: dict[str, str] = {}
+    suggestion_details: dict[str, dict[str, Any]] = {}
     for kind, column in requested.items():
-        index = _find_column(headers, column, kind)
-        if index is None and column:
-            index = _find_column(headers, None, kind)
-        suggested[kind] = headers[index] if index is not None else ""
+        name, confidence, method = suggest_column(headers, column, kind)
+        suggested[kind] = name or ""
+        suggestion_details[kind] = {
+            "column": name or "",
+            "confidence": confidence,
+            "method": method,
+        }
     return {
         "filename": source.name,
         "sheet": sheet,
         "rows_detected": len(rows),
         "columns": headers,
         "suggested_mappings": suggested,
+        "suggestion_details": suggestion_details,
         "privacy": {"product_cell_values_included": False},
     }
 
