@@ -91,6 +91,8 @@ class HistoryStore:
             enabled = self._is_enabled(connection)
             count = connection.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
             return {"enabled": enabled, "records_count": int(count)}
+        except sqlite3.Error as exc:
+            raise RuntimeError("The local history could not be read.") from exc
         finally:
             connection.close()
 
@@ -110,6 +112,8 @@ class HistoryStore:
                     """,
                     ("1" if enabled else "0",),
                 )
+        except sqlite3.Error as exc:
+            raise RuntimeError("The local history setting could not be updated.") from exc
         finally:
             connection.close()
         return self.status()
