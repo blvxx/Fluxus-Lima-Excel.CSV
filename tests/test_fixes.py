@@ -194,9 +194,11 @@ def test_replacement_rules_reject_invalid_ambiguous_or_noop_entries(tmp_path):
             {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
             {"column": " color ", "from_value": "blu", "to_value": "Azure"},
         ])
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Colour\\nA-1;Blu\\n", encoding="utf-8")
     with pytest.raises(ValueError, match="not found uniquely"):
         preview_whitespace_fixes(
-            tmp_path / "catalog.csv",
+            source,
             replacements=[{"column": "Color", "from_value": "Blu", "to_value": "Blue"}],
         )
 
