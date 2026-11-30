@@ -59,8 +59,9 @@ Set `columns.category` to the category column, then define `[validation.category
 - Category names are trimmed and compared case-insensitively.
 - Only categories listed in `category_rules` activate conditional checks. Other categories are left alone; use `allowed_values` as well when the category vocabulary itself must be restricted.
 - A non-empty SKU with a blank category produces `missing_category_value` while category rules are enabled.
-- If an active category requires a column that is absent from the workbook, the report produces `missing_category_required_column`.
+- If an active category requires a column that is absent from the input file, the report produces `missing_category_required_column`.
 - An empty required cell for a matching category produces `missing_category_required_value`.
+- Reports contain issue codes, row numbers, and column names only; product values are not copied.
 - A rule for a category that does not occur in the workbook does not require that category's columns to exist.
 - Each profile supports at most 100 categories and 100 required fields per category.
 
