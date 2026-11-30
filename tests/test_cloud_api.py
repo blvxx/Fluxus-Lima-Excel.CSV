@@ -53,7 +53,7 @@ def cloud():
         cursor.close()
 
     settings = TeamSettings(
-        database_url="sqlite+pysqlite:///:memory:",
+        database_url="sqlite://",
         oidc_jwks_url="https://issuer.example/.well-known/jwks.json",
         oidc_issuer="https://issuer.example/",
         oidc_audience="fluxus-lima-team-test",
