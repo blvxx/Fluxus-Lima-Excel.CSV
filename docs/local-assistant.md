@@ -26,7 +26,7 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 
 ### Header inspection and guided mapping
 
-POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. It does not return product cell values. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
+POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. The workflow parses the local file to determine its row count, but its response contains no product cell values; the mapping interface displays column headings only. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
 
 ### Catalog audit
 
@@ -93,7 +93,7 @@ The current API is intentionally small:
 
 - GET / serves the application UI.
 - GET /assets/app.css and GET /assets/app.js serve static packaged assets.
-- POST /api/inspect reads headers only and returns column mapping suggestions without product cell values.
+- POST /api/inspect returns column mapping suggestions and a row count without returning product cell values.
 - POST /api/audit, POST /api/compare, and POST /api/template handle the three catalog workflows.
 - POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace correction for a separate output copy.
 - POST /api/profile/export validates visual-editor settings and downloads a reusable TOML profile.
