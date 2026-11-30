@@ -5,7 +5,7 @@
 Fluxus Lima is built around one Python validation core and several possible shells:
 
 - **Local web app (first implementation):** opens in the user's default browser but binds only to 127.0.0.1.
-- **Desktop app (next packaging step):** a thin Windows/macOS webview around the same local server and frontend.
+- **Desktop app:** a thin Windows/macOS pywebview shell around the same loopback server and frontend; the browser launcher remains available.
 - **Optional team/cloud edition (later, opt-in):** a separately deployed service layer with explicit authentication, retention controls, and per-tenant isolation. It is not part of the current application and must never silently receive local files.
 
 All shells reuse the same application workflows. File parsing, audit rules, comparison semantics, and report privacy stay in the Python core; the frontend does not reimplement validation.
@@ -18,7 +18,7 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 | Application | application.py | User-facing workflows that compose the core and return privacy-aware results |
 | Local transport | webapp.py | Loopback HTTP server, upload parsing, session guard, short-lived temporary files |
 | Web UI | web/ | Bilingual workflow screens, file selection, friendly findings, report download |
-| Desktop shell | Planned | Thin webview wrapper; no duplicated business logic |
+| Desktop shell | desktop.py | Native pywebview window around the authenticated loopback server; no duplicated business logic |
 | Local persistence | Planned | Explicitly saved profiles and optional local history; no source catalog copies by default |
 | Team/cloud transport | Future optional edition | Authentication, tenant separation, job queue, retention and deletion policies |
 
@@ -105,3 +105,15 @@ The current API is intentionally small:
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 
 The API is a local implementation detail for the desktop shell to reuse. It is not a stable public or remote API contract yet.
+
+
+## Desktop application
+
+The native shell is an optional dependency and does not change the default CLI or browser installation:
+
+    python -m pip install "fluxus-lima[desktop]"
+    fluxus-lima-desktop
+
+The desktop process starts the same authenticated server on `127.0.0.1`, opens that origin in a native pywebview window, and shuts the server down when the window closes. It does not expose a JavaScript-to-Python bridge or a second API surface. The debug web inspector is disabled by default.
+
+For Windows and macOS bundles, install `.[desktop,desktop-build]` and run the pinned PyInstaller workflow. The bundle contains the Python runtime, application assets, and pywebview dependencies. The Windows host needs the Microsoft Edge WebView2 Runtime; macOS uses the system WKWebView. Initial bundles are unsigned and not notarized, so they are suitable for pilot/testing distribution, not yet a frictionless public installer. The local browser launcher remains the fallback.
