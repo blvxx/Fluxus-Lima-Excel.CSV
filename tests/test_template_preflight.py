@@ -5,8 +5,8 @@ import json
 import pytest
 from openpyxl import Workbook
 
-from fluxus_lima.template_preflight import compare_template_files
 from fluxus_lima.html_reports import render_template_comparison_html
+from fluxus_lima.template_preflight import compare_template_files
 from fluxus_lima.template_reports import render_template_json, render_template_markdown
 
 
