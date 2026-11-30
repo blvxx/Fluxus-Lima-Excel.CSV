@@ -4,6 +4,11 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add a bilingual local web wizard for catalog audits, snapshot comparisons, and XLSX template structure checks; launch with `fluxus-lima gui` or the Windows/macOS/Linux helper scripts.
+- Add loopback-only upload handling with per-launch tokens, same-origin checks, bounded temporary storage, and one-use repaired-copy downloads.
+- Add preview and quick modes for trimming outer whitespace from data cells into a separate copy; the source catalog is never overwritten.
+- Add interface-neutral application services and document the shared-core architecture for future desktop and optional hosted interfaces.
+
 - Add TOML `[validation.category_rules]` to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
 
 - Add per-column allowed-value dictionaries to TOML profiles. Apply case-insensitive checks to catalog audits, candidate quality checks in snapshot comparisons, and combined XLSX template preflight; unexpected cell values are not copied into reports.
