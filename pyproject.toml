@@ -15,6 +15,7 @@ dependencies = ["openpyxl>=3.1,<4"]
 
 [project.scripts]
 fluxus-lima = "fluxus_lima.cli:main"
+fluxus-lima-app = "fluxus_lima.webapp:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6", "build>=1.2", "twine>=5"]
@@ -28,3 +29,6 @@ target-version = "py311"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+fluxus_lima = ["web/*.html", "web/*.css", "web/*.js"]

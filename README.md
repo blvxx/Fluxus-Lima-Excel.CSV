@@ -53,6 +53,25 @@ Compare an older snapshot with a newer export:
 
 Comparison thresholds are review heuristics, not proof of an error. Promotions, returns, supplier updates, planned stock movements, and marketplace-specific rules may explain changes.
 
+## Local assistant
+
+Fluxus Lima includes an optional local web interface for people who do not want to use command-line tools. It runs on your computer, opens in your browser, and provides three guided workflows: catalog audit, snapshot comparison, and XLSX template preflight.
+
+**Windows:** download the repository ZIP, extract it, and double-click `run-fluxus-lima-windows.bat`. The script creates a local virtual environment and installs dependencies into `.venv`.
+
+**Any OS with Python 3.11+:** install the package and start the interface:
+
+    python -m pip install .
+    fluxus-lima-app
+
+The application binds only to the loopback interface (`127.0.0.1), uses a temporary session token, checks the request origin, and limits upload sizes. Uploaded files are processed in a temporary directory and removed after the report is generated. The default UI and reports do not include product cell values or SKUs.
+
+The interface is bilingual (Russian/English). Fluxus Lima detects common column names automatically and provides dropdowns for mapping non-standard headers after file selection. The inspection step reads header names only, not product cell values. An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI. See the [local assistant architecture and security notes](docs/local-assistant.md).
+
+The interface also offers a first safe automatic correction: trimming accidental leading/trailing whitespace from text cells. Every change is previewed before application; the user selects which cells to update. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again. The source is never overwritten. Cell values shown in this correction preview stay in the local browser and are not added to the ordinary audit report.
+
+This is the first local UI milestone. More correction types, persistent local profiles/history, and packaged desktop installers will be added separately. No cloud upload or account connection is required.
+
 ## Install
 
 Python 3.11 or newer is required.
