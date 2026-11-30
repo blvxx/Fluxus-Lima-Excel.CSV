@@ -7,7 +7,16 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from .audit import ALIASES, _find_column, _number, normalize_header, read_table, validate_headers
+from .audit import (
+    ALIASES,
+    AuditReport,
+    _find_column,
+    _number,
+    audit_file,
+    normalize_header,
+    read_table,
+    validate_headers,
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +44,8 @@ class ComparisonReport:
     unchanged_rows: int
     ambiguous_baseline_skus: int
     ambiguous_candidate_skus: int
+    baseline_blank_sku_rows: int
+    candidate_quality: AuditReport
     added_columns: list[str]
     removed_columns: list[str]
     review_flags: dict[str, int]
@@ -45,11 +56,11 @@ class ComparisonReport:
 
     @property
     def error_count(self) -> int:
-        return self.ambiguous_baseline_skus + self.ambiguous_candidate_skus
+        return self.ambiguous_baseline_skus + self.baseline_blank_sku_rows + self.candidate_quality.error_count
 
     @property
     def warning_count(self) -> int:
-        return sum(self.review_flags.values())
+        return sum(self.review_flags.values()) + self.candidate_quality.warning_count
 
     def to_dict(self, *, include_values: bool = False) -> dict[str, Any]:
         def serialize(items: list[RowChange]) -> list[dict[str, Any]]:
@@ -79,6 +90,9 @@ class ComparisonReport:
                 "changed_rows": self.changed_rows,
                 "ambiguous_baseline_skus": self.ambiguous_baseline_skus,
                 "ambiguous_candidate_skus": self.ambiguous_candidate_skus,
+                "baseline_blank_sku_rows": self.baseline_blank_sku_rows,
+                "candidate_quality_errors": self.candidate_quality.error_count,
+                "candidate_quality_warnings": self.candidate_quality.warning_count,
                 "errors": self.error_count,
                 "warnings": self.warning_count,
             },
@@ -87,6 +101,7 @@ class ComparisonReport:
                 "removed": self.removed_columns,
             },
             "review_flags": self.review_flags,
+            "candidate_quality": self.candidate_quality.to_dict(),
             "added_products": serialize(self.added),
             "removed_products": serialize(self.removed),
             "updated_products": serialize(self.updated),
@@ -106,12 +121,14 @@ def _index_rows(
     headers: list[str],
     rows: list[list[Any]],
     sku_index: int,
-) -> tuple[dict[str, tuple[int, dict[str, Any]]], set[str]]:
+) -> tuple[dict[str, tuple[int, dict[str, Any]]], set[str], int]:
     grouped: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    blank_sku_rows = 0
     for row_number, row in enumerate(rows, start=2):
         sku_value = row[sku_index] if sku_index < len(row) else None
         sku = str(sku_value or "").strip()
         if not sku:
+            blank_sku_rows += 1
             continue
         values = {
             header: row[index] if index < len(row) else None
@@ -121,7 +138,7 @@ def _index_rows(
 
     ambiguous = {key for key, entries in grouped.items() if len(entries) > 1}
     unique = {key: entries[0] for key, entries in grouped.items() if len(entries) == 1}
-    return unique, ambiguous
+    return unique, ambiguous, blank_sku_rows
 
 
 def _normalized_value(value: Any, column: str) -> str:
@@ -195,12 +212,14 @@ def compare_files(
     if sku_index_new is None:
         raise ValueError("SKU column was not found in candidate; use --sku-column")
 
-    base_map, base_ambiguous = _index_rows(base_headers, base_rows, sku_index_base)
-    new_map, new_ambiguous = _index_rows(new_headers, new_rows, sku_index_new)
+    base_map, base_ambiguous, base_blank_sku_rows = _index_rows(
+        base_headers, base_rows, sku_index_base
+    )
+    new_map, new_ambiguous, _ = _index_rows(new_headers, new_rows, sku_index_new)
+    candidate_quality = audit_file(candidate_file, sku_column=sku_column)
 
     base_columns = {normalize_header(column): column for column in base_headers}
     new_columns = {normalize_header(column): column for column in new_headers}
-    shared_keys = base_columns.keys() & new_columns.keys()
     all_columns = list(base_headers) + [
         column for column in new_headers if normalize_header(column) not in base_columns
     ]
@@ -336,6 +355,8 @@ def compare_files(
         unchanged_rows=unchanged,
         ambiguous_baseline_skus=len(base_ambiguous),
         ambiguous_candidate_skus=len(new_ambiguous),
+        baseline_blank_sku_rows=base_blank_sku_rows,
+        candidate_quality=candidate_quality,
         added_columns=added_columns,
         removed_columns=removed_columns,
         review_flags=flags,
