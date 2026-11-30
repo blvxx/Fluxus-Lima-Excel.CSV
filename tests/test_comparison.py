@@ -154,3 +154,26 @@ def test_comparison_reports_blank_skus_and_candidate_quality_errors(tmp_path):
     assert report.candidate_quality.error_count == 2
     assert report.error_count == 3
     assert report.candidate_quality.to_dict()["summary"]["errors"] == 2
+
+
+
+def test_comparison_normalizes_custom_numeric_columns(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "Код товара;Стоимость;Наличие\nA;1 234,50;10\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "Наличие;Код товара;Стоимость\n10;A;1234.50\n",
+    )
+
+    report = compare_files(
+        baseline,
+        candidate,
+        sku_column="Код товара",
+        price_column="Стоимость",
+        stock_column="Наличие",
+    )
+
+    assert report.changed_rows == 0
+    assert report.unchanged_rows == 1
