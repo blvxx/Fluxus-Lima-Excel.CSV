@@ -440,3 +440,6 @@ textarea, select { font: inherit; }
   .rules-footer { align-items: stretch; flex-direction: column; }
   .rules-footer .secondary-button { width: 100%; }
 }
+
+.builder-rule-field { display: grid; gap: 5px; min-width: 0; color: #7e8ba0; font-size: 9px; }
+.profile-export-status { flex: 1 1 100%; color: #26815d; font-size: 9px; line-height: 1.4; }
