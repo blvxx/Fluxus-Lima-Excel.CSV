@@ -184,3 +184,96 @@ def test_non_xlsx_input_is_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="supports .xlsx files only"):
         compare_template_files(source, source)
+
+
+
+def test_header_detection_prefers_known_product_fields_over_title_rows(tmp_path):
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+
+    for path in (template, candidate):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(["Product export", "Supplier data"])
+        products.append(["SKU", "Price"])
+        if path == candidate:
+            products.append(["A-1", 100])
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+
+    report = compare_template_files(template, candidate)
+
+    assert report.error_count == 0
+    assert report.template_sheets[0].header_row == 2
+    assert report.template_sheets[0].headers == ["SKU", "Price"]
+
+
+def test_custom_data_sheet_requires_explicit_selection(tmp_path):
+    template = make_workbook(
+        tmp_path / "template.xlsx",
+        product_sheet="Export",
+        headers=["Internal Code", "Retail Cost"],
+    )
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_sheet="Export",
+        headers=["Internal Code", "Retail Cost"],
+        product_rows=[["A-1", 100]],
+    )
+
+    automatic = compare_template_files(template, candidate)
+    selected = compare_template_files(template, candidate, sheet_name="Export")
+
+    assert "data_worksheet_not_detected" in {issue.code for issue in automatic.issues}
+    assert automatic.error_count == 1
+    assert selected.error_count == 0
+
+
+def test_explicit_header_row_supports_custom_template_layout(tmp_path):
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+
+    for path in (template, candidate):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Export"
+        products.append(["Internal catalog", "Do not edit"])
+        products.append(["Internal Code", "Retail Cost"])
+        workbook.create_sheet("Guide")
+        workbook.save(path)
+
+    report = compare_template_files(
+        template,
+        candidate,
+        sheet_name="Export",
+        header_row=2,
+    )
+
+    assert report.error_count == 0
+    assert report.template_sheets[0].header_row == 2
+    assert report.template_sheets[0].headers == ["Internal Code", "Retail Cost"]
+
+
+def test_exact_worksheet_name_changes_are_detected(tmp_path):
+    template = make_workbook(tmp_path / "template.xlsx")
+    candidate = make_workbook(
+        tmp_path / "filled.xlsx",
+        product_sheet="товары",
+    )
+
+    report = compare_template_files(template, candidate)
+    codes = {issue.code for issue in report.issues}
+
+    assert "missing_worksheet" in codes
+    assert "unexpected_worksheet" in codes
+
+
+def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
+    template = tmp_path / "broken.xlsx"
+    candidate = tmp_path / "candidate.xlsx"
+    template.write_bytes(b"not an xlsx archive")
+    make_workbook(candidate)
+
+    with pytest.raises(ValueError, match="Unable to read XLSX ZIP container"):
+        compare_template_files(template, candidate)
