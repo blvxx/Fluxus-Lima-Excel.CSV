@@ -314,16 +314,20 @@ def compare_files(
         if canonical_header_key(column) not in new_columns
         and column not in mapped_baseline_names
     ]
-    renamed_column_pairs = {
-        f"{base_columns[key]} -> {new_columns[key]}"
-        for key in base_columns.keys() & new_columns.keys()
-        if normalize_header(base_columns[key]) != normalize_header(new_columns[key])
-    }
-    renamed_column_pairs.update(
-        f"{baseline_name} -> {candidate_name}"
+    mapped_baseline_to_candidate = {
+        baseline_name: candidate_name
         for candidate_name, baseline_name in matched_candidate_to_baseline.items()
-    )
-    renamed_columns = sorted(renamed_column_pairs, key=str.casefold)
+    }
+    renamed_columns = []
+    for baseline_name in base_headers:
+        candidate_name = mapped_baseline_to_candidate.get(baseline_name)
+        if candidate_name is None:
+            candidate_name = new_columns.get(canonical_header_key(baseline_name))
+        if (
+            candidate_name is not None
+            and normalize_header(baseline_name) != normalize_header(candidate_name)
+        ):
+            renamed_columns.append(f"{baseline_name} -> {candidate_name}")
 
     new_price_idx = candidate_indexes["price"]
     new_stock_idx = candidate_indexes["stock"]
