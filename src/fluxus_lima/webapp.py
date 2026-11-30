@@ -18,7 +18,12 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from . import __version__
-from .application import audit_catalog, compare_catalogs, preflight_template
+from .application import (
+    audit_catalog,
+    compare_catalogs,
+    inspect_catalog_columns,
+    preflight_template,
+)
 from .config import MAX_PROFILE_SIZE, load_profile
 from .fixes import (
     FixArtifact,
@@ -40,8 +45,13 @@ ALLOWED_FORM_FIELDS = {
     "header_row",
     "selected",
     "source_hash",
+    "sku_column",
+    "barcode_column",
+    "price_column",
+    "stock_column",
+    "category_column",
 }
-MAX_FORM_FIELDS = 10
+MAX_FORM_FIELDS = 12
 
 
 @dataclass(frozen=True)
@@ -168,10 +178,26 @@ def _process_form(
             sheet_name=selected_sheet,
         )
 
+    if route == "/api/inspect":
+        source = _save_upload(fields, "file", directory, suffixes=ALLOWED_CATALOG_SUFFIXES)
+        assert source is not None
+        return inspect_catalog_columns(source, profile_path=profile)
+
     if route == "/api/audit":
         source = _save_upload(fields, "file", directory, suffixes=ALLOWED_CATALOG_SUFFIXES)
         assert source is not None
-        return audit_catalog(source, profile_path=profile)
+        column_overrides: dict[str, str] = {}
+        for key in ("sku", "barcode", "price", "stock", "category"):
+            value = fields.get(f"{key}_column", "")
+            if not isinstance(value, str):
+                raise ValueError("A column mapping is invalid.")
+            if value.strip():
+                column_overrides[key] = value.strip()
+        return audit_catalog(
+            source,
+            profile_path=profile,
+            column_overrides=column_overrides,
+        )
 
     if route == "/api/compare":
         baseline = _save_upload(
