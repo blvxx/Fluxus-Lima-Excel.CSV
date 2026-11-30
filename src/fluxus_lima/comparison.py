@@ -183,6 +183,9 @@ def compare_files(
     candidate_file: str | Path,
     *,
     sku_column: str | None = None,
+    barcode_column: str | None = None,
+    price_column: str | None = None,
+    stock_column: str | None = None,
     price_drop_threshold: float = 50.0,
     stock_drop_threshold: float = 80.0,
     required_columns: list[str] | None = None,
@@ -223,6 +226,9 @@ def compare_files(
         new_rows,
         new_sheet,
         sku_column=sku_column,
+        barcode_column=barcode_column,
+        price_column=price_column,
+        stock_column=stock_column,
         required_columns=required_columns,
     )
 
@@ -238,10 +244,10 @@ def compare_files(
         column for column in base_headers if normalize_header(column) not in new_columns
     ]
 
-    new_price_idx = _find_column(new_headers, None, "price")
-    new_stock_idx = _find_column(new_headers, None, "stock")
-    base_price_idx = _find_column(base_headers, None, "price")
-    base_stock_idx = _find_column(base_headers, None, "stock")
+    new_price_idx = _find_column(new_headers, price_column, "price")
+    new_stock_idx = _find_column(new_headers, stock_column, "stock")
+    base_price_idx = _find_column(base_headers, price_column, "price")
+    base_stock_idx = _find_column(base_headers, stock_column, "stock")
 
     ambiguous = base_ambiguous | new_ambiguous
     base_keys = set(base_map) - ambiguous
