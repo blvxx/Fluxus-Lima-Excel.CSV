@@ -85,6 +85,8 @@ def inspect_catalog_columns(
     suggested = {}
     for kind, column in requested.items():
         index = _find_column(headers, column, kind)
+        if index is None and column:
+            index = _find_column(headers, None, kind)
         suggested[kind] = headers[index] if index is not None else ""
     return {
         "filename": source.name,
@@ -96,18 +98,35 @@ def inspect_catalog_columns(
     }
 
 
-def compare_catalogs(
+def inspect_catalog_pair(
     baseline: Path,
     candidate: Path,
     *,
     profile_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Compare two snapshots without returning SKUs or product cell values."""
+    """Inspect both snapshots and suggest semantic mappings independently."""
+    return {
+        "baseline": inspect_catalog_columns(baseline, profile_path=profile_path),
+        "candidate": inspect_catalog_columns(candidate, profile_path=profile_path),
+    }
+
+
+def compare_catalogs(
+    baseline: Path,
+    candidate: Path,
+    *,
+    profile_path: Path | None = None,
+    baseline_columns: dict[str, str] | None = None,
+    candidate_columns: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Compare snapshots using independent semantic mappings without exposing product values."""
     options = _profile_options(profile_path)
     report = compare_files(
         baseline,
         candidate,
         sku_column=options["sku_column"],
+        baseline_columns=baseline_columns or {},
+        candidate_columns=candidate_columns or {},
         barcode_column=options["barcode_column"],
         price_column=options["price_column"],
         stock_column=options["stock_column"],
