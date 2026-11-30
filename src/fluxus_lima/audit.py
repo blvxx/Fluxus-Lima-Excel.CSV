@@ -512,9 +512,12 @@ def audit_table(
 
         for column_index, permitted in allowed_indexes.items():
             value = _cell(row, column_index)
-            if value is not None and str(value).strip():
-                if str(value).strip().casefold() not in permitted:
-                    issues.append(Issue(
+            if (
+                value is not None
+                and str(value).strip()
+                and str(value).strip().casefold() not in permitted
+            ):
+                issues.append(Issue(
                         row_number,
                         headers[column_index],
                         "invalid_allowed_value",
