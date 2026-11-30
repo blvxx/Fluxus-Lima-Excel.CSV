@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from fluxus_lima.config import load_profile
+from fluxus_lima.config import CatalogProfile, load_profile
 
 
 def test_loads_complete_versioned_profile(tmp_path):
@@ -121,3 +121,28 @@ def test_rejects_invalid_allowed_values_configuration(tmp_path, text, message):
 
     with pytest.raises((TypeError, ValueError), match=message):
         load_profile(path)
+
+
+
+def test_catalog_profile_keeps_existing_positional_field_order():
+    profile = CatalogProfile(
+        None,
+        None,
+        None,
+        None,
+        (),
+        True,
+        35,
+        70,
+        "Products",
+        "Example Agency",
+        "#123456",
+    )
+
+    assert profile.validate_gtin is True
+    assert profile.price_drop_threshold == 35
+    assert profile.stock_drop_threshold == 70
+    assert profile.sheet_name == "Products"
+    assert profile.brand_name == "Example Agency"
+    assert profile.accent_color == "#123456"
+    assert profile.allowed_values == ()
