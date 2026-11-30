@@ -143,7 +143,7 @@
       selectAllFixes: "Выбрать все", fixesPrivacy: "Значения показаны только для локального просмотра. Исходный файл не изменяется.",
       applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
       fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
-      fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
+      fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplying: "Создаём отдельную копию и проверяем её…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
       fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
       fixesIntro: "Можно убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.",
@@ -277,7 +277,7 @@
       selectAllFixes: "Select all", fixesPrivacy: "Values are shown only for local review. The source file is not modified.",
       applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
       fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
-      fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
+      fixesSelectOne: "Select at least one change.", fixesApplying: "Creating a separate copy and checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
       fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
       fixesIntro: "Fluxus Lima can remove accidental spaces around text-cell values. Review every proposed change first.",
@@ -564,6 +564,7 @@
     const progressBlock = document.getElementById("fixes-progress");
     applyButton.disabled = true;
     progressBlock.classList.remove("hidden");
+    progressBlock.querySelector("span[data-i18n]").textContent = t("fixesApplying");
     try {
       const data = new FormData();
       data.append("file", latestAuditFile);
@@ -590,7 +591,7 @@
       document.body.append(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       const input = document.getElementById("audit-file");
       const transfer = new DataTransfer();
@@ -600,7 +601,6 @@
       latestAuditFile = correctedFile;
       latestFixPreview = null;
       document.getElementById("fix-preview-area").classList.add("hidden");
-      showError(t("fixesApplied"));
       form.requestSubmit();
     } catch (error) {
       showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
