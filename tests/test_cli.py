@@ -571,3 +571,66 @@ def test_cli_combined_audit_reports_missing_data_sheet_without_aborting(tmp_path
     assert exit_code == 1
     assert "missing_worksheet" in template_codes
     assert "audit_worksheet_missing" in audit_codes
+
+
+
+def test_cli_applies_profile_allowed_values_to_catalog_audit(tmp_path):
+    source = tmp_path / "catalog.csv"
+    profile = tmp_path / "profile.toml"
+    output = tmp_path / "audit.json"
+    source.write_text(
+        "SKU;Category\n"
+        "A-1;Furniture\n"
+        "A-2;UNAPPROVED-CATEGORY\n",
+        encoding="utf-8",
+    )
+    profile.write_text(
+        'version = 1\n'
+        '[validation.allowed_values]\n'
+        '"Category" = ["Furniture", "Lighting"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(source),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    raw = output.read_text(encoding="utf-8")
+    payload = json.loads(raw)
+    assert exit_code == 1
+    assert payload["summary"]["errors"] == 1
+    assert payload["issues"][0]["code"] == "invalid_allowed_value"
+    assert "UNAPPROVED-CATEGORY" not in raw
+
+
+def test_cli_requires_explicit_combined_audit_for_profile_allowed_values(tmp_path, capsys):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    profile = tmp_path / "profile.toml"
+    for path in (template, candidate):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(["SKU", "Category"])
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+    profile.write_text(
+        'version = 1\n'
+        '[validation.allowed_values]\n'
+        '"Category" = ["Furniture"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--profile", str(profile),
+    ])
+
+    assert exit_code == 2
+    assert "--audit-catalog" in capsys.readouterr().err
