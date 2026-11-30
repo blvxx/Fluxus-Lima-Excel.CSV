@@ -24,6 +24,17 @@ from .config import MAX_PROFILE_SIZE
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 MAX_REQUEST_SIZE = 2 * MAX_UPLOAD_SIZE + 1024 * 1024
 ALLOWED_CATALOG_SUFFIXES = {".csv", ".xlsx"}
+ALLOWED_FORM_FIELDS = {
+    "file",
+    "baseline",
+    "candidate",
+    "template",
+    "profile",
+    "audit_data",
+    "sheet_name",
+    "header_row",
+}
+MAX_FORM_FIELDS = 8
 
 
 @dataclass(frozen=True)
@@ -52,8 +63,12 @@ def parse_multipart(content_type: str, body: bytes) -> dict[str, UploadedPart | 
         if part.get_content_disposition() != "form-data":
             continue
         field_name = part.get_param("name", header="content-disposition")
-        if not isinstance(field_name, str) or not field_name:
-            raise ValueError("An uploaded form field has no name.")
+        if not isinstance(field_name, str) or not field_name or len(field_name) > 64:
+            raise ValueError("An uploaded form field has an invalid name.")
+        if field_name not in ALLOWED_FORM_FIELDS:
+            raise ValueError("The uploaded form contains an unsupported field.")
+        if len(fields) >= MAX_FORM_FIELDS:
+            raise ValueError("The uploaded form contains too many fields.")
         if field_name in fields:
             raise ValueError("The uploaded form contains a duplicate field.")
         payload = part.get_payload(decode=True) or b""
