@@ -5,6 +5,7 @@ All notable changes to Fluxus Lima are documented here.
 ## Unreleased
 
 - Add an optional native pywebview desktop shell that reuses the authenticated loopback server, with Windows and macOS PyInstaller onedir build scripts and a desktop bundle CI workflow.
+- Add tag-triggered desktop release automation that packages Windows/macOS builds and attaches them to GitHub Releases; alpha/beta/RC tags are published as prereleases.
 - Document a separate opt-in Team/cloud architecture with workspace roles, tenant isolation, isolated processing workers, artifact retention, audit controls, and rollout gates. No cloud endpoints or storage are enabled by this change.
 - Add a bilingual visual profile editor for required columns, allowed-value dictionaries, and category-specific required fields; import/edit/export existing version-1 TOML profiles while preserving advanced settings.
 - Inspect baseline and candidate exports independently and map different physical headers to the same semantic field for SKU matching, price/stock risk checks, barcode checks, and renamed-column reporting.
