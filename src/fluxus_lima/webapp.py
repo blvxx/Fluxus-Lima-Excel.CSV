@@ -22,6 +22,7 @@ from .application import (
     audit_catalog,
     compare_catalogs,
     inspect_catalog_columns,
+    inspect_catalog_pair,
     preflight_template,
 )
 from .config import MAX_PROFILE_SIZE, load_profile
@@ -30,7 +31,7 @@ from .fixes import (
     apply_whitespace_fixes,
     preview_whitespace_fixes,
 )
-from .profile_builder import build_profile_toml
+from .profile_builder import build_profile_toml, profile_to_editor_settings
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 MAX_REQUEST_SIZE = 2 * MAX_UPLOAD_SIZE + 1024 * 1024
@@ -52,8 +53,18 @@ ALLOWED_FORM_FIELDS = {
     "stock_column",
     "category_column",
     "rules",
+    "baseline_sku_column",
+    "candidate_sku_column",
+    "baseline_barcode_column",
+    "candidate_barcode_column",
+    "baseline_price_column",
+    "candidate_price_column",
+    "baseline_stock_column",
+    "candidate_stock_column",
+    "baseline_category_column",
+    "candidate_category_column",
 }
-MAX_FORM_FIELDS = 12
+MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
 
 
@@ -156,6 +167,11 @@ def _process_form(
         max_size=MAX_PROFILE_SIZE,
         required=False,
     )
+    if route == "/api/profile/import":
+        if profile is None:
+            raise ValueError("Choose a TOML profile to import.")
+        return {"settings": profile_to_editor_settings(profile)}
+
     rules_text = fields.get("rules")
     if rules_text is not None:
         if profile is not None:
@@ -215,6 +231,16 @@ def _process_form(
         assert source is not None
         return inspect_catalog_columns(source, profile_path=profile)
 
+    if route == "/api/inspect-compare":
+        baseline = _save_upload(
+            fields, "baseline", directory, suffixes=ALLOWED_CATALOG_SUFFIXES
+        )
+        candidate = _save_upload(
+            fields, "candidate", directory, suffixes=ALLOWED_CATALOG_SUFFIXES
+        )
+        assert baseline is not None and candidate is not None
+        return inspect_catalog_pair(baseline, candidate, profile_path=profile)
+
     if route == "/api/audit":
         source = _save_upload(fields, "file", directory, suffixes=ALLOWED_CATALOG_SUFFIXES)
         assert source is not None
@@ -239,7 +265,25 @@ def _process_form(
             fields, "candidate", directory, suffixes=ALLOWED_CATALOG_SUFFIXES
         )
         assert baseline is not None and candidate is not None
-        return compare_catalogs(baseline, candidate, profile_path=profile)
+        baseline_columns: dict[str, str] = {}
+        candidate_columns: dict[str, str] = {}
+        for kind in ("sku", "barcode", "price", "stock", "category"):
+            for side, target in (
+                ("baseline", baseline_columns),
+                ("candidate", candidate_columns),
+            ):
+                value = fields.get(f"{side}_{kind}_column", "")
+                if not isinstance(value, str):
+                    raise TypeError("A comparison column mapping is invalid.")
+                if value.strip():
+                    target[kind] = value.strip()
+        return compare_catalogs(
+            baseline,
+            candidate,
+            profile_path=profile,
+            baseline_columns=baseline_columns,
+            candidate_columns=candidate_columns,
+        )
 
     if route == "/api/template":
         template = _save_upload(fields, "template", directory, suffixes={".xlsx"})

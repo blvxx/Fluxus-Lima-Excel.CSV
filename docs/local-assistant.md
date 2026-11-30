@@ -34,7 +34,9 @@ POST /api/audit accepts one CSV/XLSX file, an optional TOML profile, and optiona
 
 ### Snapshot comparison
 
-POST /api/compare accepts a baseline and candidate CSV/XLSX pair. The service calls compare_files() with include_values=False, so SKUs and before/after cell values are omitted.
+POST /api/inspect-compare accepts a baseline and candidate CSV/XLSX pair and returns separate suggested semantic mappings for each file. The mapping screen can select different physical header names for the same field on each side.
+
+POST /api/compare accepts the same pair plus independent baseline/candidate mappings for SKU, barcode, price, stock, and category. The service calls compare_files() with include_values=False, so SKUs and before/after cell values are omitted. Explicit mappings are used to match differently named identifier columns, calculate price/stock risk flags, validate candidate barcodes/categories, and report renamed semantic columns.
 
 ### Template preflight
 
@@ -44,7 +46,7 @@ POST /api/template accepts an original and completed XLSX workbook. It compares 
 
 The local UI can build a profile without requiring the user to know TOML. The editor accepts global required columns, allowed-value lists, and required fields for individual categories. It generates a strictly validated version-1 TOML profile through `profile_builder.py`; the same temporary profile is passed to the existing application service for audits, comparisons, template preflight, and correction re-checks. The user can also download the generated TOML profile for reuse.
 
-The visual editor is optional. Leaving it empty keeps the standard automatic checks. An uploaded TOML profile and non-empty visual rules cannot be mixed in one run; the UI explains this rather than silently merging settings. Visual rules are sent only to the loopback server and are not persisted unless the user downloads the profile.
+The visual editor is optional. Leaving it empty keeps the standard automatic checks. Existing TOML profiles can be imported through POST /api/profile/import. The import uses the versioned profile loader and exposes global mappings/rules plus advanced settings (GTIN validation, comparison thresholds, worksheet, and report branding) as editable fields. Export rebuilds the same version-1 schema; tests cover round-trip preservation. An uploaded TOML profile and non-empty visual rules cannot be mixed in one run; the UI explains this rather than silently merging settings. Visual rules are sent only to the loopback server and are not persisted unless the user downloads the profile.
 
 ### Safe correction preview
 
@@ -82,7 +84,7 @@ The console remains available:
 
 1. **Broader correction engine:** expand beyond whitespace trimming only after each transformation has a deterministic preview, rollback-safe output, and regression tests (for example, carefully normalized numeric formats and explicit dictionary replacements).
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
-3. **Local profile manager:** the first visual editor is implemented: create/edit required fields, allowed-value dictionaries, and category rules in a form, then download a reusable TOML profile. Future work: import a profile back into the editor and provide guided marketplace-specific starter profiles.
+3. **Local profile manager:** visual editing and TOML import/export are implemented for the current version-1 profile schema. Future work: richer rule authoring and guided, clearly labelled marketplace-specific starter profiles.
 4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
 5. **Desktop installers:** wrap the local server with a Windows/macOS webview and package the Python runtime/assets. The browser UI remains available as a fallback.
 6. **Optional team edition:** only after security review; add explicit account/workspace boundaries and configurable retention. It must remain a separate deployment from the offline/local edition.
@@ -93,10 +95,12 @@ The current API is intentionally small:
 
 - GET / serves the application UI.
 - GET /assets/app.css and GET /assets/app.js serve static packaged assets.
-- POST /api/inspect returns column mapping suggestions and a row count without returning product cell values.
+- POST /api/inspect returns single-file column mapping suggestions and a row count without returning product cell values.
+- POST /api/inspect-compare returns separate column suggestions for a baseline/candidate pair.
+- POST /api/profile/import validates and converts a TOML profile into editable visual settings.
+- POST /api/profile/export validates visual-editor settings and downloads a reusable TOML profile.
 - POST /api/audit, POST /api/compare, and POST /api/template handle the three catalog workflows.
 - POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace correction for a separate output copy.
-- POST /api/profile/export validates visual-editor settings and downloads a reusable TOML profile.
 
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 

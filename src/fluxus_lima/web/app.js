@@ -23,7 +23,11 @@
   let latestFixPreview = null;
   let latestColumnInspection = null;
   let selectedColumnMappings = {};
+  let importedProfileColumns = {};
+  let latestCompareInspection = null;
+  let compareColumnMappings = { baseline: {}, candidate: {} };
   let inspectSequence = 0;
+  let compareInspectSequence = 0;
 
   const messages = {
     ru: {
@@ -159,6 +163,31 @@
       fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
+      importProfile: "Загрузить существующий TOML-профиль",
+      profileImported: "Профиль загружен. Проверьте правила и при необходимости измените их.",
+      profileImportFailed: "Не удалось импортировать профиль.",
+      profileAdvancedSettings: "Дополнительные параметры профиля",
+      validateGtinLabel: "Проверять контрольную цифру GTIN/EAN",
+      sheetNameLabel: "Рабочий лист Excel",
+      sheetNamePlaceholder: "Например: Товары",
+      priceDropLabel: "Порог снижения цены (%)",
+      stockDropLabel: "Порог снижения остатка (%)",
+      brandNameLabel: "Название агентства для отчёта",
+      brandNamePlaceholder: "Например: Example Agency",
+      accentColorLabel: "Цвет отчёта (#RRGGBB)",
+      compareMappingTitle: "Сопоставление столбцов в двух файлах",
+      compareMappingHint: "Проверьте, где находятся одинаковые поля в старой и новой выгрузке.",
+      baselineMappingTitle: "Старая выгрузка",
+      candidateMappingTitle: "Новая выгрузка",
+      mappingSkuShort: "Артикул",
+      mappingBarcodeShort: "Штрихкод",
+      mappingPriceShort: "Цена",
+      mappingStockShort: "Остаток",
+      mappingCategoryShort: "Категория",
+      compareInspecting: "Сопоставляем заголовки двух файлов…",
+      compareMappingUnavailable: "Не удалось сопоставить столбцы двух файлов. Проверьте файлы и повторите попытку.",
+      autoSuggested: "Автоматическое распознавание",
+      noSemanticMatch: "Не найдено — выберите вручную",
       visualRulesTitle: "Настроить свои правила",
       visualRulesSubtitle: "Без кода и файлов настроек — только простые поля",
       visualRulesIntro: "Можно оставить всё пустым: Fluxus Lima выполнит базовую проверку автоматически.",
@@ -186,6 +215,8 @@
       profileDownloaded: "Профиль сохранён. Его можно загрузить в дополнительных правилах.",
       profileExportFailed: "Не удалось создать профиль.",
       incompleteRule: "Заполните все поля правила или удалите пустую строку.",
+      invalidThreshold: "Порог должен быть числом больше 0 и не больше 100.",
+      invalidThreshold: "Порог должен быть числом больше 0 и не больше 100.",
       chooseCategoryColumn: "Выберите или укажите столбец с категорией товара.",
       rulesLocalNote: "Правила применяются только к этой проверке, пока вы не сохраните профиль.",
       visualProfileConflict: "Сначала уберите загруженный TOML-профиль или очистите визуальные правила — смешивать два набора настроек нельзя.",
@@ -331,6 +362,31 @@
       fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
       fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
+      importProfile: "Import an existing TOML profile",
+      profileImported: "Profile imported. Review the rules and edit them if needed.",
+      profileImportFailed: "The profile could not be imported.",
+      profileAdvancedSettings: "Additional profile settings",
+      validateGtinLabel: "Validate GTIN/EAN check digits",
+      sheetNameLabel: "Excel worksheet",
+      sheetNamePlaceholder: "For example: Products",
+      priceDropLabel: "Price-drop alert threshold (%)",
+      stockDropLabel: "Stock-drop alert threshold (%)",
+      brandNameLabel: "Agency name shown in reports",
+      brandNamePlaceholder: "For example: Example Agency",
+      accentColorLabel: "Report accent color (#RRGGBB)",
+      compareMappingTitle: "Map columns across both files",
+      compareMappingHint: "Confirm where the same fields are located in the old and new exports.",
+      baselineMappingTitle: "Older export",
+      candidateMappingTitle: "Newer export",
+      mappingSkuShort: "Product SKU",
+      mappingBarcodeShort: "Barcode",
+      mappingPriceShort: "Price",
+      mappingStockShort: "Stock",
+      mappingCategoryShort: "Category",
+      compareInspecting: "Comparing column headings in both files…",
+      compareMappingUnavailable: "Could not map columns in both files. Check the files and try again.",
+      autoSuggested: "Automatic detection",
+      noSemanticMatch: "Not detected — choose manually",
       visualRulesTitle: "Set up your own checks",
       visualRulesSubtitle: "No code or configuration files — just simple fields",
       visualRulesIntro: "You can leave everything empty. Fluxus Lima will run its standard checks automatically.",
@@ -358,6 +414,8 @@
       profileDownloaded: "Profile saved. Upload it later in additional rules.",
       profileExportFailed: "The profile could not be created.",
       incompleteRule: "Complete every field in the rule or remove the empty row.",
+      invalidThreshold: "The threshold must be a number greater than 0 and no more than 100.",
+      invalidThreshold: "The threshold must be a number greater than 0 and no more than 100.",
       chooseCategoryColumn: "Choose or enter the column that contains product categories.",
       rulesLocalNote: "Rules apply to this check unless you save the profile.",
       visualProfileConflict: "Remove the uploaded TOML profile or clear the visual rules first. The two settings sources cannot be combined.",
@@ -447,6 +505,7 @@
     const pendingFixPreview = latestFixPreview;
     if (latestReport) renderReport(latestReport);
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
+    if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
     if (pendingFixPreview) renderFixPreview(pendingFixPreview);
   }
 
@@ -477,6 +536,11 @@
       "hidden",
       mode !== "audit" || !latestColumnInspection
     );
+    document.getElementById("compare-mapping-panel").classList.toggle(
+      "hidden",
+      mode !== "compare" || !latestCompareInspection
+    );
+    if (mode === "compare") inspectCompareColumns();
   }
 
   const mappingFields = [
@@ -549,7 +613,7 @@
   }
 
   function collectVisualSettings() {
-    const columns = {};
+    const columns = { ...importedProfileColumns };
     if (mode === "audit") {
       ["sku", "barcode", "price", "stock"].forEach((kind) => {
         const selected = document.querySelector('select[name="' + kind + '_column"]')?.value
@@ -593,14 +657,34 @@
       required_columns: requiredColumns,
       allowed_values: allowedValues,
       category_column: categoryRules.length ? categoryColumn : "",
-      category_rules: categoryRules
+      category_rules: categoryRules,
+      validate_gtin: document.getElementById("builder-validate-gtin").checked,
+      price_drop_threshold: optionalNumber("builder-price-threshold"),
+      stock_drop_threshold: optionalNumber("builder-stock-threshold"),
+      sheet_name: document.getElementById("builder-sheet-name").value.trim(),
+      brand_name: document.getElementById("builder-brand-name").value.trim(),
+      accent_color: document.getElementById("builder-accent-color").value.trim()
     };
+  }
+
+  function optionalNumber(id) {
+    const raw = document.getElementById(id).value.trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value <= 0 || value > 100) {
+      throw new Error(t("invalidThreshold"));
+    }
+    return value;
   }
 
   function hasVisualCustomRules(settings) {
     return settings.required_columns.length > 0
       || settings.allowed_values.length > 0
-      || settings.category_rules.length > 0;
+      || settings.category_rules.length > 0
+      || settings.validate_gtin
+      || settings.price_drop_threshold !== null
+      || settings.stock_drop_threshold !== null
+      || Boolean(settings.sheet_name || settings.brand_name || settings.accent_color);
   }
 
   function hasVisualProfileSettings(settings) {
@@ -609,6 +693,69 @@
 
   function appendVisualSettings(data, settingsJson = latestRulesJson) {
     if (settingsJson) data.append("rules", settingsJson);
+  }
+
+
+  function applyImportedProfile(settings) {
+    document.getElementById("builder-required-columns").value =
+      (settings.required_columns || []).join("\n");
+    document.getElementById("allowed-rules-list").replaceChildren();
+    (settings.allowed_values || []).forEach(addAllowedRuleRow);
+    document.getElementById("category-rules-list").replaceChildren();
+    (settings.category_rules || []).forEach(addCategoryRuleRow);
+
+    document.getElementById("builder-category-column").value = settings.category_column || "";
+    categoryColumnManuallySet = Boolean(settings.category_column);
+    document.getElementById("builder-validate-gtin").checked = Boolean(settings.validate_gtin);
+    document.getElementById("builder-price-threshold").value =
+      settings.price_drop_threshold == null ? "" : String(settings.price_drop_threshold);
+    document.getElementById("builder-stock-threshold").value =
+      settings.stock_drop_threshold == null ? "" : String(settings.stock_drop_threshold);
+    document.getElementById("builder-sheet-name").value = settings.sheet_name || "";
+    document.getElementById("builder-brand-name").value = settings.brand_name || "";
+    document.getElementById("builder-accent-color").value = settings.accent_color || "";
+
+    importedProfileColumns = { ...(settings.columns || {}) };
+    selectedColumnMappings = { ...importedProfileColumns };
+    if (settings.category_column) selectedColumnMappings.category = settings.category_column;
+    const profileInput = document.getElementById("profile-file");
+    profileInput.value = "";
+    document.getElementById("profile-name").textContent = "";
+    if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
+    if (mode === "compare") {
+      latestCompareInspection = null;
+      compareColumnMappings = { baseline: {}, candidate: {} };
+      inspectCompareColumns();
+    }
+  }
+
+  async function importVisualProfile(file) {
+    const status = document.getElementById("profile-import-status");
+    status.textContent = "";
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024) {
+      showError(t("invalidProfile"));
+      return;
+    }
+    const data = new FormData();
+    data.append("profile", file);
+    try {
+      const response = await fetch("/api/profile/import", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok || !payload.result?.settings) {
+        throw new Error(payload.error || t("profileImportFailed"));
+      }
+      applyImportedProfile(payload.result.settings);
+      document.getElementById("profile-import-name").textContent = file.name;
+      status.textContent = t("profileImported");
+      document.getElementById("visual-rules").open = true;
+    } catch (error) {
+      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileImportFailed")));
+    }
   }
 
   async function downloadVisualProfile() {
@@ -643,6 +790,125 @@
       status.textContent = t("profileDownloaded");
     } catch (error) {
       showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileExportFailed")));
+    }
+  }
+
+
+  const compareMappingFields = [
+    ["sku", "mappingSkuShort"],
+    ["barcode", "mappingBarcodeShort"],
+    ["price", "mappingPriceShort"],
+    ["stock", "mappingStockShort"],
+    ["category", "mappingCategoryShort"]
+  ];
+
+  function renderCompareMappings(info) {
+    const panel = document.getElementById("compare-mapping-panel");
+    const fields = document.getElementById("compare-mapping-fields");
+    fields.replaceChildren();
+    document.getElementById("compare-mapping-summary").textContent =
+      t("compareMappingHint") + " " +
+      t("mappingHeaderRows").replace(
+        "{count}",
+        String(info.baseline.rows_detected || 0) + " / " + String(info.candidate.rows_detected || 0)
+      );
+
+    compareMappingFields.forEach(([kind, labelKey]) => {
+      const row = document.createElement("div");
+      row.className = "compare-map-row";
+      const label = document.createElement("span");
+      label.className = "compare-map-label";
+      label.textContent = t(labelKey);
+      row.append(label);
+
+      ["baseline", "candidate"].forEach((side) => {
+        const select = document.createElement("select");
+        select.dataset.side = side;
+        select.dataset.kind = kind;
+        const suggested = info[side].suggested_mappings?.[kind] || "";
+        const current = Object.prototype.hasOwnProperty.call(compareColumnMappings[side], kind)
+          ? compareColumnMappings[side][kind]
+          : suggested;
+        const automatic = document.createElement("option");
+        automatic.value = "";
+        automatic.textContent = suggested ? t("autoSuggested") : t("noSemanticMatch");
+        select.append(automatic);
+        (info[side].columns || []).filter(Boolean).forEach((header) => {
+          const option = document.createElement("option");
+          option.value = header;
+          option.textContent = header;
+          select.append(option);
+        });
+        select.value = current;
+        if (select.value !== current) {
+          select.selectedIndex = 0;
+          compareColumnMappings[side][kind] = "";
+        } else {
+          compareColumnMappings[side][kind] = current;
+        }
+        select.setAttribute(
+          "aria-label",
+          (side === "baseline" ? t("baselineMappingTitle") : t("candidateMappingTitle"))
+          + " · " + t(labelKey)
+        );
+        select.addEventListener("change", () => {
+          compareColumnMappings[side][kind] = select.value;
+        });
+        row.append(select);
+      });
+      fields.append(row);
+    });
+    panel.classList.remove("hidden");
+  }
+
+  async function inspectCompareColumns() {
+    const baseline = document.getElementById("baseline-file").files?.[0];
+    const candidate = document.getElementById("candidate-file").files?.[0];
+    const panel = document.getElementById("compare-mapping-panel");
+    if (!baseline || !candidate) {
+      latestCompareInspection = null;
+      compareColumnMappings = { baseline: {}, candidate: {} };
+      panel.classList.add("hidden");
+      return;
+    }
+    const requestId = ++compareInspectSequence;
+    panel.classList.remove("hidden");
+    document.getElementById("compare-mapping-summary").textContent = t("compareInspecting");
+    document.getElementById("compare-mapping-fields").replaceChildren();
+    const data = new FormData();
+    data.append("baseline", baseline);
+    data.append("candidate", candidate);
+    const profile = document.getElementById("profile-file").files?.[0];
+    if (profile) {
+      data.append("profile", profile);
+    } else {
+      try {
+        const settings = collectVisualSettings();
+        if (hasVisualProfileSettings(settings)) data.append("rules", JSON.stringify(settings));
+      } catch {
+        // An incomplete visual rule should not block header inspection.
+      }
+    }
+    try {
+      const response = await fetch("/api/inspect-compare", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      const payload = await response.json();
+      if (requestId !== compareInspectSequence) return;
+      if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      latestCompareInspection = payload.result;
+      compareColumnMappings = {
+        baseline: { ...(payload.result.baseline.suggested_mappings || {}) },
+        candidate: { ...(payload.result.candidate.suggested_mappings || {}) }
+      };
+      renderCompareMappings(payload.result);
+    } catch (error) {
+      if (requestId === compareInspectSequence) {
+        panel.classList.add("hidden");
+        showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      }
     }
   }
 
@@ -759,8 +1025,17 @@
     }
     if (inspect && (input.id === "audit-file" || input.id === "profile-file")) {
       latestColumnInspection = null;
-      selectedColumnMappings = {};
+      selectedColumnMappings = { ...importedProfileColumns };
       inspectAuditColumns();
+    }
+    if (inspect && (
+      input.id === "baseline-file"
+      || input.id === "candidate-file"
+      || input.id === "profile-file"
+    )) {
+      latestCompareInspection = null;
+      compareColumnMappings = { baseline: {}, candidate: {} };
+      inspectCompareColumns();
     }
   }
 
@@ -1097,6 +1372,13 @@
     event.preventDefault();
     errorBox.classList.add("hidden");
     if (!requiredFilesPresent()) return;
+    if (mode === "compare" && !latestCompareInspection) {
+      await inspectCompareColumns();
+      if (!latestCompareInspection) {
+        showError(t("compareMappingUnavailable"));
+        return;
+      }
+    }
     const endpoint = mode === "audit" ? "/api/audit" : mode === "compare" ? "/api/compare" : "/api/template";
     const data = new FormData();
     const activeInputs = mode === "audit"
@@ -1117,6 +1399,16 @@
       data.append("audit_data", form.querySelector('input[name="audit_data"]').checked ? "true" : "false");
       data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
+    }
+    if (mode === "compare") {
+      ["baseline", "candidate"].forEach((side) => {
+        compareMappingFields.forEach(([kind]) => {
+          const selected = document.querySelector(
+            'select[data-side="' + side + '"][data-kind="' + kind + '"]'
+          )?.value || compareColumnMappings[side][kind] || "";
+          if (selected) data.append(side + "_" + kind + "_column", selected);
+        });
+      });
     }
     let visualSettings;
     try {
@@ -1176,6 +1468,9 @@
   document.getElementById("add-allowed-rule").addEventListener("click", () => addAllowedRuleRow());
   document.getElementById("add-category-rule").addEventListener("click", () => addCategoryRuleRow());
   document.getElementById("download-profile").addEventListener("click", downloadVisualProfile);
+  document.getElementById("profile-import-file").addEventListener("change", (event) => {
+    importVisualProfile(event.target.files?.[0]);
+  });
   document.getElementById("builder-category-column").addEventListener("input", () => {
     categoryColumnManuallySet = true;
   });
