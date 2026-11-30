@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import threading
 from types import SimpleNamespace
 
 import fluxus_lima.desktop as desktop
@@ -12,12 +13,14 @@ class FakeServer:
     def __init__(self):
         self.shutdown_called = False
         self.close_called = False
+        self.stop_event = threading.Event()
 
     def serve_forever(self):
-        return None
+        self.stop_event.wait(timeout=5)
 
     def shutdown(self):
         self.shutdown_called = True
+        self.stop_event.set()
 
     def server_close(self):
         self.close_called = True
