@@ -19,6 +19,8 @@ Please do not publish secrets, private catalog files, or exploit details in a pu
 - Comparison reports omit SKU identifiers and raw values unless `--include-values` is explicitly selected.
 - Users are responsible for storing and sharing reports according to their data-handling obligations.
 - Before/after cell values appear only in the explicitly requested local correction preview. The corrected file is a separate download; the original is never overwritten.
+- Local check history is disabled by default and creates no database until the user explicitly enables it in the UI. When enabled, SQLite stores only timestamps, workflow types, file formats, numeric aggregate counts, elapsed time, and whether a custom profile was used. It never stores filenames, file paths, reports, profile contents, source files, SKUs, cell values, or individual findings.
+- The history keeps at most 100 records in the current user's data directory. Turning it off stops future writes; existing records remain until the user selects Clear history. The local UI uses the temporary session token and same-origin protections for history actions.
 
 The Team/cloud edition described in `docs/team-cloud-architecture.md` is design-only and is not enabled. Do not assume the local edition uploads data or supports cloud accounts.
 
