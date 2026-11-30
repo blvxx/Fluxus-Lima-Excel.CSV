@@ -19,7 +19,12 @@ from urllib.parse import urlsplit
 
 from . import __version__
 from .application import audit_catalog, compare_catalogs, preflight_template
-from .config import MAX_PROFILE_SIZE
+from .config import MAX_PROFILE_SIZE, load_profile
+from .fixes import (
+    FixArtifact,
+    apply_whitespace_fixes,
+    preview_whitespace_fixes,
+)
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 MAX_REQUEST_SIZE = 2 * MAX_UPLOAD_SIZE + 1024 * 1024
@@ -33,8 +38,10 @@ ALLOWED_FORM_FIELDS = {
     "audit_data",
     "sheet_name",
     "header_row",
+    "selected",
+    "source_hash",
 }
-MAX_FORM_FIELDS = 8
+MAX_FORM_FIELDS = 10
 
 
 @dataclass(frozen=True)
@@ -120,7 +127,7 @@ def _process_form(
     route: str,
     fields: dict[str, UploadedPart | str],
     directory: Path,
-) -> dict[str, Any]:
+) -> dict[str, Any] | FixArtifact:
     profile = _save_upload(
         fields,
         "profile",
@@ -129,6 +136,38 @@ def _process_form(
         max_size=MAX_PROFILE_SIZE,
         required=False,
     )
+    if route in {"/api/fixes/preview", "/api/fixes/apply"}:
+        source = _save_upload(fields, "file", directory, suffixes=ALLOWED_CATALOG_SUFFIXES)
+        assert source is not None
+        sheet_name = fields.get("sheet_name", "")
+        if not isinstance(sheet_name, str):
+            raise ValueError("Worksheet setting is invalid.")
+        profile_sheet = load_profile(profile).sheet_name if profile is not None else None
+        selected_sheet = sheet_name.strip() or profile_sheet
+
+        if route == "/api/fixes/preview":
+            return preview_whitespace_fixes(source, sheet_name=selected_sheet)
+
+        selected_text = fields.get("selected")
+        source_hash = fields.get("source_hash")
+        if not isinstance(selected_text, str) or not isinstance(source_hash, str):
+            raise ValueError("The selected fixes or source fingerprint are missing.")
+        try:
+            selected_ids = json.loads(selected_text)
+        except json.JSONDecodeError as exc:
+            raise ValueError("The selected fixes could not be read.") from exc
+        if (
+            not isinstance(selected_ids, list)
+            or any(not isinstance(item, str) for item in selected_ids)
+        ):
+            raise ValueError("The selected fixes must be a list of identifiers.")
+        return apply_whitespace_fixes(
+            source,
+            selected_ids,
+            expected_source_hash=source_hash,
+            sheet_name=selected_sheet,
+        )
+
     if route == "/api/audit":
         source = _save_upload(fields, "file", directory, suffixes=ALLOWED_CATALOG_SUFFIXES)
         assert source is not None
@@ -215,6 +254,21 @@ def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer
             self.end_headers()
             self.wfile.write(content)
 
+        def _send_download(self, artifact: FixArtifact) -> None:
+            suffix = Path(artifact.filename).suffix.casefold()
+            safe_name = f"fluxus-lima-corrected{suffix}"
+            self.send_response(200)
+            self.send_header("Content-Type", artifact.content_type)
+            self.send_header("Content-Length", str(len(artifact.content)))
+            self.send_header("Content-Disposition", f'attachment; filename="{safe_name}"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(artifact.content)
+
         def _host_is_local(self) -> bool:
             expected = f"127.0.0.1:{self.server.server_port}"
             return self.headers.get("Host", "").casefold() in {
@@ -289,6 +343,9 @@ def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer
                 route = urlsplit(self.path).path
                 with tempfile.TemporaryDirectory(prefix="fluxus-lima-") as temp_dir:
                     result = _process_form(route, fields, Path(temp_dir))
+                if isinstance(result, FixArtifact):
+                    self._send_download(result)
+                    return
                 response = json.dumps(
                     {"ok": True, "result": result},
                     ensure_ascii=False,
