@@ -45,7 +45,18 @@ JSON, Markdown, and standalone offline HTML are supported:
       --brand-name "Your Agency" \
       --format html --output client-preflight.html
 
-Exit codes follow the regular CLI rules: `0` means no structural errors at the selected threshold, `1` means an error or (with `--fail-on warning`) warnings, and `2` means invalid input or execution error.
+### Combine template preflight with catalog data checks
+
+Use `--audit-catalog` to run the generic catalog audit against the same selected worksheet and include both results in one report:
+
+    fluxus-lima filled.xlsx --template fresh-template.xlsx --audit-catalog
+    fluxus-lima filled.xlsx --template fresh-template.xlsx --audit-catalog --required-column "Категория" --format json --output preflight-and-audit.json
+
+The combined audit checks the configured or recognised SKU, barcode, price, and stock columns, plus any required columns and optional GTIN check digits. It uses the header row detected by preflight, or the explicit `--header-row` value for custom layouts. Profile column mappings and validation rules are applied to this audit. Reports include row numbers and column names, never cell values or SKU identifiers.
+
+When `--template` is used without `--audit-catalog`, supplying catalog validation options (such as `--required-column`, `--sku-column`, or `--validate-gtin`) is rejected rather than silently ignored.
+
+Exit codes follow the regular CLI rules: `0` means no errors at the selected threshold, `1` means an error or (with `--fail-on warning`) warnings, and `2` means invalid input or execution error. In combined mode, errors and warnings from both checks contribute to the exit code.
 
 ## What it does not claim
 

@@ -8,12 +8,13 @@ import tempfile
 from pathlib import Path
 
 from . import __version__
-from .audit import audit_file
+from .audit import AuditReport, Issue, audit_file
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile, validate_accent_color
 from .html_reports import (
     render_audit_html,
     render_comparison_html,
+    render_template_audit_html,
     render_template_comparison_html,
 )
 from .reports import (
@@ -25,6 +26,10 @@ from .reports import (
     render_template_markdown,
 )
 from .template_preflight import compare_template_files
+from .template_reports import (
+    render_template_audit_json,
+    render_template_audit_markdown,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -48,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="ORIGINAL_XLSX",
         help="Preflight INPUT workbook against a freshly downloaded blank XLSX template",
+    )
+    parser.add_argument(
+        "--audit-catalog",
+        action="store_true",
+        help="Also run catalog data-quality checks in the selected worksheet (requires --template)",
     )
     parser.add_argument(
         "--profile",
@@ -161,11 +171,30 @@ def _resolved_required_columns(
     return list(dict.fromkeys([*profile.required_columns, *(cli_columns or [])]))
 
 
+def _has_catalog_audit_rules(args: argparse.Namespace, profile: CatalogProfile) -> bool:
+    return bool(
+        args.sku_column
+        or args.barcode_column
+        or args.price_column
+        or args.stock_column
+        or args.required_column
+        or args.validate_gtin is not None
+        or profile.sku_column
+        or profile.barcode_column
+        or profile.price_column
+        or profile.stock_column
+        or profile.required_columns
+        or profile.validate_gtin
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.header_row is not None and not args.template:
             raise ValueError("--header-row can only be used with --template")
+        if args.audit_catalog and not args.template:
+            raise ValueError("--audit-catalog can only be used with --template")
         profile = _resolve_profile(args)
         sku_column = args.sku_column or profile.sku_column
         barcode_column = args.barcode_column or profile.barcode_column
@@ -194,27 +223,118 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 raise ValueError("Comparison thresholds can only be used with --compare")
 
+            if not args.audit_catalog and _has_catalog_audit_rules(args, profile):
+                raise ValueError(
+                    "Catalog validation options in --template mode require --audit-catalog"
+                )
+
             report = compare_template_files(
                 args.template,
                 args.input,
                 sheet_name=sheet_name,
                 header_row=args.header_row,
             )
-            if args.format == "json":
-                content = render_template_json(report)
-            elif args.format == "html":
-                content = render_template_comparison_html(
-                    report,
-                    brand_name=brand_name,
-                    accent_color=accent_color,
-                )
-            else:
-                content = render_template_markdown(report)
             inputs = [args.input, args.template]
+            if args.audit_catalog:
+                audit_sheet = sheet_name
+                if audit_sheet is None:
+                    product_sheets = [
+                        item.name for item in report.template_sheets if item.role == "products"
+                    ]
+                    if len(product_sheets) != 1:
+                        raise ValueError(
+                            "Catalog audit needs one unambiguous product worksheet; select it with --sheet"
+                        )
+                    audit_sheet = product_sheets[0]
+
+                candidate_sheet = next(
+                    (
+                        item for item in report.candidate_sheets
+                        if item.name.casefold() == audit_sheet.casefold()
+                    ),
+                    None,
+                )
+                if candidate_sheet is None:
+                    catalog_report = AuditReport(
+                        source=args.input.name,
+                        sheet=audit_sheet,
+                        rows_checked=0,
+                        columns=[],
+                        issues=[
+                            Issue(
+                                1,
+                                audit_sheet,
+                                "audit_worksheet_missing",
+                                "error",
+                                "Catalog audit could not run because the selected worksheet is missing",
+                            )
+                        ],
+                    )
+                else:
+                    audit_header_row = (
+                        args.header_row
+                        if args.header_row is not None
+                        else candidate_sheet.header_row
+                    )
+                    if audit_header_row is None:
+                        catalog_report = AuditReport(
+                            source=args.input.name,
+                            sheet=candidate_sheet.name,
+                            rows_checked=0,
+                            columns=[],
+                            issues=[
+                                Issue(
+                                    1,
+                                    "",
+                                    "audit_header_not_detected",
+                                    "error",
+                                    "Catalog audit could not run because the data header row was not detected",
+                                )
+                            ],
+                        )
+                    else:
+                        catalog_report = audit_file(
+                            args.input,
+                            sku_column=sku_column,
+                            barcode_column=barcode_column,
+                            price_column=price_column,
+                            stock_column=stock_column,
+                            required_columns=required_columns,
+                            sheet_name=candidate_sheet.name,
+                            validate_gtin=validate_gtin,
+                            header_row=audit_header_row,
+                        )
+                if args.format == "json":
+                    content = render_template_audit_json(report, catalog_report)
+                elif args.format == "html":
+                    content = render_template_audit_html(
+                        report,
+                        catalog_report,
+                        brand_name=brand_name,
+                        accent_color=accent_color,
+                    )
+                else:
+                    content = render_template_audit_markdown(report, catalog_report)
+                total_errors = report.error_count + catalog_report.error_count
+                total_warnings = report.warning_count + catalog_report.warning_count
+            else:
+                if args.format == "json":
+                    content = render_template_json(report)
+                elif args.format == "html":
+                    content = render_template_comparison_html(
+                        report,
+                        brand_name=brand_name,
+                        accent_color=accent_color,
+                    )
+                else:
+                    content = render_template_markdown(report)
+                total_errors = report.error_count
+                total_warnings = report.warning_count
+
             exit_code = _exit_code(
                 args.fail_on,
-                errors=report.error_count,
-                warnings=report.warning_count,
+                errors=total_errors,
+                warnings=total_warnings,
             )
         elif args.compare:
             price_threshold = (
