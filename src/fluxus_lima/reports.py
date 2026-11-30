@@ -146,6 +146,10 @@ def render_comparison_markdown(
     summary.append(
         "- **Removed columns:** " + (", ".join(_escape_markdown(value) for value in report.removed_columns) or "None")
     )
+    summary.append(
+        "- **Renamed semantic columns:** "
+        + (", ".join(_escape_markdown(value) for value in report.renamed_columns) or "None")
+    )
     summary.extend(["", "## Product changes", ""])
     summary.extend(_render_changes("Added products", report.added, include_values=include_values))
     summary.extend(_render_changes("Removed products", report.removed, include_values=include_values))
