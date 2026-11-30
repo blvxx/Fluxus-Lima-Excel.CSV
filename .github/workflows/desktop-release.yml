@@ -116,7 +116,7 @@ jobs:
             prerelease_args+=(--prerelease)
           fi
 
-          gh release create "$RELEASE_TAG" release-assets/*.zip \
+          gh release create "$RELEASE_TAG" release-assets/*.zip release-assets/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "Fluxus Lima $RELEASE_TAG" \
