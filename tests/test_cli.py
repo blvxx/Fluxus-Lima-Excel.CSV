@@ -771,7 +771,7 @@ def test_cli_category_column_option_overrides_profile_mapping(tmp_path):
     profile = tmp_path / "profile.toml"
     source.write_text(
         "SKU;Item type;Group;Material\n"
-        "A-1;Furniture;Other;\n",
+        "A-1;Other;Furniture;\n",
         encoding="utf-8",
     )
     profile.write_text(
