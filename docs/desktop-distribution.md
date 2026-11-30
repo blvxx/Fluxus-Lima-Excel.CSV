@@ -18,7 +18,7 @@ Downloads are published at [GitHub Releases](https://github.com/blvxx/Fluxus-Lim
 2. Download the archive for your operating system.
 3. On Windows, extract the entire ZIP folder and start `FluxusLima.exe` from inside `FluxusLima/`. Do not move the executable out of its folder. The WebView2 Runtime is required.
 4. On macOS, extract the ZIP and move `FluxusLima.app` to Applications.
-5. Verify the archive checksum against `SHA256SUMS.txt`. On macOS or Linux, run `shasum -a 256 -c SHA256SUMS.txt` or `sha256sum -c SHA256SUMS.txt`; on Windows, compare the SHA-256 value from `Get-FileHash .\\FluxusLima-windows-x64.zip -Algorithm SHA256` with the Windows entry in the checksum file.
+5. Download `SHA256SUMS.txt` alongside your archive. On macOS or Linux, verify only the file you downloaded with `grep 'FluxusLima-macos.zip' SHA256SUMS.txt | shasum -a 256 -c -` (macOS) or `grep 'FluxusLima-macos.zip' SHA256SUMS.txt | sha256sum -c -` (Linux). On Windows, run `Get-FileHash .\\FluxusLima-windows-x64.zip -Algorithm SHA256` and compare the `Hash` value with the Windows line in `SHA256SUMS.txt`.
 
 The application continues to process files locally through its loopback-only server. Publishing a desktop archive does not enable accounts, telemetry, cloud upload, or synchronization.
 
