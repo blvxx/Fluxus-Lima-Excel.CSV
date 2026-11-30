@@ -209,3 +209,118 @@ def test_cli_returns_friendly_error_for_non_string_profile_accent(tmp_path, caps
 
     assert exit_code == 2
     assert "hexadecimal color string" in capsys.readouterr().err
+
+
+
+def test_cli_template_preflight_writes_json_and_returns_success(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    output = tmp_path / "preflight.json"
+
+    for path, product_rows in (
+        (template, []),
+        (candidate, [["PRIVATE-SKU", "4606381333931", 1490]]),
+    ):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(["Артикул продавца", "Штрихкод", "Цена"])
+        for row in product_rows:
+            products.append(row)
+        instructions = workbook.create_sheet("Инструкция")
+        instructions.append(["Не меняйте структуру"])
+        workbook.save(path)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert payload["mode"] == "template_preflight"
+    assert payload["summary"]["structure_matches"] is True
+    assert "PRIVATE-SKU" not in output.read_text(encoding="utf-8")
+
+
+def test_cli_template_preflight_fails_on_structure_changes(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+
+    for path, headers in (
+        (template, ["SKU", "Price", "Stock"]),
+        (candidate, ["SKU", "Stock", "Price"]),
+    ):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(headers)
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+
+    assert main([
+        str(candidate),
+        "--template", str(template),
+        "--format", "json",
+    ]) == 1
+
+
+def test_cli_template_preflight_supports_branded_offline_html(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    output = tmp_path / "client-preflight.html"
+
+    for path in (template, candidate):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(["SKU", "Price"])
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--brand-name", "Northwind Studio",
+        "--accent-color", "#12abEF",
+        "--format", "html",
+        "--output", str(output),
+    ])
+
+    report = output.read_text(encoding="utf-8")
+    assert exit_code == 0
+    assert "Northwind Studio" in report
+    assert "--accent: #12ABEF" in report
+    assert "https://" not in report.lower()
+    assert "cdn." not in report.lower()
+
+
+def test_cli_template_preflight_refuses_to_overwrite_source(tmp_path, capsys):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    workbook = Workbook()
+    workbook.active.title = "Товары"
+    workbook.active.append(["SKU", "Price"])
+    workbook.create_sheet("Инструкция")
+    workbook.save(template)
+    workbook.save(candidate)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--format", "json",
+        "--output", str(candidate),
+    ])
+
+    assert exit_code == 2
+    assert "must not overwrite" in capsys.readouterr().err
