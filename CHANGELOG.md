@@ -4,6 +4,9 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add a bilingual local web assistant with guided catalog audit, snapshot comparison, XLSX template preflight, privacy-safe JSON report downloads, and a loopback-only authenticated server.
+- Add an application service layer shared by the local web UI and future desktop wrapper; package static UI assets and expose the fluxus-lima-app launcher.
+
 - Add TOML `[validation.category_rules]` to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
 
 - Add per-column allowed-value dictionaries to TOML profiles. Apply case-insensitive checks to catalog audits, candidate quality checks in snapshot comparisons, and combined XLSX template preflight; unexpected cell values are not copied into reports.
