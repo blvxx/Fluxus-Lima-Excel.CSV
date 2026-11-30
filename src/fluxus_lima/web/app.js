@@ -356,9 +356,19 @@
     errorBox.classList.add("hidden");
     if (!requiredFilesPresent()) return;
     const endpoint = mode === "audit" ? "/api/audit" : mode === "compare" ? "/api/compare" : "/api/template";
-    const data = new FormData(form);
+    const data = new FormData();
+    const activeInputs = mode === "audit"
+      ? [["file", "audit-file"]]
+      : mode === "compare"
+        ? [["baseline", "baseline-file"], ["candidate", "candidate-file"]]
+        : [["template", "template-file"], ["candidate", "filled-file"]];
+    activeInputs.forEach(([field, id]) => data.append(field, document.getElementById(id).files[0]));
+    const selectedProfile = document.getElementById("profile-file").files[0];
+    if (selectedProfile) data.append("profile", selectedProfile);
     if (mode === "template") {
-      data.set("audit_data", form.querySelector('input[name="audit_data"]').checked ? "true" : "false");
+      data.append("audit_data", form.querySelector('input[name="audit_data"]').checked ? "true" : "false");
+      data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
+      data.append("header_row", form.querySelector('input[name="header_row"]').value);
     }
     progress.classList.remove("hidden");
     resultSection.classList.add("hidden");
