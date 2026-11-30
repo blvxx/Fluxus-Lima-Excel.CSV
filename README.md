@@ -66,7 +66,7 @@ Fluxus Lima includes an optional local web interface for people who do not want 
 
 The application binds only to the loopback interface (`127.0.0.1), uses a temporary session token, checks the request origin, and limits upload sizes. Uploaded files are processed in a temporary directory and removed after the report is generated. The default UI and reports do not include product cell values or SKUs.
 
-The interface is bilingual (Russian/English). An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI. See the [local assistant architecture and security notes](docs/local-assistant.md).
+The interface is bilingual (Russian/English). Fluxus Lima detects common column names automatically and provides dropdowns for mapping non-standard headers after file selection. The inspection step reads header names only, not product cell values. An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI. See the [local assistant architecture and security notes](docs/local-assistant.md).
 
 The interface also offers a first safe automatic correction: trimming accidental leading/trailing whitespace from text cells. Every change is previewed before application; the user selects which cells to update. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again. The source is never overwritten. Cell values shown in this correction preview stay in the local browser and are not added to the ordinary audit report.
 
