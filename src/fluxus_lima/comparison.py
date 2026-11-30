@@ -108,7 +108,7 @@ class ComparisonReport:
             "privacy": {
                 "raw_values_included": include_values,
                 "note": (
-                    "Raw SKU and changed values are included because --include-values was enabled."
+                    "Raw SKU identifiers, complete added/removed rows, and changed field values are included because --include-values was enabled."
                     if include_values
                     else "Product identifiers and cell values are omitted. Use --include-values "
                     "only when the report will be handled as confidential catalog data."
