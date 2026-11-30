@@ -492,7 +492,8 @@
       description.className = "fix-description";
       const meta = document.createElement("span");
       meta.className = "fix-meta";
-      meta.textContent = t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column;
+      meta.textContent = t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column +
+        (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
       const values = document.createElement("span");
       values.className = "fix-values";
       const before = document.createElement("span");
