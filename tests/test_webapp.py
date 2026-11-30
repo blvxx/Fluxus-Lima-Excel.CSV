@@ -438,3 +438,82 @@ def test_loopback_server_downloads_a_profile_created_in_the_visual_editor():
         server.shutdown()
         thread.join(timeout=5)
         server.server_close()
+
+
+
+def test_visual_rules_are_used_for_snapshot_comparison(tmp_path):
+    result = _process_form(
+        "/api/compare",
+        {
+            "baseline": UploadedPart(
+                "baseline",
+                "before.csv",
+                b"SKU;Category;Material;Color\nA-1;Furniture;Wood;White\n",
+            ),
+            "candidate": UploadedPart(
+                "candidate",
+                "after.csv",
+                b"SKU;Category;Material;Color\nA-1;Furniture;Wood;\n",
+            ),
+            "rules": json.dumps({
+                "category_column": "Category",
+                "category_rules": [
+                    {"category": "Furniture", "required_fields": ["Material", "Color"]},
+                ],
+            }),
+        },
+        tmp_path,
+    )
+
+    findings = result["payload"]["candidate_quality"]["issues"]
+    assert result["mode"] == "comparison"
+    assert any(issue["code"] == "missing_category_required_value" for issue in findings)
+
+
+def test_visual_rules_are_used_for_combined_template_preflight(tmp_path):
+    from io import BytesIO
+
+    from openpyxl import Workbook
+
+    def workbook_bytes(product_rows):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        for row in product_rows:
+            products.append(row)
+        workbook.create_sheet("Инструкция")
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+        return output.getvalue()
+
+    result = _process_form(
+        "/api/template",
+        {
+            "template": UploadedPart(
+                "template",
+                "template.xlsx",
+                workbook_bytes([["SKU", "Category", "Material", "Color"]]),
+            ),
+            "candidate": UploadedPart(
+                "candidate",
+                "filled.xlsx",
+                workbook_bytes([
+                    ["SKU", "Category", "Material", "Color"],
+                    ["A-1", "Furniture", "Wood", ""],
+                ]),
+            ),
+            "audit_data": "true",
+            "rules": json.dumps({
+                "category_column": "Category",
+                "category_rules": [
+                    {"category": "Furniture", "required_fields": ["Material", "Color"]},
+                ],
+            }),
+        },
+        tmp_path,
+    )
+
+    assert result["mode"] == "template"
+    assert result["summary"]["catalog_errors"] == 1
+    assert any(issue["code"] == "missing_category_required_value" for issue in result["issues"])
