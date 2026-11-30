@@ -365,4 +365,4 @@ def test_synthetic_demo_generator_creates_matching_and_broken_workbooks(tmp_path
     assert matching.error_count == 0
     assert matching.marketplace_hint == "possible_wildberries"
     assert mismatching.error_count == 1
-    assert mismatching.issues[0].code == "worksheet_columns_changed"
+    assert mismatching.issues[0].code == "worksheet_column_order_changed"
