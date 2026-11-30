@@ -75,6 +75,14 @@
       missingWorksheet: "В книге отсутствует обязательный лист.",
       missingHeader: "Не удалось найти строку заголовков.",
       genericIssue: "Найдено замечание, которое требует проверки.",
+      priceZero: "Цена товара стала нулевой.", largePriceDrop: "Цена снизилась на установленный порог или больше.",
+      stockZero: "Остаток товара стал нулевым.", largeStockDrop: "Остаток снизился на установленный порог или больше.",
+      barcodeChanged: "Штрихкод товара изменился.", barcodeRemoved: "Штрихкод был удалён.",
+      barcodeAdded: "Добавлен новый штрихкод.", productNameCleared: "Очищено название товара.",
+      massProductRemoval: "Из новой выгрузки исчезла большая доля товаров.",
+      priceColumnRemoved: "В новой выгрузке отсутствует столбец цены.",
+      stockColumnRemoved: "В новой выгрузке отсутствует столбец остатков.",
+      affected: "Затронуто товаров",
       emptyHeaderName: "У столбца отсутствует название.", ambiguousSemanticHeader: "Несколько столбцов выглядят как одно и то же поле.",
       missingSkuColumn: "Не найден столбец с артикулом товара.", missingGtinColumn: "Для проверки штрихкода не найден столбец.",
       missingColumn: "Не найден настроенный столбец.", unrecognizedGtin: "Формат штрихкода не распознан как поддерживаемый GTIN/EAN.",
@@ -144,7 +152,16 @@
       invalidGtin: "The barcode check digit is invalid.", duplicateHeader: "A column name is duplicated.",
       invalidHeader: "Check the table header row.", rowMismatch: "This row has a different number of cells than the header.",
       missingWorksheet: "A required worksheet is missing.", missingHeader: "The header row could not be detected.",
-      genericIssue: "A finding needs review.", emptyHeaderName: "A column has no name.",
+      genericIssue: "A finding needs review.", priceZero: "A product price changed to zero.",
+      largePriceDrop: "A product price dropped by the configured threshold or more.",
+      stockZero: "A product stock value changed to zero.",
+      largeStockDrop: "A product stock value dropped by the configured threshold or more.",
+      barcodeChanged: "A product barcode changed.", barcodeRemoved: "A product barcode was removed.",
+      barcodeAdded: "A new product barcode was added.", productNameCleared: "A product name was cleared.",
+      massProductRemoval: "A large share of products disappeared from the new export.",
+      priceColumnRemoved: "The price column is missing from the new export.",
+      stockColumnRemoved: "The stock column is missing from the new export.",
+      affected: "Affected products", emptyHeaderName: "A column has no name.",
       ambiguousSemanticHeader: "Multiple columns appear to represent the same field.",
       missingSkuColumn: "The product SKU column was not found.", missingGtinColumn: "The barcode column required for GTIN checking was not found.",
       missingColumn: "A configured column was not found.", unrecognizedGtin: "The barcode format is not a supported GTIN/EAN length.",
@@ -176,6 +193,12 @@
     missing_sku_column: "missingSkuColumn", missing_gtin_column: "missingGtinColumn",
     missing_column: "missingColumn", unrecognized_gtin_format: "unrecognizedGtin",
     invalid_gtin_checksum: "invalidGtin", row_column_count_mismatch: "rowMismatch",
+    price_became_zero: "priceZero", large_price_drop: "largePriceDrop",
+    stock_zeroed: "stockZero", large_stock_drop: "largeStockDrop",
+    barcode_changed: "barcodeChanged", barcode_removed: "barcodeRemoved",
+    barcode_added: "barcodeAdded", product_name_cleared: "productNameCleared",
+    mass_product_removal: "massProductRemoval", price_column_removed: "priceColumnRemoved",
+    stock_column_removed: "stockColumnRemoved",
     missing_worksheet: "missingWorksheet", unexpected_worksheet: "unexpectedWorksheet",
     selected_worksheet_missing: "selectedWorksheetMissing",
     data_worksheet_not_detected: "dataWorksheetNotDetected",
@@ -376,6 +399,7 @@
       if (issue.column) meta.append(metaItem(t("column"), issue.column));
       if (issue.sheet) meta.append(metaItem(t("worksheet"), issue.sheet));
       if (issue.source) meta.append(metaItem("", issue.source === "template" ? t("sourceTemplate") : t("sourceCatalog")));
+      if (issue.affected) meta.append(metaItem(t("affected"), issue.affected));
       body.append(meta);
       card.append(mark, body);
       findingsList.append(card);
