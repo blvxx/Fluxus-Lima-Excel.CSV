@@ -16,7 +16,8 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 - Validate numeric prices and stock quantities, including common Russian decimal formats.
 - Flag negative prices/stock and fractional stock values.
 - Require non-empty values in user-selected columns.
-- Produce JSON or Markdown reports.
+- Produce JSON, Markdown, or standalone offline HTML reports.
+- Brand HTML reports with an agency name and accent color using a TOML profile or CLI options.
 - Return CI-friendly exit codes.
 - Keep raw cell values out of audit reports.
 
@@ -73,6 +74,15 @@ Reuse a client's rules with a TOML profile:
 
 CLI options override profile column mappings and thresholds. Repeated `--required-column` options add to the profile's required fields; `--no-validate-gtin` explicitly disables GTIN validation from a profile.
 
+Generate a standalone branded HTML report:
+
+    fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml --format html --output client-audit.html
+    fluxus-lima catalog-before.csv --compare catalog-after.csv --profile profiles/marketplace-example.toml --format html --output client-diff.html
+
+Command-line branding overrides are also available:
+
+    fluxus-lima catalog.xlsx --format html --brand-name "Your Agency" --accent-color "#1D4ED8" --output report.html
+
 Compare two catalog snapshots (old file first, new file second):
 
     fluxus-lima catalog-before.csv --compare catalog-after.csv
@@ -109,7 +119,8 @@ The CLI also works as a module:
 - Source files are never modified.
 - No marketplace credentials or seller-account access are requested.
 - Audit reports do not contain raw cell values.
-- Comparison reports hide SKU identifiers and raw values by default.
+- Comparison reports (JSON, Markdown, and HTML) hide SKU identifiers and raw values by default.
+- HTML reports are self-contained and use no external scripts, fonts, stylesheets, or CDN resources.
 - `--include-values` is an explicit opt-in and should only be used for confidential reports.
 - Report output is written atomically and cannot overwrite either input catalog.
 - Input files are limited to 25 MiB, 200,000 data rows, 512 columns, and 5,000,000 cells.
@@ -129,7 +140,7 @@ The CLI also works as a module:
 
 We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), and [TOML profile guide](docs/profiles.md).
+See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
 
 Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
 
