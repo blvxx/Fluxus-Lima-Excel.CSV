@@ -91,6 +91,10 @@ def trim_whitespace_copy(
 
     changes = 0
     suffix = source.suffix.casefold()
+    if suffix not in {".csv", ".xlsx"}:
+        raise ValueError("Unsupported file type. Use .csv or .xlsx")
+    # Apply the same row, column, cell, and container limits as the audit reader.
+    read_table(source, sheet_name=sheet_name)
     if suffix == ".csv":
         if sheet_name:
             raise ValueError("--sheet can only be used with XLSX files")
@@ -152,9 +156,6 @@ def trim_whitespace_copy(
             workbook.save(destination)
         finally:
             workbook.close()
-    else:
-        raise ValueError("Unsupported file type. Use .csv or .xlsx")
-
     return {
         "source": source.name,
         "filename": destination.name,
