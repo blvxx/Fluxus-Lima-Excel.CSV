@@ -90,3 +90,48 @@ def test_preflight_template_can_disable_data_audit(tmp_path):
     assert result["mode"] == "template"
     assert result["summary"]["structure_matches"] is True
     assert "catalog_audit" not in result["payload"]
+
+
+
+def test_inspect_catalog_columns_returns_headers_and_suggestions_without_cell_values(tmp_path):
+    from fluxus_lima.application import inspect_catalog_columns
+
+    source = tmp_path / "custom.csv"
+    source.write_text(
+        "Internal Item Code;Retail Amount;Warehouse Qty\n"
+        "PRIVATE-SKU-001;not-a-price;17\n",
+        encoding="utf-8",
+    )
+
+    result = inspect_catalog_columns(source)
+    serialized = json.dumps(result, ensure_ascii=False)
+
+    assert result["columns"] == ["Internal Item Code", "Retail Amount", "Warehouse Qty"]
+    assert result["suggested_mappings"] == {
+        "sku": "",
+        "barcode": "",
+        "price": "",
+        "stock": "",
+        "category": "",
+    }
+    assert result["rows_detected"] == 1
+    assert result["privacy"]["product_cell_values_included"] is False
+    assert "PRIVATE-SKU-001" not in serialized
+    assert "not-a-price" not in serialized
+
+
+def test_audit_catalog_uses_user_selected_column_overrides(tmp_path):
+    source = tmp_path / "custom.csv"
+    source.write_text(
+        "Internal Item Code;Retail Amount\n"
+        "A-1;not-a-price\n",
+        encoding="utf-8",
+    )
+
+    result = audit_catalog(
+        source,
+        column_overrides={"sku": "Internal Item Code", "price": "Retail Amount"},
+    )
+
+    assert result["summary"]["errors"] == 1
+    assert result["issues"][0]["code"] == "invalid_price"
