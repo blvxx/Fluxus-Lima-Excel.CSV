@@ -10,7 +10,9 @@ Fluxus Lima compares two CSV/XLSX exports by SKU. Pass the older snapshot first 
 - SKU values are trimmed and compared case-insensitively.
 - A SKU appearing more than once in either snapshot is ambiguous. The tool excludes that SKU from matching instead of guessing.
 - Column order does not matter. Header matching normalizes spaces, underscores, hyphens, and letter case.
+- Common Russian/English aliases are matched semantically (for example, SKU/Артикул продавца and Price/Цена); header renames are listed separately.
 - New and removed columns are reported separately.
+- If a file contains two different headers that both map to the same known field, the comparison stops with an ambiguity error rather than choosing one.
 - Empty SKU rows are not matched and are counted as quality errors.
 
 ## Review flags
