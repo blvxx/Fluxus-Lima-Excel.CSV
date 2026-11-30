@@ -93,8 +93,8 @@ def test_loads_allowed_values_and_deduplicates_entries(tmp_path):
     path.write_text(
         'version = 1\n'
         '[validation.allowed_values]\n'
-        'Категория = ["Мебель", "Освещение", "Мебель"]\n'
-        'Цвет = ["Белый", " Чёрный "]\n',
+        '"Категория" = ["Мебель", "Освещение", "Мебель"]\n'
+        '"Цвет" = ["Белый", " Чёрный "]\n',
         encoding="utf-8",
     )
 
@@ -110,9 +110,9 @@ def test_loads_allowed_values_and_deduplicates_entries(tmp_path):
     ("section", "message"),
     [
         ("allowed_values = []", "must be a TOML table"),
-        ("[validation.allowed_values]\nКатегория = []", "non-empty array"),
-        ("[validation.allowed_values]\nКатегория = [1, 2]", "non-empty strings"),
-        ('[validation.allowed_values]\nКатегория = ["Мебель", " "]', "non-empty strings"),
+        ("[validation.allowed_values]\n"Категория" = []", "non-empty array"),
+        ("[validation.allowed_values]\n"Категория" = [1, 2]", "non-empty strings"),
+        ('[validation.allowed_values]\n"Категория" = ["Мебель", " "]', "non-empty strings"),
         ('[validation.allowed_values]\n"" = ["Мебель"]', "column names must be non-empty"),
     ],
 )
