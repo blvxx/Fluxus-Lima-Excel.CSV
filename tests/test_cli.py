@@ -66,3 +66,16 @@ def test_cli_rejects_sensitive_output_flag_outside_comparison(tmp_path, capsys):
 
     assert exit_code == 2
     assert "--include-values is only available" in capsys.readouterr().err
+
+
+
+def test_cli_supports_repeated_required_column_options(tmp_path):
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Name;Category\nA;;Furniture\n", encoding="utf-8")
+
+    assert main([
+        str(source),
+        "--required-column", "Name",
+        "--required-column", "Category",
+        "--format", "json",
+    ]) == 1
