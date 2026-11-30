@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import jwt
-from jwt import PyJWKClient
+from jwt import PyJWKClient, PyJWKClientConnectionError, PyJWKClientError
 
 
 class InvalidAccessToken(Exception):
@@ -55,10 +55,12 @@ class OIDCVerifier:
                 issuer=self.issuer,
                 options={"require": ["exp", "iat", "iss", "aud", "sub"]},
             )
-        except jwt.PyJWKClientConnectionError as exc:
+        except PyJWKClientConnectionError as exc:
             raise IdentityProviderUnavailable(
                 "The identity provider is temporarily unavailable."
             ) from exc
+        except PyJWKClientError as exc:
+            raise InvalidAccessToken("The bearer token does not have a trusted signing key.") from exc
         except jwt.PyJWTError as exc:
             raise InvalidAccessToken("The bearer token is invalid.") from exc
 
