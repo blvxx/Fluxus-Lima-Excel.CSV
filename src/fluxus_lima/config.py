@@ -30,7 +30,7 @@ class CatalogProfile:
 def _table(data: dict[str, Any], key: str) -> dict[str, Any]:
     value = data.get(key, {})
     if not isinstance(value, dict):
-        raise ValueError(f"Profile section [{key}] must be a TOML table")
+        raise TypeError(f"Profile section [{key}] must be a TOML table")
     return value
 
 
@@ -53,7 +53,7 @@ def _optional_string(data: dict[str, Any], key: str, context: str) -> str | None
 def _threshold(data: dict[str, Any], key: str, default: float) -> float:
     value = data.get(key, default)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"comparison.{key} must be a number")
+        raise TypeError(f"comparison.{key} must be a number")
     numeric = float(value)
     if not math.isfinite(numeric) or not 0 < numeric <= 100:
         raise ValueError(f"comparison.{key} must be greater than 0 and at most 100")
@@ -110,7 +110,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
 
     validate_gtin = validation.get("validate_gtin", False)
     if not isinstance(validate_gtin, bool):
-        raise ValueError("validation.validate_gtin must be true or false")
+        raise TypeError("validation.validate_gtin must be true or false")
 
     return CatalogProfile(
         sku_column=_optional_string(columns, "sku", "[columns]"),
