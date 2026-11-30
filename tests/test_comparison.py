@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+
+from openpyxl import Workbook
 
 import pytest
 
@@ -177,3 +180,45 @@ def test_comparison_normalizes_custom_numeric_columns(tmp_path):
 
     assert report.changed_rows == 0
     assert report.unchanged_rows == 1
+
+
+
+def test_synthetic_demo_catalogs_exercise_mass_change_detection():
+    root = Path(__file__).parents[1] / "examples"
+    report = compare_files(
+        root / "catalog_before.csv",
+        root / "catalog_after.csv",
+    )
+
+    assert report.baseline_rows == 10
+    assert report.candidate_rows == 6
+    assert len(report.added) == 1
+    assert len(report.removed) == 5
+    assert len(report.updated) == 1
+    assert report.unchanged_rows == 4
+    assert report.review_flags["mass_product_removal"] == 1
+    assert report.review_flags["large_price_drop"] == 1
+    assert report.review_flags["stock_zeroed"] == 1
+    assert report.candidate_quality.error_count == 0
+
+
+def test_comparison_can_select_a_named_worksheet(tmp_path):
+    baseline = tmp_path / "before.xlsx"
+    candidate = tmp_path / "after.xlsx"
+
+    for path, price in ((baseline, 100), (candidate, 40)):
+        workbook = Workbook()
+        instructions = workbook.active
+        instructions.title = "Instructions"
+        instructions.append(["Title", "Text"])
+        instructions.append(["Read me", "No products here"])
+        products = workbook.create_sheet("Products")
+        products.append(["SKU", "Price"])
+        products.append(["A-1", price])
+        workbook.save(path)
+
+    report = compare_files(baseline, candidate, sheet_name="Products")
+
+    assert report.updated[0].sku == "A-1"
+    assert report.updated[0].changed_columns == ["Price"]
+    assert report.review_flags["large_price_drop"] == 1
