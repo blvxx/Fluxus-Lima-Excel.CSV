@@ -40,6 +40,14 @@ Compare an older snapshot with a newer export:
 - Run quality checks against the candidate catalog.
 - Skip duplicate SKU groups rather than guessing which rows match.
 
+### Marketplace template preflight
+
+- Compare a filled XLSX with the original blank template downloaded from a seller account.
+- Detect missing/extra/reordered worksheets and changed product headers/column order.
+- Preserve empty header slots so inserted columns are not silently missed.
+- Recognize common Wildberries-style (`Товары`) and Ozon-style (`Шаблон Поставщика`) sheet names, or select a custom sheet with `--sheet`.
+- Produce JSON, Markdown, or standalone offline HTML reports without copying product cell values into the report.
+
 Comparison thresholds are review heuristics, not proof of an error. Promotions, returns, supplier updates, planned stock movements, and marketplace-specific rules may explain changes.
 
 ## Install
@@ -86,6 +94,13 @@ Generate a standalone branded HTML report:
 Command-line branding overrides are also available:
 
     fluxus-lima catalog.xlsx --format html --brand-name "Your Agency" --accent-color "#1D4ED8" --output report.html
+
+Compare a filled workbook against a freshly downloaded marketplace template:
+
+    fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx
+    fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx --format html --brand-name "Your Agency" --output preflight.html
+
+For a custom data worksheet, select it explicitly with `--sheet "Data Export"`. See the [marketplace template preflight guide](docs/marketplace-template-preflight.md).
 
 Compare two catalog snapshots (old file first, new file second):
 
@@ -136,7 +151,7 @@ The CLI also works as a module:
 - Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
 - SKU matching is trimmed and case-insensitive.
 - Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
-- Category-specific attributes and official marketplace templates are not checked yet.
+- Template preflight checks workbook structure and product headers against a supplied original XLSX. It does not validate category-specific required attributes, allowed dictionary values, or all cell-level marketplace constraints.
 - GTIN/EAN check-digit validation is opt-in with `--validate-gtin`. Non-numeric or unsupported barcode formats are warnings because some sellers use internal codes.
 - Risk thresholds are generic heuristics and must be adjusted to the client's workflow.
 
@@ -144,7 +159,7 @@ The CLI also works as a module:
 
 We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
+See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [marketplace template preflight guide](docs/marketplace-template-preflight.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
 
 Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
 
