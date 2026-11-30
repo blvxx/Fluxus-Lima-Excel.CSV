@@ -48,6 +48,8 @@ sheet_name = "Товары"
     ("text", "message"),
     [
         ("version = 2", "Profile version"),
+        ("version = 1.0", "Profile version"),
+        ("version = true", "Profile version"),
         ("version = 1\n[columns]\nunknown = 'x'", "Unknown key"),
         ("version = 1\n[validation]\nvalidate_gtin = 'yes'", "must be true or false"),
         ("version = 1\n[comparison]\nprice_drop_threshold = 0", "greater than 0"),
