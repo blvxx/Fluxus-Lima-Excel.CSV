@@ -79,7 +79,7 @@ Schedule this from the host or deployment platform. Back up the metadata databas
 
 ## Schema and upgrades
 
-The Docker startup command runs Alembic migrations before starting Uvicorn. For an existing deployment, back up PostgreSQL before upgrading and test the migration on a copy first. SQLite is enabled only in the isolated automated tests; it is not supported for Team deployments.
+The Team launcher applies the packaged Alembic migrations before starting Uvicorn. For an existing deployment, back up PostgreSQL before upgrading and test the migration on a copy first. SQLite is enabled only in the isolated automated tests; it is not supported for Team deployments.
 
 ## Development and security boundary
 
