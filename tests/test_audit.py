@@ -124,7 +124,7 @@ def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
     try:
         audit_file(path)
     except ValueError as exc:
-        assert "Unable to read XLSX workbook" in str(exc)
+        assert "Unable to read XLSX ZIP container" in str(exc)
     else:
         raise AssertionError("Expected malformed XLSX to fail safely")
 
@@ -278,3 +278,49 @@ def test_csv_reads_utf16_big_endian_and_bomless_utf16(tmp_path):
     assert be_report.error_count == 0
     assert le_report.rows_checked == 1
     assert le_report.error_count == 0
+
+
+
+def test_xlsx_zip_member_and_uncompressed_size_limits_are_enforced(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    path = tmp_path / "catalog.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 100])
+    workbook.save(path)
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", 1)
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "member limit" in str(exc)
+    else:
+        raise AssertionError("Expected XLSX member limit to fail")
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", 4096)
+    monkeypatch.setattr(audit_module, "MAX_XLSX_UNCOMPRESSED_SIZE", 1)
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "uncompressed-size limit" in str(exc)
+    else:
+        raise AssertionError("Expected XLSX uncompressed-size limit to fail")
+
+
+def test_xlsx_entry_size_limit_is_enforced(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    path = tmp_path / "catalog.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 100])
+    workbook.save(path)
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ENTRY_SIZE", 1)
+    try:
+        audit_file(path)
+    except ValueError as exc:
+        assert "archive entry" in str(exc)
+    else:
+        raise AssertionError("Expected XLSX entry limit to fail")
