@@ -236,6 +236,7 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
             content_type: str,
             *,
             extra_headers: dict[str, str] | None = None,
+            csp_nonce: str | None = None,
         ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -249,9 +250,8 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                 "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
                 "base-uri 'none'; form-action 'self'"
             )
-            if extra_headers and "X-Fluxus-CSP-Nonce" in extra_headers:
-                nonce = extra_headers["X-Fluxus-CSP-Nonce"]
-                csp = csp.replace("script-src 'self'", "script-src 'self' 'nonce-" + nonce + "'")
+            if csp_nonce:
+                csp = csp.replace("script-src 'self'", "script-src 'self' 'nonce-" + csp_nonce + "'")
             self.send_header("Content-Security-Policy", csp)
             for name, value in (extra_headers or {}).items():
                 self.send_header(name, value)
@@ -296,7 +296,7 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                     200,
                     html,
                     "text/html; charset=utf-8",
-                    extra_headers={"X-Fluxus-CSP-Nonce": nonce},
+                    csp_nonce=nonce,
                 )
                 return
 
