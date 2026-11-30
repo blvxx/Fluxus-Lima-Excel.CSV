@@ -57,6 +57,7 @@ def audit_catalog(source: Path, *, profile_path: Path | None = None) -> dict[str
         "summary": payload["summary"],
         "issues": payload["issues"],
         "payload": payload,
+        "privacy": {"product_cell_values_included": False},
     }
 
 
