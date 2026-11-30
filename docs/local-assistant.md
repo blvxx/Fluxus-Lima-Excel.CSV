@@ -102,7 +102,7 @@ The console remains available:
 
 ## Next implementation milestones
 
-1. **Broader correction engine:** expand beyond whitespace trimming only after each transformation has a deterministic preview, rollback-safe output, and regression tests (for example, carefully normalized numeric formats and explicit dictionary replacements).
+1. **Broader correction engine:** whitespace trimming and exact dictionary replacements are implemented with preview, per-cell selection, source fingerprint validation, separate output, and automatic re-audit. Future transformations (for example, cautious numeric normalization) must use the same safeguards and have regression tests.
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
 3. **Local profile manager:** visual editing and TOML import/export are implemented for the current version-1 profile schema. Future work: richer rule authoring and guided, clearly labelled marketplace-specific starter profiles.
 4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
