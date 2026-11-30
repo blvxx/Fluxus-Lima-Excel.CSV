@@ -8,6 +8,8 @@ Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 
 
 The alpha runs locally. It does not connect to seller accounts, upload source files, or modify catalogs.
 
+The project includes a guided local interface for people who prefer not to use a terminal. The existing CLI remains available for advanced workflows and CI.
+
 ## What it does today
 
 ### Catalog audit
@@ -25,6 +27,18 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 - Brand HTML reports with an agency name and accent color using a TOML profile or CLI options.
 - Return CI-friendly exit codes.
 - Keep raw cell values out of audit reports.
+
+### Guided local interface
+
+Start the guided Russian/English interface:
+
+    fluxus-lima gui
+
+Fluxus Lima opens a local browser page with three workflows: check one catalog, compare two exports, or check a completed workbook against its original template. You can optionally attach a TOML profile; standard checks work without one.
+
+After an audit, the interface can preview or quickly apply one deterministic cleanup: trim leading/trailing whitespace from data cells. Both paths create a separate copy and leave the source untouched. Other findings are explained for manual review; the app does not guess product values or delete duplicate products.
+
+The local server binds only to 127.0.0.1. Uploaded files are processed in temporary folders and are not sent to a cloud service. Press Ctrl+C in the terminal window to stop the app. Use `--no-browser` to start without opening a browser, or `--port 9000` to choose another local port.
 
 ### Catalog comparison
 
@@ -62,6 +76,8 @@ Python 3.11 or newer is required.
 For development:
 
     python -m pip install -e ".[dev]"
+
+The Local Web interface is included in the same package and does not require a separate frontend installation.
 
 ## Usage
 
