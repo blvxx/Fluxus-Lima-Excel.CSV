@@ -6,7 +6,7 @@ All notable changes to Fluxus Lima are documented here.
 
 - Compare filled XLSX workbooks with original marketplace templates: worksheet presence/order, product header row, blank header slots, and column names/order.
 - Add JSON, Markdown, and offline white-label HTML reports for template preflight; product cell values are excluded.
-- Detect common Wildberries/Ozon workbook layouts by worksheet names and allow explicit data-sheet selection for custom templates.
+- Detect common Wildberries/Ozon workbook layouts by worksheet names and allow explicit data-sheet/header-row selection for custom templates.
 
 - Add local CSV and XLSX catalog audits, including automatic detection of UTF-8, UTF-16, and Windows-1251 CSV input.
 - Detect empty/duplicate SKU values, duplicate barcodes, malformed row widths, invalid/negative prices and stock, fractional stock, and optional required-field omissions.
