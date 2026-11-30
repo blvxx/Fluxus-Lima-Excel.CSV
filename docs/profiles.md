@@ -18,6 +18,10 @@ Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.t
     [validation]
     validate_gtin = false
 
+    [validation.allowed_values]
+    "Категория" = ["Мебель", "Освещение", "Текстиль"]
+    "Цвет" = ["Белый", "Чёрный", "Серый"]
+
     [comparison]
     price_drop_threshold = 35
     stock_drop_threshold = 70
@@ -30,6 +34,18 @@ Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.t
     accent_color = "#2563EB"
 
 All sections are optional. If a column mapping is omitted, Fluxus Lima uses its built-in Russian/English header aliases. Required columns must be an array of non-empty strings. Thresholds must be greater than 0 and no greater than 100. Unknown keys and unsupported profile versions are rejected to catch spelling mistakes instead of silently ignoring them.
+
+### Allowed-value dictionaries
+
+The optional `[validation.allowed_values]` table maps a column name to its allowed string values. For example, the configuration above restricts `Категория` and `Цвет` to the listed entries.
+
+- Values are trimmed and compared case-insensitively, so ` мебель ` matches `Мебель`.
+- Empty cells are skipped by the dictionary check. Add the column to `columns.required` when blank values must also be rejected.
+- An unknown non-empty value produces an `invalid_allowed_value` error. The report includes the row and column, but never copies the unexpected cell value.
+- A configured column that is absent from the file produces `missing_allowed_values_column`.
+- Each profile supports at most 100 dictionary columns and 500 allowed values per column.
+
+These are user-supplied workflow rules, not official or automatically synchronized marketplace dictionaries. The same profile rules apply to normal audits, candidate quality checks in snapshot comparisons, and template preflight when used with `--audit-catalog`.
 
 Profiles are limited to 256 KiB and are parsed with Python's standard-library TOML parser. No code execution, external dependency, network access, or dynamic plugin loading is involved.
 
