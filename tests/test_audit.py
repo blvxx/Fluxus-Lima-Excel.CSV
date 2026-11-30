@@ -127,3 +127,21 @@ def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
         assert "Unable to read XLSX workbook" in str(exc)
     else:
         raise AssertionError("Expected malformed XLSX to fail safely")
+
+
+
+def test_required_columns_flag_blank_values_and_unknown_columns(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text(
+        "SKU;Name;Category\nA;Desk;Furniture\nB;;Furniture\nC;Lamp;\n",
+        encoding="utf-8",
+    )
+
+    from fluxus_lima.audit import audit_file
+
+    report = audit_file(path, required_columns=["Name", "Category"])
+    assert [issue.code for issue in report.issues].count("missing_required_value") == 2
+
+    unknown = audit_file(path, required_columns=["Unknown"])
+    assert unknown.error_count == 1
+    assert unknown.issues[0].code == "missing_required_column"
