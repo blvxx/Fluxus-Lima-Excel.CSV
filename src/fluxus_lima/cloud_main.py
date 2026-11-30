@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
         import uvicorn
         from alembic import command
         from alembic.config import Config
-    except ImportError as exc:
+    except ImportError:
         parser.error(
             "Install the optional service dependencies with "
             "'python -m pip install fluxus-lima[cloud]'."
