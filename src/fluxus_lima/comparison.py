@@ -141,15 +141,14 @@ def _index_rows(
     return unique, ambiguous, blank_sku_rows
 
 
-def _normalized_value(value: Any, column: str) -> str:
+def _normalized_value(
+    value: Any,
+    column: str,
+    numeric_columns: set[str],
+) -> str:
     if value is None:
         return ""
     normalized_column = normalize_header(column)
-    numeric_columns = {
-        normalize_header(alias)
-        for kind in ("price", "stock")
-        for alias in ALIASES[kind]
-    }
     if normalized_column in numeric_columns:
         number = _number(value)
         if number is not None:
@@ -169,12 +168,13 @@ def _changed_values(
     old_values: dict[str, Any],
     new_values: dict[str, Any],
     columns: list[str],
+    numeric_columns: set[str],
 ) -> list[str]:
     return [
         column
         for column in columns
-        if _normalized_value(old_values.get(column), column)
-        != _normalized_value(new_values.get(column), column)
+        if _normalized_value(old_values.get(column), column, numeric_columns)
+        != _normalized_value(new_values.get(column), column, numeric_columns)
     ]
 
 
@@ -248,6 +248,20 @@ def compare_files(
     new_stock_idx = _find_column(new_headers, stock_column, "stock")
     base_price_idx = _find_column(base_headers, price_column, "price")
     base_stock_idx = _find_column(base_headers, stock_column, "stock")
+    numeric_columns = {
+        normalize_header(headers[index])
+        for headers, index in (
+            (base_headers, base_price_idx),
+            (base_headers, base_stock_idx),
+            (new_headers, new_price_idx),
+            (new_headers, new_stock_idx),
+        )
+        if index is not None
+    } | {
+        normalize_header(alias)
+        for kind in ("price", "stock")
+        for alias in ALIASES[kind]
+    }
 
     ambiguous = base_ambiguous | new_ambiguous
     base_keys = set(base_map) - ambiguous
@@ -299,7 +313,7 @@ def compare_files(
                 new_values_raw.get(candidate_column) if candidate_column is not None else None
             )
 
-        changed_columns = _changed_values(old_values, new_values, all_columns)
+        changed_columns = _changed_values(old_values, new_values, all_columns, numeric_columns)
         if not changed_columns:
             unchanged += 1
             continue
