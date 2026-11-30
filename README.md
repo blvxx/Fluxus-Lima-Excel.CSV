@@ -131,7 +131,7 @@ The CLI also works as a module:
 ## Current limitations
 
 - XLSX: only the first worksheet is checked by default; use `--sheet` to select another. Formula cells use cached values saved in the workbook; Fluxus Lima does not recalculate formulas.
-- CSV: delimiter detection supports comma, semicolon, tab, and pipe; encoding detection supports UTF-8, UTF-8 BOM, UTF-16/32 BOM, and Windows-1251 fallback.
+- CSV: delimiter detection supports comma, semicolon, tab, and pipe, including a frequency-based fallback for inconsistent row widths; encoding detection supports UTF-8, UTF-8 BOM, UTF-16/32 BOM, and Windows-1251 fallback.
 - Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
 - SKU matching is trimmed and case-insensitive.
 - Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.

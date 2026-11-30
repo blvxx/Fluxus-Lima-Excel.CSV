@@ -151,6 +151,22 @@ def _detect_csv_encoding(path: Path) -> str:
         return "cp1251"
     return "utf-8-sig"
 
+def _fallback_csv_delimiter(sample: str) -> str:
+    """Choose the most plausible separator when Sniffer cannot parse ragged rows."""
+    best_delimiter = ","
+    best_score = 0
+    for delimiter in ",;\t|":
+        try:
+            rows = csv.reader(sample.splitlines(), delimiter=delimiter)
+            score = sum(max(0, len(row) - 1) for row in rows)
+        except csv.Error:
+            continue
+        if score > best_score:
+            best_delimiter = delimiter
+            best_score = score
+    return best_delimiter
+
+
 def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     try:
         with path.open("r", encoding=_detect_csv_encoding(path), newline="") as stream:
@@ -158,9 +174,12 @@ def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
             stream.seek(0)
             try:
                 dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+                reader = csv.reader(stream, dialect)
             except csv.Error:
-                dialect = csv.excel
-            reader = csv.reader(stream, dialect)
+                # Sniffer often rejects inconsistent row widths. Still infer the
+                # separator so the audit can report malformed rows rather than
+                # treating each physical line as one cell.
+                reader = csv.reader(stream, delimiter=_fallback_csv_delimiter(sample))
             try:
                 headers = next(reader)
             except StopIteration:
