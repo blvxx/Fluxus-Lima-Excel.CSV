@@ -100,7 +100,7 @@ Compare a filled workbook against a freshly downloaded marketplace template:
     fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx
     fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx --format html --brand-name "Your Agency" --output preflight.html
 
-For a custom data worksheet, select it explicitly with `--sheet "Data Export"`. See the [marketplace template preflight guide](docs/marketplace-template-preflight.md).
+For a custom data worksheet, select it and its header row explicitly with `--sheet "Data Export" --header-row 4`. See the [marketplace template preflight guide](docs/marketplace-template-preflight.md).
 
 Compare two catalog snapshots (old file first, new file second):
 
