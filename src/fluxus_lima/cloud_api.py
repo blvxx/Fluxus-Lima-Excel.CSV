@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -41,11 +41,9 @@ from .cloud.models import (
 )
 from .cloud.settings import MAX_PROFILE_UPLOAD_BYTES, TeamSettings
 
-_ROLE_RANK = {"viewer": 0, "member": 1, "admin": 2, "owner": 3}
 _WRITER_ROLES = {"owner", "admin", "member"}
 _INVITER_ROLES = {"owner", "admin"}
 _ALLOWED_MAPPING_KEYS = {"sku", "barcode", "price", "stock", "category"}
-_ALLOWED_WORKFLOWS = {"audit", "comparison", "template"}
 _CHUNK_SIZE = 1024 * 1024
 
 
@@ -581,7 +579,7 @@ def create_app(
             require_role(membership, _INVITER_ROLES)
         db.delete(run)
         db.commit()
-        return JSONResponse(status_code=204, content=None)
+        return Response(status_code=204)
 
     async def save_profile_upload(profile: UploadFile | None, folder: Path) -> Path | None:
         if profile is None or not profile.filename:
