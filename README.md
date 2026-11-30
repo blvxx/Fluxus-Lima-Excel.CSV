@@ -10,9 +10,9 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 
 ### Catalog audit
 
-- Read CSV and XLSX files (first worksheet for XLSX).
+- Read CSV and XLSX files (first worksheet by default; select another with `--sheet`).
 - Detect empty and duplicate SKU values.
-- Detect duplicate barcodes.
+- Detect duplicate barcodes and optionally validate GTIN/EAN check digits.
 - Validate numeric prices and stock quantities, including common Russian decimal formats.
 - Flag negative prices/stock and fractional stock values.
 - Require non-empty values in user-selected columns.
@@ -55,6 +55,7 @@ Audit a catalog:
 Require non-empty values in selected columns:
 
     fluxus-lima catalog.xlsx --required-column "Название" --required-column "Категория"
+    fluxus-lima catalog.xlsx --sheet "Товары" --validate-gtin
 
 Explicitly map non-standard columns:
 
@@ -99,17 +100,17 @@ The CLI also works as a module:
 - Comparison reports hide SKU identifiers and raw values by default.
 - `--include-values` is an explicit opt-in and should only be used for confidential reports.
 - Report output is written atomically and cannot overwrite either input catalog.
-- Input files are limited to 25 MiB and 200,000 data rows.
+- Input files are limited to 25 MiB, 200,000 data rows, 512 columns, and 5,000,000 cells.
 
 ## Current limitations
 
-- XLSX: only the first worksheet is checked. Formula cells use cached values saved in the workbook; Fluxus Lima does not recalculate formulas.
+- XLSX: only the first worksheet is checked by default; use `--sheet` to select another. Formula cells use cached values saved in the workbook; Fluxus Lima does not recalculate formulas.
 - CSV: delimiter detection supports comma, semicolon, tab, and pipe; input encoding is UTF-8/UTF-8 BOM.
 - Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
 - SKU matching is trimmed and case-insensitive.
 - Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
 - Category-specific attributes and official marketplace templates are not checked yet.
-- Barcode checks find duplicates but do not validate GTIN/EAN check digits.
+- GTIN/EAN check-digit validation is opt-in with `--validate-gtin`. Non-numeric or unsupported barcode formats are warnings because some sellers use internal codes.
 - Risk thresholds are generic heuristics and must be adjusted to the client's workflow.
 
 ## Pilot feedback
