@@ -16,6 +16,9 @@
   let language = "ru";
   let mode = "audit";
   let latestReport = null;
+  let latestAuditFile = null;
+  let latestProfileFile = null;
+  let latestFixPreview = null;
 
   const messages = {
     ru: {
@@ -132,7 +135,16 @@
       worksheetColumns: "Набор столбцов отличается от оригинального шаблона.",
       worksheetColumnOrder: "Порядок столбцов отличается от оригинального шаблона.",
       reportAudit: "Проверка одного каталога", reportCompare: "Сравнение двух выгрузок",
-      reportTemplate: "Проверка заполненного шаблона"
+      reportTemplate: "Проверка заполненного шаблона",
+      fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
+      fixesIntro: "Можно убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.",
+      previewFixes: "Посмотреть варианты", fixesProcessing: "Ищем безопасные исправления…",
+      fixPreviewTitle: "Предлагаемые изменения", fixesSummary: "Найдено изменений: {count}",
+      selectAllFixes: "Выбрать все", fixesPrivacy: "Значения показаны только для локального просмотра. Исходный файл не изменяется.",
+      applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
+      fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
+      fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplied: "Создана отдельная копия. Проверяем её ещё раз…",
+      fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога."
     },
     en: {
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
@@ -248,7 +260,16 @@
       worksheetColumns: "The set of columns differs from the original template.",
       worksheetColumnOrder: "The column order differs from the original template.",
       reportAudit: "Single catalog check",
-      reportCompare: "Catalog comparison", reportTemplate: "Template preflight"
+      reportCompare: "Catalog comparison", reportTemplate: "Template preflight",
+      fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
+      fixesIntro: "Fluxus Lima can remove accidental spaces around text-cell values. Review every proposed change first.",
+      previewFixes: "Preview suggestions", fixesProcessing: "Looking for safe corrections…",
+      fixPreviewTitle: "Proposed changes", fixesSummary: "Changes found: {count}",
+      selectAllFixes: "Select all", fixesPrivacy: "Values are shown only for local review. The source file is not modified.",
+      applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
+      fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
+      fixesSelectOne: "Select at least one change.", fixesApplied: "A separate copy was created. Checking it again…",
+      fixesUnavailable: "Fix previews are available after checking a single catalog."
     }
   };
 
@@ -340,6 +361,7 @@
     );
     errorBox.classList.add("hidden");
     resultSection.classList.add("hidden");
+    document.getElementById("fixes-section").classList.add("hidden");
   }
 
   function updateFileLabel(input) {
@@ -410,6 +432,164 @@
     return true;
   }
 
+  function updateFixSelection() {
+    const choices = [...document.querySelectorAll(".fix-choice")];
+    const selected = choices.filter((choice) => choice.checked).length;
+    document.getElementById("apply-fixes").disabled = selected === 0;
+    document.getElementById("select-all-fixes").checked =
+      choices.length > 0 && selected === choices.length;
+  }
+
+  function renderFixPreview(preview) {
+    latestFixPreview = preview;
+    const area = document.getElementById("fix-preview-area");
+    const empty = document.getElementById("fixes-empty");
+    const list = document.getElementById("fix-list");
+    const applyButton = document.getElementById("apply-fixes");
+    list.replaceChildren();
+    if (!preview.fixes || preview.fixes.length === 0) {
+      area.classList.add("hidden");
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    area.classList.remove("hidden");
+    document.getElementById("fix-preview-summary").textContent =
+      t("fixesSummary").replace("{count}", String(preview.total_fixes)) +
+      (preview.truncated ? " " + t("fixesTruncated") : "");
+
+    preview.fixes.forEach((fix) => {
+      const item = document.createElement("label");
+      item.className = "fix-item";
+      const choice = document.createElement("input");
+      choice.type = "checkbox";
+      choice.className = "fix-choice";
+      choice.value = fix.fix_id;
+      choice.checked = true;
+      choice.addEventListener("change", updateFixSelection);
+
+      const description = document.createElement("span");
+      description.className = "fix-description";
+      const meta = document.createElement("span");
+      meta.className = "fix-meta";
+      meta.textContent = t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column;
+      const values = document.createElement("span");
+      values.className = "fix-values";
+      const before = document.createElement("span");
+      before.className = "fix-before";
+      before.textContent = fix.before;
+      const arrow = document.createElement("span");
+      arrow.className = "fix-arrow";
+      arrow.textContent = "→";
+      const after = document.createElement("span");
+      after.className = "fix-after";
+      after.textContent = fix.after;
+      values.append(before, arrow, after);
+      description.append(meta, values);
+      item.append(choice, description);
+      list.append(item);
+    });
+    applyButton.disabled = false;
+    updateFixSelection();
+  }
+
+  async function previewFixes() {
+    if (mode !== "audit" || !latestAuditFile) {
+      showError(t("fixesUnavailable"));
+      return;
+    }
+    const progressBlock = document.getElementById("fixes-progress");
+    const previewArea = document.getElementById("fix-preview-area");
+    const empty = document.getElementById("fixes-empty");
+    const previewButton = document.getElementById("preview-fixes");
+    previewBlock();
+    function previewBlock() {
+      progressBlock.classList.remove("hidden");
+      previewArea.classList.add("hidden");
+      empty.classList.add("hidden");
+      previewButton.disabled = true;
+    }
+    const data = new FormData();
+    data.append("file", latestAuditFile);
+    if (latestProfileFile) data.append("profile", latestProfileFile);
+    try {
+      const response = await fetch("/api/fixes/preview", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      renderFixPreview(payload.result);
+    } catch (error) {
+      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+    } finally {
+      progressBlock.classList.add("hidden");
+      previewButton.disabled = false;
+    }
+  }
+
+  async function applySelectedFixes() {
+    if (!latestAuditFile || !latestFixPreview) {
+      showError(t("fixesUnavailable"));
+      return;
+    }
+    const selected = [...document.querySelectorAll(".fix-choice:checked")]
+      .map((choice) => choice.value);
+    if (selected.length === 0) {
+      showError(t("fixesSelectOne"));
+      return;
+    }
+    const applyButton = document.getElementById("apply-fixes");
+    const progressBlock = document.getElementById("fixes-progress");
+    applyButton.disabled = true;
+    progressBlock.classList.remove("hidden");
+    try {
+      const data = new FormData();
+      data.append("file", latestAuditFile);
+      data.append("selected", JSON.stringify(selected));
+      data.append("source_hash", latestFixPreview.source_hash);
+      if (latestProfileFile) data.append("profile", latestProfileFile);
+      const response = await fetch("/api/fixes/apply", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || t("loadFailed"));
+      }
+      const blob = await response.blob();
+      const suffix = latestAuditFile.name.toLowerCase().endsWith(".xlsx") ? ".xlsx" : ".csv";
+      const correctedName = "fluxus-lima-corrected" + suffix;
+      const correctedFile = new File([blob], correctedName, { type: blob.type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = correctedName;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      const input = document.getElementById("audit-file");
+      const transfer = new DataTransfer();
+      transfer.items.add(correctedFile);
+      input.files = transfer.files;
+      updateFileLabel(input);
+      latestAuditFile = correctedFile;
+      latestFixPreview = null;
+      document.getElementById("fix-preview-area").classList.add("hidden");
+      showError(t("fixesApplied"));
+      form.requestSubmit();
+    } catch (error) {
+      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      applyButton.disabled = false;
+    } finally {
+      progressBlock.classList.add("hidden");
+    }
+  }
+
   function summaryItems(report) {
     const summary = report.summary || {};
     if (report.mode === "audit") {
@@ -450,6 +630,11 @@
 
   function renderReport(report) {
     latestReport = report;
+    const fixesSection = document.getElementById("fixes-section");
+    fixesSection.classList.toggle("hidden", report.mode !== "audit");
+    latestFixPreview = null;
+    document.getElementById("fix-preview-area").classList.add("hidden");
+    document.getElementById("fixes-empty").classList.add("hidden");
     summaryGrid.replaceChildren();
     summaryItems(report).forEach(([label, value, color]) => {
       const tile = document.createElement("div");
@@ -534,8 +719,11 @@
       data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
     }
+    latestAuditFile = mode === "audit" ? document.getElementById("audit-file").files[0] : null;
+    latestProfileFile = mode === "audit" ? document.getElementById("profile-file").files[0] : null;
     progress.classList.remove("hidden");
     resultSection.classList.add("hidden");
+    document.getElementById("fixes-section").classList.add("hidden");
     runButton.disabled = true;
     try {
       const response = await fetch(endpoint, {
@@ -570,6 +758,14 @@
   languageButtons.forEach((button) => button.addEventListener("click", () => setLanguage(button.dataset.language)));
   modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.getElementById("download-report").addEventListener("click", downloadReport);
+  document.getElementById("preview-fixes").addEventListener("click", previewFixes);
+  document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
+  document.getElementById("select-all-fixes").addEventListener("change", (event) => {
+    document.querySelectorAll(".fix-choice").forEach((choice) => {
+      choice.checked = event.target.checked;
+    });
+    updateFixSelection();
+  });
   form.addEventListener("submit", submitForm);
   bindFileInputs();
   setLanguage("ru");
