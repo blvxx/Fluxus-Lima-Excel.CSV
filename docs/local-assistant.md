@@ -50,7 +50,7 @@ The visual editor is optional. Leaving it empty keeps the standard automatic che
 
 ### Safe correction preview
 
-POST /api/fixes/preview accepts one CSV/XLSX catalog and returns up to 500 deterministic proposals to trim surrounding whitespace from text cells. It also accepts up to 100 user-defined exact replacement rules (column, source value, new value) and creates a per-cell proposal for each literal match. Dictionary replacements are exact and case-sensitive; fuzzy value replacement is intentionally not supported. Formula cells and values longer than 500 characters are skipped. Before/after values are intentionally returned for local review only.
+POST /api/fixes/preview accepts one CSV/XLSX catalog and returns up to 500 deterministic proposals to trim surrounding whitespace from text cells. It also accepts up to 100 user-defined exact replacement rules (column, source value, new value) and creates a per-cell proposal for each literal match. Dictionary replacements are exact and case-sensitive; fuzzy value replacement is intentionally not supported. Formula-like source cells and replacement targets are skipped/rejected, and values longer than 500 characters are skipped. Before/after values are intentionally returned for local review only.
 
 POST /api/fixes/apply accepts the same file, the same replacement rules, a source SHA-256 fingerprint, and the selected proposal IDs. It revalidates the hash and exact before-value for each selected cell. It verifies the source has not changed, applies only the selected cells, returns a separate corrected copy, and enforces the 25 MiB output limit. The browser automatically runs the catalog audit again on the corrected copy. The source file is never overwritten.
 
