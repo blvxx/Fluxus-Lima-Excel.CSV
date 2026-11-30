@@ -544,12 +544,14 @@
 
   function collectVisualSettings() {
     const columns = {};
-    ["sku", "barcode", "price", "stock"].forEach((kind) => {
-      const selected = document.querySelector('select[name="' + kind + '_column"]')?.value
-        || selectedColumnMappings[kind]
-        || "";
-      if (selected.trim()) columns[kind] = selected.trim();
-    });
+    if (mode === "audit") {
+      ["sku", "barcode", "price", "stock"].forEach((kind) => {
+        const selected = document.querySelector('select[name="' + kind + '_column"]')?.value
+          || selectedColumnMappings[kind]
+          || "";
+        if (selected.trim()) columns[kind] = selected.trim();
+      });
+    }
 
     const requiredColumns = splitBuilderLines(
       document.getElementById("builder-required-columns").value
@@ -893,6 +895,7 @@
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
+    appendVisualSettings(data);
     try {
       const response = await fetch("/api/fixes/preview", {
         method: "POST",
@@ -932,6 +935,7 @@
       data.append("selected", JSON.stringify(selected));
       data.append("source_hash", latestFixPreview.source_hash);
       if (latestProfileFile) data.append("profile", latestProfileFile);
+      appendVisualSettings(data);
       const response = await fetch("/api/fixes/apply", {
         method: "POST",
         headers: { "X-Fluxus-Token": token },
@@ -1106,8 +1110,24 @@
       data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
     }
+    let visualSettings;
+    try {
+      visualSettings = collectVisualSettings();
+      if (selectedProfile && hasVisualCustomRules(visualSettings)) {
+        throw new Error(t("visualProfileConflict"));
+      }
+    } catch (error) {
+      showError(error.message || t("incompleteRule"));
+      return;
+    }
+    const visualRules = !selectedProfile && hasVisualProfileSettings(visualSettings)
+      ? JSON.stringify(visualSettings)
+      : null;
+    if (visualRules) data.append("rules", visualRules);
+
     latestAuditFile = mode === "audit" ? document.getElementById("audit-file").files[0] : null;
-    latestProfileFile = mode === "audit" ? document.getElementById("profile-file").files[0] : null;
+    latestProfileFile = mode === "audit" ? selectedProfile : null;
+    latestRulesJson = mode === "audit" ? visualRules : null;
     progress.classList.remove("hidden");
     resultSection.classList.add("hidden");
     document.getElementById("fixes-section").classList.add("hidden");
@@ -1145,6 +1165,12 @@
   languageButtons.forEach((button) => button.addEventListener("click", () => setLanguage(button.dataset.language)));
   modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.getElementById("download-report").addEventListener("click", downloadReport);
+  document.getElementById("add-allowed-rule").addEventListener("click", () => addAllowedRuleRow());
+  document.getElementById("add-category-rule").addEventListener("click", () => addCategoryRuleRow());
+  document.getElementById("download-profile").addEventListener("click", downloadVisualProfile);
+  document.getElementById("builder-category-column").addEventListener("input", () => {
+    categoryColumnManuallySet = true;
+  });
   document.getElementById("preview-fixes").addEventListener("click", previewFixes);
   document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
   document.getElementById("select-all-fixes").addEventListener("change", (event) => {
