@@ -62,3 +62,27 @@ jobs:
           .venv-smoke/bin/fluxus-lima examples/sample_catalog.csv --format json --fail-on never > smoke-report.json
           .venv-smoke/bin/python -c "import json; report = json.load(open('smoke-report.json', encoding='utf-8')); assert report['tool'] == 'Fluxus Lima'; assert report['summary']['total_issues'] > 0"
           .venv-smoke/bin/python -c "from fluxus_lima.webapp import _asset_path; assert all(_asset_path(name).is_file() for name in ('index.html', 'app.css', 'app.js'))"
+      - name: Smoke test installed Team extra and migrations
+        if: runner.os == 'Linux' && matrix.python-version == '3.11'
+        run: |
+          python -m venv .venv-team-smoke
+          WHEEL=$(find dist -maxdepth 1 -name '*.whl' -print -quit)
+          .venv-team-smoke/bin/python -m pip install "${WHEEL}[cloud]"
+          .venv-team-smoke/bin/fluxus-lima-team --version
+          .venv-team-smoke/bin/python -c "from pathlib import Path; import fluxus_lima.cloud_main as app; path = Path(app.__file__).parent / 'cloud' / 'migrations'; assert (path / 'env.py').is_file(); assert (path / 'script.py.mako').is_file(); assert (path / 'versions' / '20261130_0001_initial_team.py').is_file()"
+
+  deployment:
+    name: Validate optional Team container
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Configure example environment
+        run: cp .env.team.example .env
+      - name: Validate Docker Compose configuration
+        run: docker compose -f docker-compose.team.yml config --quiet
+      - name: Build Team API image
+        run: docker build --file Dockerfile.team --tag fluxus-lima-team:ci .
