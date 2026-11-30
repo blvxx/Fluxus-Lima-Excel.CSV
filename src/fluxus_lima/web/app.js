@@ -69,6 +69,9 @@
       }
     },
     en: {
+      invalidUpload:"Check the selected files and profile. CSV, XLSX, and TOML profiles are supported.",
+      processingFailed:"The file could not be processed. Check its format and contents.",
+      uploadLimit:"The file or request exceeds the supported size limit.",
       local:"Your files stay on this computer",eyebrow:"PRODUCT CATALOG QUALITY CHECKS",
       hero:"A clearer catalog.<br><span>Without the complexity.</span>",
       intro:"Choose an Excel or CSV file. Fluxus Lima checks the data, explains issues, and helps you prepare a clean copy.",
@@ -137,7 +140,7 @@
     }
   };
 
-  let lang="ru", task=null, auditFile=null, preview=null, busy=false;
+  let lang="ru", task=null, auditFile=null, preview=null, lastResult=null, busy=false;
   const $=(id)=>document.getElementById(id);
   const t=(key)=>words[lang][key] ?? key;
   const esc=(v)=>String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -151,6 +154,8 @@
     document.querySelectorAll(".language-button").forEach(el=>{
       const active=el.dataset.lang===lang;el.classList.toggle("active",active);el.setAttribute("aria-pressed",active?"true":"false");
     });
+    if(task){$("workspaceTitle").textContent=t(task);$("workspaceCopy").textContent=t(task+"Desc");$("runButton").querySelector("[data-i18n]").textContent=t("run");}
+    if(lastResult) renderReport(lastResult.kind,lastResult.report);
     if(preview) renderPreview(preview);
   }
   function showTask(next) {
@@ -171,7 +176,7 @@
   function resetResult() {
     $("resultSection").classList.add("hidden");$("repairSection").classList.add("hidden");
     $("repairPreview").classList.add("hidden");$("applyRepairButton").classList.add("hidden");
-    $("repairMessage").textContent="";$("formError").classList.add("hidden");preview=null;
+    $("repairMessage").textContent="";$("formError").classList.add("hidden");preview=null;lastResult=null;
   }
   function bindFile(inputId,labelId,empty="select") {
     $(inputId).addEventListener("change",()=>{
@@ -184,7 +189,7 @@
   async function request(url,form) {
     const response=await fetch(url,{method:"POST",headers:{"X-Fluxus-Token":window.FLUXUS_TOKEN||""},body:form,credentials:"same-origin",cache:"no-store"});
     let data;try{data=await response.json();}catch(_){throw new Error(t("failure"));}
-    if(!response.ok||!data.ok)throw new Error(data.error||t("failure"));return data;
+    if(!response.ok||!data.ok)throw new Error((data.error_code&&words[lang][data.error_code])?t(data.error_code):(data.error||t("failure")));return data;
   }
   function currentForm() {
     const form=new FormData();
@@ -233,6 +238,7 @@
     $("findings").innerHTML=html;
   }
   function renderReport(kind,report) {
+    lastResult={kind,report};
     $("resultSection").classList.remove("hidden");
     const s=report.summary||{}, items=kind==="comparison"?(report.candidate_quality?.issues||[]):(report.issues||[]);
     const errors=kind==="comparison"?Number(s.candidate_quality_errors??s.errors??0):Number(s.errors||0);
