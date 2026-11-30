@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="fluxus-token" content="__FLUXUS_TOKEN__">
+  <meta name="color-scheme" content="light">
+  <title>Fluxus Lima</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Fluxus Lima home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span><strong>Fluxus Lima</strong><small>Catalog assistant</small></span>
+      </a>
+      <div class="local-status"><span class="status-dot"></span><span data-i18n="localStatus">Файлы остаются на компьютере</span></div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <p class="nav-caption" data-i18n="workspace">РАБОЧЕЕ ПРОСТРАНСТВО</p>
+        <button class="nav-item active" type="button" data-mode="audit" aria-pressed="true">
+          <span class="nav-icon">✓</span><span data-i18n="navAudit">Проверить каталог</span>
+        </button>
+        <button class="nav-item" type="button" data-mode="compare" aria-pressed="false">
+          <span class="nav-icon">⇄</span><span data-i18n="navCompare">Сравнить выгрузки</span>
+        </button>
+        <button class="nav-item" type="button" data-mode="template" aria-pressed="false">
+          <span class="nav-icon">▦</span><span data-i18n="navTemplate">Проверить шаблон</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span aria-hidden="true">⌑</span><div><strong data-i18n="privateTitle">Ваши данные под контролем</strong><p data-i18n="privateText">Файлы не отправляются в облако и удаляются после проверки.</p></div></div>
+        <div class="language-switch" role="group" aria-label="Language">
+          <button type="button" data-language="ru" class="selected" aria-pressed="true">RU</button>
+          <button type="button" data-language="en" aria-pressed="false">EN</button>
+        </div>
+        <p class="version">Fluxus Lima · Local alpha</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span data-i18n="breadcrumbHome">Главная</span><span>/</span><strong data-i18n="breadcrumbTask">Проверка каталога</strong></div>
+        <div class="topbar-right"><span class="connection"><span class="status-dot"></span><span data-i18n="connected">Локально подключено</span></span></div>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow" data-i18n="eyebrow">ПРОВЕРКА КАЧЕСТВА ДАННЫХ</p>
+        <h1 data-i18n="headline">Каталоги товаров —<br>без неприятных сюрпризов.</h1>
+        <p class="intro-copy" data-i18n="introCopy">Выберите задачу и добавьте файлы. Fluxus Lima проверит данные и объяснит, что стоит исправить.</p>
+      </section>
+
+      <section class="task-section" aria-labelledby="task-heading">
+        <div class="section-heading">
+          <div><h2 id="task-heading" data-i18n="chooseTask">Что будем делать?</h2><p data-i18n="chooseTaskHint">Начните с одного из трёх сценариев.</p></div>
+          <span class="step-pill" data-i18n="stepOne">ШАГ 1 ИЗ 2</span>
+        </div>
+        <div class="task-grid">
+          <button class="task-card selected" type="button" data-mode="audit" aria-pressed="true">
+            <span class="task-icon green">✓</span><span class="task-title" data-i18n="navAudit">Проверить каталог</span>
+            <span class="task-copy" data-i18n="auditCopy">Найти пустые поля, повторы и некорректные значения.</span>
+            <span class="task-arrow">→</span>
+          </button>
+          <button class="task-card" type="button" data-mode="compare" aria-pressed="false">
+            <span class="task-icon blue">⇄</span><span class="task-title" data-i18n="navCompare">Сравнить выгрузки</span>
+            <span class="task-copy" data-i18n="compareCopy">Увидеть, что изменилось между двумя файлами.</span>
+            <span class="task-arrow">→</span>
+          </button>
+          <button class="task-card" type="button" data-mode="template" aria-pressed="false">
+            <span class="task-icon amber">▦</span><span class="task-title" data-i18n="navTemplate">Проверить шаблон</span>
+            <span class="task-copy" data-i18n="templateCopy">Сверить заполненный Excel с оригинальным шаблоном.</span>
+            <span class="task-arrow">→</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="work-card" aria-labelledby="work-heading">
+        <div class="work-heading">
+          <div><span class="step-number">2</span><div><h2 id="work-heading" data-i18n="addFiles">Добавьте файлы</h2><p data-i18n="addFilesHint">Поддерживаются CSV и XLSX. Исходники не изменяются.</p></div></div>
+        </div>
+        <form id="work-form">
+          <div class="mode-panel" data-panel="audit">
+            <label class="upload-zone" for="audit-file">
+              <input id="audit-file" name="file" type="file" accept=".csv,.xlsx">
+              <span class="upload-symbol">↑</span><strong data-i18n="dropFile">Перетащите файл сюда</strong><span data-i18n="orBrowse">или нажмите, чтобы выбрать на компьютере</span><small data-i18n="fileTypes">CSV или Excel · до 25 МБ</small>
+              <span class="file-selected" data-file-label="audit-file"></span>
+            </label>
+          </div>
+
+          <div class="mode-panel hidden" data-panel="compare">
+            <div class="two-upload">
+              <label class="upload-zone compact" for="baseline-file">
+                <input id="baseline-file" name="baseline" type="file" accept=".csv,.xlsx">
+                <span class="upload-symbol">1</span><strong data-i18n="oldFile">Старая выгрузка</strong><span data-i18n="oldFileHint">Файл, с которым сравниваем</span><small data-i18n="fileTypes">CSV или Excel · до 25 МБ</small>
+                <span class="file-selected" data-file-label="baseline-file"></span>
+              </label>
+              <label class="upload-zone compact" for="candidate-file">
+                <input id="candidate-file" name="candidate" type="file" accept=".csv,.xlsx">
+                <span class="upload-symbol">2</span><strong data-i18n="newFile">Новая выгрузка</strong><span data-i18n="newFileHint">Файл, который нужно проверить</span><small data-i18n="fileTypes">CSV или Excel · до 25 МБ</small>
+                <span class="file-selected" data-file-label="candidate-file"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="mode-panel hidden" data-panel="template">
+            <div class="two-upload">
+              <label class="upload-zone compact" for="template-file">
+                <input id="template-file" name="template" type="file" accept=".xlsx">
+                <span class="upload-symbol">1</span><strong data-i18n="originalTemplate">Оригинальный шаблон</strong><span data-i18n="originalTemplateHint">Пустой XLSX из кабинета продавца</span><small data-i18n="xlsxOnly">Только XLSX · до 25 МБ</small>
+                <span class="file-selected" data-file-label="template-file"></span>
+              </label>
+              <label class="upload-zone compact" for="filled-file">
+                <input id="filled-file" name="candidate" type="file" accept=".xlsx">
+                <span class="upload-symbol">2</span><strong data-i18n="filledTemplate">Заполненный файл</strong><span data-i18n="filledTemplateHint">Файл, который подготовили к загрузке</span><small data-i18n="xlsxOnly">Только XLSX · до 25 МБ</small>
+                <span class="file-selected" data-file-label="filled-file"></span>
+              </label>
+            </div>
+            <div class="inline-options">
+              <label class="check-option"><input type="checkbox" name="audit_data" checked><span data-i18n="alsoAudit">Дополнительно проверить данные товаров</span></label>
+              <div class="advanced-fields">
+                <label><span data-i18n="sheetName">Лист (необязательно)</span><input type="text" name="sheet_name" placeholder="Товары"></label>
+                <label><span data-i18n="headerRow">Строка заголовков (необязательно)</span><input type="number" name="header_row" min="1" max="30" placeholder="Автоматически"></label>
+              </div>
+            </div>
+          </div>
+
+          <details class="advanced-profile">
+            <summary><span data-i18n="advanced">Дополнительные правила (необязательно)</span><span class="optional" data-i18n="optional">необязательно</span></summary>
+            <p data-i18n="profileHint">Загрузите TOML-профиль, если у вас уже настроены свои столбцы, справочники и правила по категориям. Для обычной проверки это не требуется.</p>
+            <label class="profile-input" for="profile-file"><span>＋</span><span data-i18n="chooseProfile">Выбрать профиль .toml</span><input id="profile-file" name="profile" type="file" accept=".toml"><em id="profile-name"></em></label>
+          </details>
+
+          <div class="form-actions">
+            <span class="secure-caption"><span class="status-dot"></span><span data-i18n="localOnly">Обработка выполняется на этом компьютере</span></span>
+            <button class="primary-button" id="run-button" type="submit"><span data-i18n="runCheck">Начать проверку</span><span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+      </section>
+
+      <section id="progress" class="progress-card hidden" aria-live="polite">
+        <span class="spinner"></span><div><strong data-i18n="processing">Анализируем файл…</strong><p data-i18n="processingHint">Не закрывайте вкладку. Файлы обрабатываются локально.</p></div>
+      </section>
+
+      <section id="result" class="result-section hidden" aria-live="polite">
+        <div class="result-heading"><div><p class="eyebrow" data-i18n="resultLabel">РЕЗУЛЬТАТ</p><h2 data-i18n="reportTitle">Отчёт о проверке</h2><p id="result-description"></p></div><button id="download-report" class="secondary-button" type="button"><span>↓</span><span data-i18n="downloadReport">Скачать отчёт</span></button></div>
+        <div id="summary-grid" class="summary-grid"></div>
+        <div class="findings-heading"><div><h3 data-i18n="findings">Что требует внимания</h3><p data-i18n="findingsHint">Ниже — список найденных замечаний.</p></div><span id="finding-count" class="count-pill">0</span></div>
+        <div id="findings-list" class="findings-list"></div>
+        <div id="empty-state" class="empty-state hidden"><span>✓</span><strong data-i18n="allGood">Замечаний не найдено</strong><p data-i18n="allGoodHint">По включённым проверкам файл выглядит хорошо.</p></div>
+        <div class="result-footnote" data-i18n="reportPrivacy">Отчёт не содержит артикулы и значения ячеек товаров.</div>
+      </section>
+
+      <footer class="footer"><span>Fluxus Lima · <span data-i18n="localAssistant">Локальный помощник</span></span><span data-i18n="notOfficial">Проверки помогают найти проблемы, но не гарантируют приём файла маркетплейсом.</span></footer>
+    </main>
+  </div>
+</body>
+</html>
