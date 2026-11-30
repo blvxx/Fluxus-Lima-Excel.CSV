@@ -828,3 +828,34 @@ def test_cli_applies_category_rules_to_candidate_during_comparison(tmp_path):
     assert exit_code == 1
     assert payload["candidate_quality"]["issues"][0]["code"] == "missing_category_required_value"
     assert payload["candidate_quality"]["issues"][0]["column"] == "Color"
+
+
+
+def test_cli_requires_explicit_template_audit_for_category_rules_in_profile(tmp_path, capsys):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    profile = tmp_path / "profile.toml"
+    for path in (template, candidate):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        products.append(["SKU", "Category", "Material"])
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+    profile.write_text(
+        'version = 1\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--profile", str(profile),
+    ])
+
+    assert exit_code == 2
+    assert "--audit-catalog" in capsys.readouterr().err
