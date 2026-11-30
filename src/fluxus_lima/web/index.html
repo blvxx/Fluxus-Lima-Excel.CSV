@@ -105,6 +105,17 @@
                 <span class="file-selected" data-file-label="candidate-file"></span>
               </label>
             </div>
+            <div id="compare-mapping-panel" class="compare-mapping-panel hidden">
+              <div class="mapping-heading">
+                <strong data-i18n="compareMappingTitle">Сопоставление столбцов в двух файлах</strong>
+                <p id="compare-mapping-summary" data-i18n="compareMappingHint">Проверьте, где находятся одинаковые поля в старой и новой выгрузке.</p>
+              </div>
+              <div class="compare-mapping-headings">
+                <span data-i18n="baselineMappingTitle">Старая выгрузка</span>
+                <span data-i18n="candidateMappingTitle">Новая выгрузка</span>
+              </div>
+              <div id="compare-mapping-fields" class="compare-mapping-fields"></div>
+            </div>
           </div>
 
           <div class="mode-panel hidden" data-panel="template">
