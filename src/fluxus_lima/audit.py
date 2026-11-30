@@ -461,9 +461,11 @@ def audit_table(
                                 f"Configured {name} column was not found"))
 
     required_indexes: list[int] = []
+    missing_required_columns: set[str] = set()
     for requested in required_columns or []:
         index = _find_column(headers, requested, "sku")
         if index is None:
+            missing_required_columns.add(normalize_header(requested))
             issues.append(Issue(1, requested, "missing_required_column", "error",
                                 "Configured required column was not found"))
         elif index != sku_idx and index not in required_indexes:
@@ -515,8 +517,11 @@ def audit_table(
                 for field in category_rule_map[category_key]:
                     field_index = _find_column(headers, field, "sku")
                     if field_index is None:
-                        field_key = field.casefold()
-                        if field_key not in missing_category_fields:
+                        field_key = normalize_header(field)
+                        if (
+                            field_key not in missing_category_fields
+                            and field_key not in missing_required_columns
+                        ):
                             missing_category_fields.add(field_key)
                             issues.append(Issue(
                                 1,
@@ -525,7 +530,7 @@ def audit_table(
                                 "error",
                                 "A field required by an active category rule was not found",
                             ))
-                    elif field_index not in indexes:
+                    elif field_index not in indexes and field_index not in required_indexes:
                         indexes.append(field_index)
                 category_field_indexes[category_key] = indexes
 
