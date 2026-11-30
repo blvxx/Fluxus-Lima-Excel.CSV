@@ -55,6 +55,9 @@ Audit a catalog:
 Require non-empty values in selected columns:
 
     fluxus-lima catalog.xlsx --required-column "Название" --required-column "Категория"
+
+Select a worksheet and validate GTIN/EAN check digits:
+
     fluxus-lima catalog.xlsx --sheet "Товары" --validate-gtin
 
 Explicitly map non-standard columns:
@@ -70,7 +73,7 @@ Tune review thresholds:
 
     fluxus-lima before.csv --compare after.csv --price-drop-threshold 35 --stock-drop-threshold 70
 
-Include raw SKU identifiers and changed values only when the report will be handled as confidential data:
+Include raw SKU identifiers, complete added/removed rows, and changed values only when the report will be handled as confidential data:
 
     fluxus-lima before.csv --compare after.csv --include-values --format json
 
