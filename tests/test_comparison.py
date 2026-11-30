@@ -265,8 +265,8 @@ def test_comparison_rejects_multiple_semantic_aliases(tmp_path):
 
 
 def test_numeric_zero_sku_is_matched_as_a_real_identifier(tmp_path):
-    baseline = write_csv(tmp_path / "before.csv", "SKU;Price\\n0;100\\n")
-    candidate = write_csv(tmp_path / "after.csv", "SKU;Price\\n0;120\\n")
+    baseline = write_csv(tmp_path / "before.csv", "SKU;Price\n0;100\n")
+    candidate = write_csv(tmp_path / "after.csv", "SKU;Price\n0;120\n")
 
     report = compare_files(baseline, candidate, price_drop_threshold=50)
 
