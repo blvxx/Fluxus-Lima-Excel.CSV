@@ -642,6 +642,13 @@
     fields.replaceChildren();
     selectedColumnMappings = { ...selectedColumnMappings };
     const headers = Array.isArray(info.columns) ? info.columns : [];
+    const columnOptions = document.getElementById("builder-column-options");
+    columnOptions.replaceChildren();
+    headers.filter(Boolean).forEach((header) => {
+      const option = document.createElement("option");
+      option.value = header;
+      columnOptions.append(option);
+    });
     document.getElementById("mapping-summary").textContent =
       t("columnsFound").replace("{count}", String(headers.length)) +
       " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0));
@@ -678,10 +685,17 @@
       }
       select.addEventListener("change", () => {
         selectedColumnMappings[kind] = select.value;
+        if (kind === "category" && !categoryColumnManuallySet) {
+          document.getElementById("builder-category-column").value = select.value;
+        }
       });
       label.append(caption, select);
       fields.append(label);
     });
+    if (!categoryColumnManuallySet) {
+      document.getElementById("builder-category-column").value =
+        selectedColumnMappings.category || "";
+    }
     panel.classList.toggle("hidden", mode !== "audit");
   }
 
@@ -692,6 +706,10 @@
     if (!file) {
       latestColumnInspection = null;
       selectedColumnMappings = {};
+      document.getElementById("builder-column-options").replaceChildren();
+      if (!categoryColumnManuallySet) {
+        document.getElementById("builder-category-column").value = "";
+      }
       panel.classList.add("hidden");
       return;
     }
