@@ -57,3 +57,4 @@ jobs:
           .venv-smoke/bin/python -m pip install dist/*.whl
           .venv-smoke/bin/fluxus-lima examples/sample_catalog.csv --format json --fail-on never > smoke-report.json
           .venv-smoke/bin/python -c "import json; report = json.load(open('smoke-report.json', encoding='utf-8')); assert report['tool'] == 'Fluxus Lima'; assert report['summary']['total_issues'] > 0"
+          .venv-smoke/bin/python -c "from fluxus_lima.webapp import _asset_path; assert all(_asset_path(name).is_file() for name in ('index.html', 'app.css', 'app.js'))"
