@@ -221,3 +221,43 @@ def test_comparison_can_select_a_named_worksheet(tmp_path):
     assert report.updated[0].sku == "A-1"
     assert report.updated[0].changed_columns == ["Price"]
     assert report.review_flags["large_price_drop"] == 1
+
+
+
+def test_comparison_maps_russian_and_english_semantic_aliases(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Price;Stock;Name\nA-1;100;10;Desk\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "Название;Остаток;Артикул продавца;Цена\n"
+        "Desk;10;A-1;100\n",
+    )
+
+    report = compare_files(baseline, candidate)
+
+    assert report.changed_rows == 0
+    assert report.unchanged_rows == 1
+    assert report.added_columns == []
+    assert report.removed_columns == []
+    assert report.renamed_columns == [
+        "SKU -> Артикул продавца",
+        "Price -> Цена",
+        "Stock -> Остаток",
+        "Name -> Название",
+    ]
+
+
+def test_comparison_rejects_multiple_semantic_aliases(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Price\nA-1;100\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Price;Цена\nA-1;100;100\n",
+    )
+
+    with pytest.raises(ValueError, match="ambiguous_semantic_header"):
+        compare_files(baseline, candidate)
