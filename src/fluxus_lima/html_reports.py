@@ -343,7 +343,7 @@ def render_template_audit_html(
         brand_name=brand_name,
         accent_color=accent_color,
     )
-    section = "\\n".join([
+    section = "\n".join([
         '<section class="panel"><h2>Catalog data-quality audit</h2>',
         f'<p class="meta"><strong>Worksheet:</strong> {_e(audit_report.sheet or "n/a")}</p>',
         '<div class="metrics">',
@@ -360,4 +360,4 @@ def render_template_audit_html(
         'Cell values and SKU identifiers are not included.</p>',
         "</section>",
     ])
-    return document.replace("<footer>", section + "\\n<footer>", 1)
+    return document.replace("<footer>", section + "\n<footer>", 1)
