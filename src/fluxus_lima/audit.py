@@ -206,6 +206,32 @@ def audit_file(
     required_columns: list[str] | None = None,
 ) -> AuditReport:
     path, headers, rows, sheet = read_table(filename)
+    return audit_table(
+        path,
+        headers,
+        rows,
+        sheet,
+        sku_column=sku_column,
+        barcode_column=barcode_column,
+        price_column=price_column,
+        stock_column=stock_column,
+        required_columns=required_columns,
+    )
+
+
+def audit_table(
+    path: Path,
+    headers: list[str],
+    rows: list[list[Any]],
+    sheet: str | None,
+    *,
+    sku_column: str | None = None,
+    barcode_column: str | None = None,
+    price_column: str | None = None,
+    stock_column: str | None = None,
+    required_columns: list[str] | None = None,
+) -> AuditReport:
+    """Audit an already-loaded table without reading the source file again."""
     issues = validate_headers(headers, path.name)
     if not headers:
         issues.append(Issue(1, "", "empty_header", "error", "The file has no header row"))
