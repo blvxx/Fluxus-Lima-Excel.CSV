@@ -534,6 +534,11 @@
       "hidden",
       mode !== "audit" || !latestColumnInspection
     );
+    document.getElementById("compare-mapping-panel").classList.toggle(
+      "hidden",
+      mode !== "compare" || !latestCompareInspection
+    );
+    if (mode === "compare") inspectCompareColumns();
   }
 
   const mappingFields = [
@@ -606,7 +611,7 @@
   }
 
   function collectVisualSettings() {
-    const columns = {};
+    const columns = { ...importedProfileColumns };
     if (mode === "audit") {
       ["sku", "barcode", "price", "stock"].forEach((kind) => {
         const selected = document.querySelector('select[name="' + kind + '_column"]')?.value
@@ -708,7 +713,8 @@
     document.getElementById("builder-brand-name").value = settings.brand_name || "";
     document.getElementById("builder-accent-color").value = settings.accent_color || "";
 
-    selectedColumnMappings = { ...(settings.columns || {}) };
+    importedProfileColumns = { ...(settings.columns || {}) };
+    selectedColumnMappings = { ...importedProfileColumns };
     if (settings.category_column) selectedColumnMappings.category = settings.category_column;
     const profileInput = document.getElementById("profile-file");
     profileInput.value = "";
@@ -1012,8 +1018,17 @@
     }
     if (inspect && (input.id === "audit-file" || input.id === "profile-file")) {
       latestColumnInspection = null;
-      selectedColumnMappings = {};
+      selectedColumnMappings = { ...importedProfileColumns };
       inspectAuditColumns();
+    }
+    if (inspect && (
+      input.id === "baseline-file"
+      || input.id === "candidate-file"
+      || input.id === "profile-file"
+    )) {
+      latestCompareInspection = null;
+      compareColumnMappings = { baseline: {}, candidate: {} };
+      inspectCompareColumns();
     }
   }
 
@@ -1370,6 +1385,16 @@
       data.append("audit_data", form.querySelector('input[name="audit_data"]').checked ? "true" : "false");
       data.append("sheet_name", form.querySelector('input[name="sheet_name"]').value);
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
+    }
+    if (mode === "compare") {
+      ["baseline", "candidate"].forEach((side) => {
+        compareMappingFields.forEach(([kind]) => {
+          const selected = document.querySelector(
+            'select[data-side="' + side + '"][data-kind="' + kind + '"]'
+          )?.value || compareColumnMappings[side][kind] || "";
+          if (selected) data.append(side + "_" + kind + "_column", selected);
+        });
+      });
     }
     let visualSettings;
     try {
