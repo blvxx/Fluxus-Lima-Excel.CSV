@@ -15,12 +15,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from fluxus_lima.cloud.auth import (
-    IdentityProviderUnavailable,
-    InvalidAccessToken,
-    OIDCVerifier,
-    Principal,
-)
+from fluxus_lima.cloud.auth import InvalidAccessToken, Principal
 from fluxus_lima.cloud.models import (
     Workspace,
     WorkspaceInvitation,
@@ -312,7 +307,7 @@ def test_audit_stores_only_safe_report_metadata_and_removes_temp_files(cloud, tm
         finally:
             shutil.rmtree(folder, ignore_errors=True)
 
-    import fluxus_lima.cloud_api as cloud_api
+    from fluxus_lima import cloud_api
 
     monkeypatch.setattr(cloud_api, "_temporary_workspace", temporary_workspace)
     response = client.post(
