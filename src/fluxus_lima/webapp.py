@@ -7,7 +7,6 @@ import html
 import json
 import re
 import secrets
-import sys
 import tempfile
 import webbrowser
 from dataclasses import dataclass
@@ -88,7 +87,7 @@ def _save_upload(
     if part is None and not required:
         return None
     if not isinstance(part, UploadedPart):
-        raise ValueError(f"Choose a file for '{field_name}'.")
+        raise TypeError(f"Choose a file for '{field_name}'.")
     suffix = Path(part.filename).suffix.casefold()
     if suffix not in suffixes:
         expected = ", ".join(sorted(suffixes))
