@@ -91,6 +91,14 @@ jobs:
           test -s release-assets/FluxusLima-windows-x64.zip
           test -s release-assets/FluxusLima-macos.zip
 
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum FluxusLima-windows-x64.zip FluxusLima-macos.zip > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+
       - name: Create GitHub release
         shell: bash
         env:
