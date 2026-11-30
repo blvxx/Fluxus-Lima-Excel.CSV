@@ -575,9 +575,11 @@
     });
 
     const categoryColumn = document.getElementById("builder-category-column").value.trim()
-      || document.querySelector('select[name="category_column"]')?.value
-      || selectedColumnMappings.category
-      || "";
+      || (mode === "audit"
+        ? (document.querySelector('select[name="category_column"]')?.value
+          || selectedColumnMappings.category
+          || "")
+        : "");
     if (categoryRules.length && !categoryColumn) throw new Error(t("chooseCategoryColumn"));
 
     return {
