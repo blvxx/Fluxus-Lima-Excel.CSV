@@ -97,7 +97,7 @@ fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx
 fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx --format html --brand-name "Your Agency" --output preflight.html
 ```
 
-Для нестандартного файла укажите лист с товарами через `--sheet "Data Export"`. Подробнее: [проверка шаблона маркетплейса](docs/marketplace-template-preflight.md).
+Для нестандартной книги укажите лист и строку заголовков: `--sheet "Data Export" --header-row 4`. Подробнее: [проверка шаблона маркетплейса](docs/marketplace-template-preflight.md).
 
 Сравнение старой и новой выгрузки:
 
