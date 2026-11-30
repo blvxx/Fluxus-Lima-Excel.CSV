@@ -26,6 +26,10 @@ The default heuristics are intentionally conservative and visible:
 | `stock_zeroed` | Previous stock was positive and new stock is zero |
 | `large_stock_drop` | Stock decreased by at least 80% |
 | `mass_product_removal` | At least 5 products and at least 10% of baseline rows were removed |
+| `barcode_changed` | An existing SKU now has a different barcode |
+| `barcode_removed` | An existing SKU lost its barcode |
+| `barcode_added` | An existing SKU received a barcode |
+| `product_name_cleared` | A previously populated product name became empty |
 
 Adjust price and stock thresholds with `--price-drop-threshold` and `--stock-drop-threshold`. The thresholds must be greater than 0 and no greater than 100.
 

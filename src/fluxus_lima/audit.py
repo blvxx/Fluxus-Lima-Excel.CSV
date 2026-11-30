@@ -14,6 +14,8 @@ from zipfile import BadZipFile, ZipFile
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from . import __version__
+
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000
 MAX_COLUMNS = 512
@@ -59,7 +61,7 @@ class AuditReport:
     def to_dict(self) -> dict[str, Any]:
         return {
             "tool": "Fluxus Lima",
-            "version": "0.1.0a1",
+            "version": __version__,
             "source": self.source,
             "sheet": self.sheet,
             "rows_checked": self.rows_checked,
@@ -149,6 +151,22 @@ def _detect_csv_encoding(path: Path) -> str:
         return "cp1251"
     return "utf-8-sig"
 
+def _fallback_csv_delimiter(sample: str) -> str:
+    """Choose the most plausible separator when Sniffer cannot parse ragged rows."""
+    best_delimiter = ","
+    best_score = 0
+    for delimiter in ",;\t|":
+        try:
+            rows = csv.reader(sample.splitlines(), delimiter=delimiter)
+            score = sum(max(0, len(row) - 1) for row in rows)
+        except csv.Error:
+            continue
+        if score > best_score:
+            best_delimiter = delimiter
+            best_score = score
+    return best_delimiter
+
+
 def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     try:
         with path.open("r", encoding=_detect_csv_encoding(path), newline="") as stream:
@@ -156,9 +174,12 @@ def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
             stream.seek(0)
             try:
                 dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+                reader = csv.reader(stream, dialect)
             except csv.Error:
-                dialect = csv.excel
-            reader = csv.reader(stream, dialect)
+                # Sniffer often rejects inconsistent row widths. Still infer the
+                # separator so the audit can report malformed rows rather than
+                # treating each physical line as one cell.
+                reader = csv.reader(stream, delimiter=_fallback_csv_delimiter(sample))
             try:
                 headers = next(reader)
             except StopIteration:
@@ -269,10 +290,24 @@ def _cell(row: list[Any], index: int | None) -> Any:
     return None if index is None or index >= len(row) else row[index]
 
 
+def _gtin_digits(value: str) -> str | None:
+    """Return compact digits for a supported GTIN length, otherwise None."""
+    digits = re.sub(r"[\s-]", "", value)
+    if digits.isdigit() and len(digits) in {8, 12, 13, 14}:
+        return digits
+    return None
+
+
+def _barcode_key(value: str) -> str:
+    """Normalize GTIN formatting while preserving non-GTIN seller-specific codes."""
+    digits = _gtin_digits(value)
+    return digits if digits is not None else value.strip().casefold()
+
+
 def _is_valid_gtin(value: str) -> bool | None:
     """Return None for non-GTIN values, otherwise validate the standard check digit."""
-    digits = re.sub(r"[\\s-]", "", value)
-    if not digits.isdigit() or len(digits) not in {8, 12, 13, 14}:
+    digits = _gtin_digits(value)
+    if digits is None:
         return None
     payload = digits[:-1]
     weighted_sum = sum(
@@ -416,7 +451,17 @@ def audit_table(
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
 
     for row_number, row in enumerate(rows, start=2):
-        sku = str(_cell(row, sku_idx) or "").strip()
+        if len(row) != len(headers):
+            issues.append(Issue(
+                row_number,
+                "row",
+                "row_column_count_mismatch",
+                "error",
+                f"Row contains {len(row)} cells; header contains {len(headers)} columns",
+            ))
+
+        sku_value = _cell(row, sku_idx)
+        sku = "" if sku_value is None else str(sku_value).strip()
         if not sku:
             issues.append(Issue(row_number, headers[sku_idx], "empty_sku", "error",
                                 "SKU is empty"))
@@ -434,9 +479,12 @@ def audit_table(
                     "Required value is empty",
                 ))
 
-        barcode = str(_cell(row, barcode_idx) or "").strip() if barcode_idx is not None else ""
+        barcode_value = _cell(row, barcode_idx)
+        barcode = (
+            "" if barcode_value is None else str(barcode_value).strip()
+        ) if barcode_idx is not None else ""
         if barcode:
-            seen_barcodes[barcode].append(row_number)
+            seen_barcodes[_barcode_key(barcode)].append(row_number)
             if validate_gtin:
                 gtin_valid = _is_valid_gtin(barcode)
                 if gtin_valid is None:

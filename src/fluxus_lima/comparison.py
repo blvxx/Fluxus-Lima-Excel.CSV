@@ -7,9 +7,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .audit import (
     ALIASES,
     AuditReport,
+    _barcode_key,
     _find_column,
     _number,
     audit_table,
@@ -78,7 +80,7 @@ class ComparisonReport:
 
         return {
             "tool": "Fluxus Lima",
-            "version": "0.1.0a1",
+            "version": __version__,
             "mode": "comparison",
             "baseline": self.baseline,
             "candidate": self.candidate,
@@ -129,7 +131,7 @@ def _index_rows(
     blank_sku_rows = 0
     for row_number, row in enumerate(rows, start=2):
         sku_value = row[sku_index] if sku_index < len(row) else None
-        sku = str(sku_value or "").strip()
+        sku = "" if sku_value is None else str(sku_value).strip()
         if not sku:
             blank_sku_rows += 1
             continue
@@ -148,6 +150,7 @@ def _normalized_value(
     value: Any,
     column: str,
     numeric_columns: set[str],
+    barcode_columns: set[str],
 ) -> str:
     if value is None:
         return ""
@@ -156,7 +159,14 @@ def _normalized_value(
         number = _number(value)
         if number is not None:
             return format(number.normalize(), "f")
+    if normalized_column in barcode_columns:
+        return _barcode_key(str(value).strip())
     return str(value).strip()
+
+
+def _sku_text(value: Any) -> str:
+    """Format an identifier without treating numeric zero as an empty value."""
+    return "" if value is None else str(value).strip()
 
 
 def _value_text(value: Any) -> str:
@@ -172,12 +182,13 @@ def _changed_values(
     new_values: dict[str, Any],
     columns: list[str],
     numeric_columns: set[str],
+    barcode_columns: set[str],
 ) -> list[str]:
     return [
         column
         for column in columns
-        if _normalized_value(old_values.get(column), column, numeric_columns)
-        != _normalized_value(new_values.get(column), column, numeric_columns)
+        if _normalized_value(old_values.get(column), column, numeric_columns, barcode_columns)
+        != _normalized_value(new_values.get(column), column, numeric_columns, barcode_columns)
     ]
 
 
@@ -261,6 +272,10 @@ def compare_files(
     new_stock_idx = _find_column(new_headers, stock_column, "stock")
     base_price_idx = _find_column(base_headers, price_column, "price")
     base_stock_idx = _find_column(base_headers, stock_column, "stock")
+    new_barcode_idx = _find_column(new_headers, barcode_column, "barcode")
+    base_barcode_idx = _find_column(base_headers, barcode_column, "barcode")
+    new_name_idx = _find_column(new_headers, None, "name")
+    base_name_idx = _find_column(base_headers, None, "name")
     numeric_columns = {
         normalize_header(headers[index])
         for headers, index in (
@@ -275,6 +290,14 @@ def compare_files(
         for kind in ("price", "stock")
         for alias in ALIASES[kind]
     }
+    barcode_columns = {
+        normalize_header(headers[index])
+        for headers, index in (
+            (base_headers, base_barcode_idx),
+            (new_headers, new_barcode_idx),
+        )
+        if index is not None
+    } | {normalize_header(alias) for alias in ALIASES["barcode"]}
 
     ambiguous = base_ambiguous | new_ambiguous
     base_keys = set(base_map) - ambiguous
@@ -296,7 +319,7 @@ def compare_files(
     for key in sorted(added_keys):
         row_number, values = new_map[key]
         added.append(RowChange(
-            sku=str(values.get(new_headers[sku_index_new]) or ""),
+            sku=_sku_text(values.get(new_headers[sku_index_new])),
             baseline_row=None,
             candidate_row=row_number,
             changed_columns=list(new_headers),
@@ -307,7 +330,7 @@ def compare_files(
     for key in sorted(removed_keys):
         row_number, values = base_map[key]
         removed.append(RowChange(
-            sku=str(values.get(base_headers[sku_index_base]) or ""),
+            sku=_sku_text(values.get(base_headers[sku_index_base])),
             baseline_row=row_number,
             candidate_row=None,
             changed_columns=list(base_headers),
@@ -326,7 +349,13 @@ def compare_files(
                 new_values_raw.get(candidate_column) if candidate_column is not None else None
             )
 
-        changed_columns = _changed_values(old_values, new_values, all_columns, numeric_columns)
+        changed_columns = _changed_values(
+            old_values,
+            new_values,
+            all_columns,
+            numeric_columns,
+            barcode_columns,
+        )
         if not changed_columns:
             unchanged += 1
             continue
@@ -362,10 +391,30 @@ def compare_files(
             elif drop >= Decimal(str(stock_drop_threshold)):
                 add_flag("large_stock_drop", row_flags)
 
+        if base_barcode_idx is not None and new_barcode_idx is not None:
+            old_barcode_value = old_values.get(base_headers[base_barcode_idx])
+            new_barcode_value = new_values_raw.get(new_headers[new_barcode_idx])
+            old_barcode = "" if old_barcode_value is None else str(old_barcode_value).strip()
+            new_barcode = "" if new_barcode_value is None else str(new_barcode_value).strip()
+            if old_barcode and new_barcode and _barcode_key(old_barcode) != _barcode_key(new_barcode):
+                add_flag("barcode_changed", row_flags)
+            elif old_barcode and not new_barcode:
+                add_flag("barcode_removed", row_flags)
+            elif new_barcode and not old_barcode:
+                add_flag("barcode_added", row_flags)
+
+        if base_name_idx is not None and new_name_idx is not None:
+            old_name_value = old_values.get(base_headers[base_name_idx])
+            new_name_value = new_values_raw.get(new_headers[new_name_idx])
+            old_name = "" if old_name_value is None else str(old_name_value).strip()
+            new_name = "" if new_name_value is None else str(new_name_value).strip()
+            if old_name and not new_name:
+                add_flag("product_name_cleared", row_flags)
+
         before = {column: _value_text(old_values.get(column)) for column in changed_columns}
         after = {column: _value_text(new_values.get(column)) for column in changed_columns}
         updated.append(RowChange(
-            sku=str(old_values.get(base_headers[sku_index_base]) or ""),
+            sku=_sku_text(old_values.get(base_headers[sku_index_base])),
             baseline_row=base_row_number,
             candidate_row=new_row_number,
             changed_columns=changed_columns,

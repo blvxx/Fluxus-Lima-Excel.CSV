@@ -1,5 +1,7 @@
 # Fluxus Lima
 
+Русская версия: [README.ru.md](README.ru.md).
+
 **Local-first quality checks and change detection for Excel/CSV product catalogs.**
 
 Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 1C integrators catch data-quality problems before bulk uploads and identify risky changes between catalog exports.
@@ -16,6 +18,7 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 - Validate numeric prices and stock quantities, including common Russian decimal formats.
 - Flag negative prices/stock and fractional stock values.
 - Require non-empty values in user-selected columns.
+- Detect CSV/XLSX rows whose cell count does not match the header.
 - Produce JSON, Markdown, or standalone offline HTML reports.
 - Brand HTML reports with an agency name and accent color using a TOML profile or CLI options.
 - Return CI-friendly exit codes.
@@ -32,6 +35,7 @@ Compare an older snapshot with a newer export:
 - Detect added and removed columns.
 - Flag prices changed to zero and large price drops.
 - Flag stock changed to zero and large stock drops.
+- Flag barcode changes/removals/additions and product names cleared between snapshots.
 - Warn about mass product removal.
 - Run quality checks against the candidate catalog.
 - Skip duplicate SKU groups rather than guessing which rows match.
@@ -128,7 +132,7 @@ The CLI also works as a module:
 ## Current limitations
 
 - XLSX: only the first worksheet is checked by default; use `--sheet` to select another. Formula cells use cached values saved in the workbook; Fluxus Lima does not recalculate formulas.
-- CSV: delimiter detection supports comma, semicolon, tab, and pipe; encoding detection supports UTF-8, UTF-8 BOM, UTF-16/32 BOM, and Windows-1251 fallback.
+- CSV: delimiter detection supports comma, semicolon, tab, and pipe, including a frequency-based fallback for inconsistent row widths; encoding detection supports UTF-8, UTF-8 BOM, UTF-16/32 BOM, and Windows-1251 fallback.
 - Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
 - SKU matching is trimmed and case-insensitive.
 - Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
