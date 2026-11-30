@@ -203,6 +203,7 @@ def audit_file(
     barcode_column: str | None = None,
     price_column: str | None = None,
     stock_column: str | None = None,
+    required_columns: list[str] | None = None,
 ) -> AuditReport:
     path, headers, rows, sheet = read_table(filename)
     issues = validate_headers(headers, path.name)
@@ -231,6 +232,15 @@ def audit_file(
             issues.append(Issue(1, requested, "missing_column", "warning",
                                 f"Configured {name} column was not found"))
 
+    required_indexes: list[int] = []
+    for requested in required_columns or []:
+        index = _find_column(headers, requested, "sku")
+        if index is None:
+            issues.append(Issue(1, requested, "missing_required_column", "error",
+                                "Configured required column was not found"))
+        elif index != sku_idx and index not in required_indexes:
+            required_indexes.append(index)
+
     seen_skus: dict[str, list[int]] = defaultdict(list)
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
 
@@ -241,6 +251,17 @@ def audit_file(
                                 "SKU is empty"))
         else:
             seen_skus[sku.casefold()].append(row_number)
+
+        for column_index in required_indexes:
+            value = _cell(row, column_index)
+            if value is None or str(value).strip() == "":
+                issues.append(Issue(
+                    row_number,
+                    headers[column_index],
+                    "missing_required_value",
+                    "error",
+                    "Required value is empty",
+                ))
 
         barcode = str(_cell(row, barcode_idx) or "").strip() if barcode_idx is not None else ""
         if barcode:
