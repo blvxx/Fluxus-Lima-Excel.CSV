@@ -293,3 +293,34 @@ button:focus-visible, .advanced-profile summary:focus-visible,
   .fix-values { grid-template-columns: 1fr; }
   .fix-arrow { text-align: left; }
 }
+
+
+.mapping-panel {
+  margin-top: 15px;
+  padding: 13px;
+  border: 1px solid #e6ebf2;
+  border-radius: 9px;
+  background: #f9fbfe;
+}
+.mapping-heading strong { display: block; font-size: 10px; }
+.mapping-heading p { margin: 5px 0 0; color: #8491a3; font-size: 9px; line-height: 1.45; }
+.mapping-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mapping-field { display: grid; gap: 6px; min-width: 0; }
+.mapping-field > span { color: #5e6f85; font-size: 9px; font-weight: 650; }
+.mapping-select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #dfe6ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #34445a;
+  font-size: 10px;
+}
+.mapping-select:focus-visible { outline: 2px solid #477fc4; outline-offset: 2px; }
+@media (max-width: 780px) {
+  .mapping-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .mapping-fields { grid-template-columns: 1fr; }
+}
