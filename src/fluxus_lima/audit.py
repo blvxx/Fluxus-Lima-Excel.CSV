@@ -582,7 +582,7 @@ def audit_table(
                 str(category_value).strip().casefold()
                 if category_value is not None else ""
             )
-            if not category_key and sku:
+            if not category_key and sku and category_idx not in required_indexes:
                 issues.append(Issue(
                     row_number,
                     headers[category_idx],
