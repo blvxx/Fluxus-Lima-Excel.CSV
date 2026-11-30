@@ -86,7 +86,7 @@ def preview_whitespace_fixes(
         if sheet_name:
             raise ValueError("Worksheet selection is only available for XLSX files")
         _, headers, rows, _ = read_table(path)
-        proposals = _proposals(headers, rows)
+        proposals, total_fixes = _proposals(headers, rows)
     elif suffix == ".xlsx":
         _validate_xlsx_container(path)
         try:
@@ -122,7 +122,7 @@ def preview_whitespace_fixes(
                 if total_cells > MAX_DATA_CELLS:
                     raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
                 rows.append(row)
-            proposals = _proposals(headers, rows)
+            proposals, total_fixes = _proposals(headers, rows)
         finally:
             workbook.close()
     else:
@@ -133,10 +133,10 @@ def preview_whitespace_fixes(
         "source_name": path.name,
         "sheet": sheet_name,
         "fix_type": "trim_surrounding_whitespace",
-        "fixes": [proposal.__dict__ for proposal in proposals[:MAX_FIX_PROPOSALS]],
-        "total_fixes": len(proposals),
-        "shown_fixes": min(len(proposals), MAX_FIX_PROPOSALS),
-        "truncated": len(proposals) > MAX_FIX_PROPOSALS,
+        "fixes": [proposal.__dict__ for proposal in proposals],
+        "total_fixes": total_fixes,
+        "shown_fixes": len(proposals),
+        "truncated": total_fixes > MAX_FIX_PROPOSALS,
         "privacy": {
             "preview_contains_cell_values": True,
             "note": (
@@ -147,11 +147,18 @@ def preview_whitespace_fixes(
     }
 
 
-def _proposals(headers: list[str], rows: list[list[Any]]) -> list[FixPreview]:
+def _proposals(
+    headers: list[str],
+    rows: list[list[Any]],
+) -> tuple[list[FixPreview], int]:
     proposals: list[FixPreview] = []
+    total_fixes = 0
     for row_number, row in enumerate(rows, start=2):
         for index, value in enumerate(row):
             if index >= len(headers) or not _is_trim_candidate(value):
+                continue
+            total_fixes += 1
+            if len(proposals) >= MAX_FIX_PROPOSALS:
                 continue
             proposals.append(FixPreview(
                 fix_id=f"{row_number}:{index + 1}",
@@ -160,10 +167,7 @@ def _proposals(headers: list[str], rows: list[list[Any]]) -> list[FixPreview]:
                 before=value,
                 after=value.strip(),
             ))
-            if len(proposals) > MAX_FIX_PROPOSALS:
-                return proposals
-    return proposals
-
+    return proposals, total_fixes
 
 def apply_whitespace_fixes(
     filename: str | Path,
@@ -218,19 +222,22 @@ def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
         stream.seek(0)
         try:
             dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            delimiter = dialect.delimiter
         except csv.Error:
             dialect = csv.excel
-            dialect.delimiter = _fallback_csv_delimiter(sample)
+            delimiter = _fallback_csv_delimiter(sample)
         rows = list(csv.reader(stream, dialect))
 
-    selected = {
-        tuple(int(piece) for piece in fix_id.split(":"))
-        for fix_id in selected_fix_ids
-    }
+    selected_by_row: dict[int, list[int]] = {}
+    for fix_id in selected_fix_ids:
+        row_number, column_number = (
+            int(piece) for piece in fix_id.split(":")
+        )
+        selected_by_row.setdefault(row_number, []).append(column_number)
     output = io.StringIO(newline="")
     writer = csv.writer(
         output,
-        delimiter=dialect.delimiter,
+        delimiter=delimiter,
         quotechar=dialect.quotechar,
         doublequote=dialect.doublequote,
         escapechar=dialect.escapechar,
@@ -239,12 +246,13 @@ def _apply_csv(path: Path, selected_fix_ids: list[str]) -> bytes:
         lineterminator="\r\n" if "\r\n" in sample else "\n",
     )
     for row_number, row in enumerate(rows, start=1):
-        for (fix_row, fix_column) in selected:
-            if fix_row == row_number and 1 <= fix_column <= len(row):
-                value = row[fix_column - 1]
-                if not _is_trim_candidate(value):
-                    raise ValueError("A selected cell no longer matches its preview. Preview again.")
-                row[fix_column - 1] = value.strip()
+        for fix_column in selected_by_row.get(row_number, []):
+            if not 1 <= fix_column <= len(row):
+                raise ValueError("A selected cell no longer exists. Preview again.")
+            value = row[fix_column - 1]
+            if not _is_trim_candidate(value):
+                raise ValueError("A selected cell no longer matches its preview. Preview again.")
+            row[fix_column - 1] = value.strip()
         writer.writerow(row)
 
     # Re-encode with the detected source encoding, preserving BOM behavior where present.
