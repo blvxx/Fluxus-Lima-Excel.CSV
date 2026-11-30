@@ -12,7 +12,7 @@ from .audit import (
     AuditReport,
     _find_column,
     _number,
-    audit_file,
+    audit_table,
     normalize_header,
     read_table,
     validate_headers,
@@ -197,7 +197,7 @@ def compare_files(
         raise ValueError("Stock drop threshold must be greater than 0 and at most 100")
 
     base_path, base_headers, base_rows, _ = read_table(baseline_file)
-    new_path, new_headers, new_rows, _ = read_table(candidate_file)
+    new_path, new_headers, new_rows, new_sheet = read_table(candidate_file)
 
     base_header_issues = validate_headers(base_headers, base_path.name)
     new_header_issues = validate_headers(new_headers, new_path.name)
@@ -216,7 +216,9 @@ def compare_files(
         base_headers, base_rows, sku_index_base
     )
     new_map, new_ambiguous, _ = _index_rows(new_headers, new_rows, sku_index_new)
-    candidate_quality = audit_file(candidate_file, sku_column=sku_column)
+    candidate_quality = audit_table(
+        new_path, new_headers, new_rows, new_sheet, sku_column=sku_column
+    )
 
     base_columns = {normalize_header(column): column for column in base_headers}
     new_columns = {normalize_header(column): column for column in new_headers}
