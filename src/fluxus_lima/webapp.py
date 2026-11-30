@@ -190,7 +190,7 @@ def _process_form(
         for key in ("sku", "barcode", "price", "stock", "category"):
             value = fields.get(f"{key}_column", "")
             if not isinstance(value, str):
-                raise ValueError("A column mapping is invalid.")
+                raise TypeError("A column mapping is invalid.")
             if value.strip():
                 column_overrides[key] = value.strip()
         return audit_catalog(
