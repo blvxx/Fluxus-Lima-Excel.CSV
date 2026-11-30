@@ -24,9 +24,13 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 
 ## Current workflows
 
+### Header inspection and guided mapping
+
+POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. It does not return product cell values. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
+
 ### Catalog audit
 
-POST /api/audit accepts one CSV/XLSX file and an optional TOML profile. The application service calls audit_file() and returns the existing structured report.
+POST /api/audit accepts one CSV/XLSX file, an optional TOML profile, and optional per-run column overrides. The application service calls audit_file() and returns the existing structured report.
 
 ### Snapshot comparison
 
