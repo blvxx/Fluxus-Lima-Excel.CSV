@@ -122,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
                 sku_column=args.sku_column,
                 price_drop_threshold=args.price_drop_threshold,
                 stock_drop_threshold=args.stock_drop_threshold,
+                required_columns=args.required_column,
             )
             content = (
                 render_comparison_json(report, include_values=args.include_values)
