@@ -13,6 +13,7 @@ Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.t
     barcode = "Штрихкод"
     price = "Цена"
     stock = "Остаток"
+    category = "Категория"
     required = ["Название", "Категория"]
 
     [validation]
@@ -21,6 +22,10 @@ Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.t
     [validation.allowed_values]
     "Категория" = ["Мебель", "Освещение", "Текстиль"]
     "Цвет" = ["Белый", "Чёрный", "Серый"]
+
+    [validation.category_rules]
+    "Мебель" = ["Материал", "Цвет"]
+    "Электроника" = ["Мощность", "Тип питания"]
 
     [comparison]
     price_drop_threshold = 35
@@ -46,6 +51,20 @@ The optional `[validation.allowed_values]` table maps a column name to its allow
 - Each profile supports at most 100 dictionary columns and 500 allowed values per column.
 
 These are user-supplied workflow rules, not official or automatically synchronized marketplace dictionaries. The same profile rules apply to normal audits, candidate quality checks in snapshot comparisons, and template preflight when used with `--audit-catalog`.
+
+### Conditional required fields by category
+
+Set `columns.category` to the category column, then define `[validation.category_rules]` as a table from category values to the columns required for that category. In the example above, a `Мебель` row must contain both `Материал` and `Цвет`; an `Электроника` row must contain `Мощность` and `Тип питания`.
+
+- Category names are trimmed and compared case-insensitively.
+- Only categories listed in `category_rules` activate conditional checks. Other categories are left alone; use `allowed_values` as well when the category vocabulary itself must be restricted.
+- A non-empty SKU with a blank category produces `missing_category_value` while category rules are enabled.
+- If an active category requires a column that is absent from the workbook, the report produces `missing_category_required_column`.
+- An empty required cell for a matching category produces `missing_category_required_value`.
+- A rule for a category that does not occur in the workbook does not require that category's columns to exist.
+- Each profile supports at most 100 categories and 100 required fields per category.
+
+Use `--category-column` to override the profile's category-column mapping for one run. These rules are configurable workflow checks, not official marketplace category requirements or a substitute for seller-account validation.
 
 Profiles are limited to 256 KiB and are parsed with Python's standard-library TOML parser. No code execution, external dependency, network access, or dynamic plugin loading is involved.
 
