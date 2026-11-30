@@ -195,7 +195,7 @@
       mappingSku: "Артикул товара", mappingBarcode: "Штрихкод", mappingPrice: "Цена",
       mappingStock: "Остаток", mappingCategory: "Категория",
       autoDetect: "Автоматически", notSelected: "Не найдено — выберите вручную",
-      columnsFound: "Найдено столбцов: {count}. Значения товаров не читаются для этого шага.",
+      columnsFound: "Найдено столбцов: {count}. В сопоставлении показываются только заголовки, не значения товаров.",
       mappingScanning: "Изучаем названия столбцов…", mappingHeaderRows: "Строк с данными: {count}"
     },
     en: {
@@ -367,7 +367,7 @@
       mappingSku: "Product SKU", mappingBarcode: "Barcode", mappingPrice: "Price",
       mappingStock: "Stock", mappingCategory: "Category",
       autoDetect: "Automatic", notSelected: "Not detected — choose manually",
-      columnsFound: "Columns found: {count}. Product values are not read for this step.",
+      columnsFound: "Columns found: {count}. Only column headings are shown; product values are not displayed.",
       mappingScanning: "Inspecting column names…", mappingHeaderRows: "Data rows: {count}"
     }
   };
