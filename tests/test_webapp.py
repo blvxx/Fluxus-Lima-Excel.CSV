@@ -323,3 +323,117 @@ def test_process_form_passes_manual_column_overrides_to_catalog_audit(tmp_path):
 
     assert result["summary"]["errors"] == 1
     assert result["issues"][0]["code"] == "invalid_price"
+
+
+
+def test_process_form_builds_visual_category_rules_without_a_toml_upload(tmp_path):
+    result = _process_form(
+        "/api/audit",
+        {
+            "file": UploadedPart(
+                "file",
+                "catalog.csv",
+                b"SKU;Category;Material;Color\nA-1;Furniture;Wood;\n",
+            ),
+            "rules": json.dumps({
+                "columns": {"sku": "SKU"},
+                "required_columns": [],
+                "allowed_values": [
+                    {"column": "Category", "values": ["Furniture", "Electronics"]},
+                ],
+                "category_column": "Category",
+                "category_rules": [
+                    {"category": "Furniture", "required_fields": ["Material", "Color"]},
+                ],
+            }),
+        },
+        tmp_path,
+    )
+
+    assert result["summary"]["errors"] == 1
+    assert result["issues"][0]["code"] == "missing_category_required_value"
+    assert result["issues"][0]["column"] == "Color"
+
+
+def test_process_form_rejects_mixing_uploaded_and_visual_profiles(tmp_path):
+    with pytest.raises(ValueError, match="either an uploaded TOML profile or the visual rules"):
+        _process_form(
+            "/api/audit",
+            {
+                "file": UploadedPart("file", "catalog.csv", b"SKU\nA-1\n"),
+                "profile": UploadedPart("profile", "custom.toml", b"version = 1\n"),
+                "rules": json.dumps({}),
+            },
+            tmp_path,
+        )
+
+
+def test_visual_profile_export_returns_reusable_toml_artifact(tmp_path):
+    result = _process_form(
+        "/api/profile/export",
+        {
+            "rules": json.dumps({
+                "required_columns": ["Название"],
+                "allowed_values": [
+                    {"column": "Цвет", "values": ["Белый", "Чёрный"]},
+                ],
+            }),
+        },
+        tmp_path,
+    )
+
+    assert isinstance(result, ProfileArtifact)
+    assert b'version = 1' in result.content
+    assert b'"\u0426\u0432\u0435\u0442"' not in result.content
+    assert '["Белый", "Чёрный"]'.encode("utf-8") in result.content
+
+
+def test_loopback_server_downloads_a_profile_created_in_the_visual_editor():
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    boundary = "fluxus-profile-export-boundary"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+
+        body = _multipart(
+            boundary,
+            [
+                (
+                    "rules",
+                    None,
+                    json.dumps({
+                        "required_columns": ["Название"],
+                        "category_column": "Категория",
+                        "category_rules": [
+                            {"category": "Мебель", "required_fields": ["Материал", "Цвет"]},
+                        ],
+                    }).encode("utf-8"),
+                )
+            ],
+        )
+        request = urllib.request.Request(
+            base_url + "/api/profile/export",
+            data=body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "X-Fluxus-Token": match.group(1),
+                "Origin": base_url,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            document = response.read().decode("utf-8")
+            assert response.headers["Content-Disposition"] == (
+                'attachment; filename="fluxus-lima-profile.toml"'
+            )
+            assert response.headers["Content-Type"].startswith("application/toml")
+        assert '"Мебель" = ["Материал", "Цвет"]' in document
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
