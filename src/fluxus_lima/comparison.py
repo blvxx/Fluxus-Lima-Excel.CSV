@@ -190,6 +190,7 @@ def compare_files(
     stock_drop_threshold: float = 80.0,
     required_columns: list[str] | None = None,
     sheet_name: str | None = None,
+    validate_gtin: bool = False,
 ) -> ComparisonReport:
     """Compare two snapshots by unique SKU and flag potentially risky changes.
 
@@ -231,6 +232,7 @@ def compare_files(
         price_column=price_column,
         stock_column=stock_column,
         required_columns=required_columns,
+        validate_gtin=validate_gtin,
     )
 
     base_columns = {normalize_header(column): column for column in base_headers}
