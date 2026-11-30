@@ -281,19 +281,49 @@ def test_numeric_zero_sku_is_matched_as_a_real_identifier(tmp_path):
 
 
 
-def test_comparison_flags_barcode_changes_and_cleared_product_names(tmp_path):
+def test_comparison_flags_barcode_changes_additions_removals_and_cleared_names(tmp_path):
     baseline = write_csv(
         tmp_path / "before.csv",
-        "SKU;Barcode;Name;Price\nA;4006381333931;Desk;100\n",
+        "SKU;Barcode;Name;Price\n"
+        "A;4006381333931;Desk;100\n"
+        "B;4600000000002;Chair;100\n"
+        "C;;Table;100\n",
     )
     candidate = write_csv(
         tmp_path / "after.csv",
-        "SKU;Barcode;Name;Price\nA;4006381333932;;100\n",
+        "SKU;Barcode;Name;Price\n"
+        "A;4006381333932;;100\n"
+        "B;;Chair;100\n"
+        "C;4600000000003;Table;100\n",
     )
 
     report = compare_files(baseline, candidate)
 
-    assert len(report.updated) == 1
-    assert report.updated[0].changed_columns == ["Barcode", "Name"]
+    assert len(report.updated) == 3
     assert report.updated[0].flags == ["barcode_changed", "product_name_cleared"]
-    assert report.review_flags == {"barcode_changed": 1, "product_name_cleared": 1}
+    assert report.updated[1].flags == ["barcode_removed"]
+    assert report.updated[2].flags == ["barcode_added"]
+    assert report.review_flags == {
+        "barcode_changed": 1,
+        "product_name_cleared": 1,
+        "barcode_removed": 1,
+        "barcode_added": 1,
+    }
+
+
+def test_comparison_ignores_gtin_formatting_only_changes(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Barcode;Price\nA;4006381333931;100\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Barcode;Price\nA;4006 3813-3393 1;100\n",
+    )
+
+    report = compare_files(baseline, candidate)
+
+    assert report.changed_rows == 0
+    assert report.unchanged_rows == 1
+    assert report.updated == []
+    assert report.review_flags == {}
