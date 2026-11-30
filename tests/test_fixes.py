@@ -237,3 +237,14 @@ def test_xlsx_explicit_replacements_are_previewed_and_applied_without_changing_s
     finally:
         corrected.close()
         original.close()
+
+
+
+@pytest.mark.parametrize("target", ["=HYPERLINK(\"https://example.invalid\")", "+SUM(1,2)", "-1+2", "@SUM(1,2)"])
+def test_explicit_replacements_reject_formula_like_targets(target):
+    from fluxus_lima.fixes import validate_replacement_rules
+
+    with pytest.raises(ValueError, match="formula-like"):
+        validate_replacement_rules([
+            {"column": "Value", "from_value": "legacy", "to_value": target},
+        ])
