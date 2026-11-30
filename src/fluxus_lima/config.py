@@ -153,10 +153,15 @@ def load_profile(filename: str | Path) -> CatalogProfile:
             raise ValueError(
                 f"validation.allowed_values.{column} must contain non-empty strings"
             )
-        normalized_values = tuple(
-            dict.fromkeys(item.strip() for item in values)
-        )
-        allowed_values.append((column.strip(), normalized_values))
+        normalized_values_list: list[str] = []
+        seen_values: set[str] = set()
+        for item in values:
+            normalized_item = item.strip()
+            key = normalized_item.casefold()
+            if key not in seen_values:
+                seen_values.add(key)
+                normalized_values_list.append(normalized_item)
+        allowed_values.append((column.strip(), tuple(normalized_values_list)))
 
     accent_color = validate_accent_color(report.get("accent_color", DEFAULT_ACCENT_COLOR))
 
