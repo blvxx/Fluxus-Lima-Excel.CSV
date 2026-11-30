@@ -185,6 +185,7 @@
       mappingStockShort: "Остаток",
       mappingCategoryShort: "Категория",
       compareInspecting: "Сопоставляем заголовки двух файлов…",
+      compareMappingUnavailable: "Не удалось сопоставить столбцы двух файлов. Проверьте файлы и повторите попытку.",
       autoSuggested: "Автоматическое распознавание",
       noSemanticMatch: "Не найдено — выберите вручную",
       visualRulesTitle: "Настроить свои правила",
@@ -383,6 +384,7 @@
       mappingStockShort: "Stock",
       mappingCategoryShort: "Category",
       compareInspecting: "Comparing column headings in both files…",
+      compareMappingUnavailable: "Could not map columns in both files. Check the files and try again.",
       autoSuggested: "Automatic detection",
       noSemanticMatch: "Not detected — choose manually",
       visualRulesTitle: "Set up your own checks",
@@ -1370,6 +1372,13 @@
     event.preventDefault();
     errorBox.classList.add("hidden");
     if (!requiredFilesPresent()) return;
+    if (mode === "compare" && !latestCompareInspection) {
+      await inspectCompareColumns();
+      if (!latestCompareInspection) {
+        showError(t("compareMappingUnavailable"));
+        return;
+      }
+    }
     const endpoint = mode === "audit" ? "/api/audit" : mode === "compare" ? "/api/compare" : "/api/template";
     const data = new FormData();
     const activeInputs = mode === "audit"
