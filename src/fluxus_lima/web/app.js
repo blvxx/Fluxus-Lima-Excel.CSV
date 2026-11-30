@@ -682,6 +682,7 @@
   async function clearHistory() {
     if (historyRecordCount === 0 || !window.confirm(t("historyClearConfirm"))) return;
     const data = new FormData();
+    data.append("clear_history", "true");
     try {
       await historyRequest("/api/history/clear", { method: "POST", body: data });
       await refreshHistory();
