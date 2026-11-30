@@ -19,6 +19,7 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 - Flag negative prices/stock and fractional stock values.
 - Require non-empty values in user-selected columns.
 - Validate configured category, color, status, and other fields against per-column allowed-value lists in a TOML profile.
+- Require different attributes for selected product categories, such as material and color for furniture or power and power type for electronics, using user-maintained TOML rules.
 - Detect CSV/XLSX rows whose cell count does not match the header.
 - Produce JSON, Markdown, or standalone offline HTML reports.
 - Brand HTML reports with an agency name and accent color using a TOML profile or CLI options.
@@ -86,7 +87,7 @@ Reuse a client's rules with a TOML profile:
     fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml
     fluxus-lima before.csv --compare after.csv --profile profiles/marketplace-example.toml
 
-CLI options override profile column mappings and thresholds. Repeated `--required-column` options add to the profile's required fields; `--no-validate-gtin` explicitly disables GTIN validation from a profile. Profiles may also define `[validation.allowed_values]` dictionaries; values are trimmed and compared case-insensitively. Blank values are handled separately by `columns.required`. See the [profile guide](docs/profiles.md).
+CLI options override profile column mappings and thresholds. Repeated `--required-column` options add to the profile's required fields; `--no-validate-gtin` explicitly disables GTIN validation from a profile. Profiles may define `[validation.allowed_values]` dictionaries and `[validation.category_rules]` conditional required-field rules. Category rules apply only to configured category values; unknown categories are skipped unless separately restricted by an allowed-values dictionary. Use `--category-column` to override the category mapping for one run. See the [profile guide](docs/profiles.md).
 
 Generate a standalone branded HTML report:
 
