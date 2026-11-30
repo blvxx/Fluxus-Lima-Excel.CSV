@@ -53,7 +53,7 @@ def _temporary_workspace() -> Iterator[Path]:
         yield Path(name)
 
 
-def _clean_filename(filename: str | None, suffixes: set[str]) -> tuple[str, str]:
+def _clean_filename(filename: str | None, suffixes: set[str]) -> str:
     raw = (filename or "upload").replace("\\", "/").rsplit("/", 1)[-1]
     raw = re.sub(r"[\x00-\x1f\x7f]", "", raw).strip()
     if not raw:
@@ -64,7 +64,7 @@ def _clean_filename(filename: str | None, suffixes: set[str]) -> tuple[str, str]
         raise HTTPException(400, f"Unsupported file type. Use: {expected}.")
     stem = Path(raw).stem.strip(" .") or "catalog"
     safe_name = f"{stem[:120]}{suffix}"
-    return safe_name, suffix
+    return safe_name
 
 
 async def _store_upload(
@@ -76,7 +76,8 @@ async def _store_upload(
     max_bytes: int,
 ) -> tuple[Path, str, str]:
     """Stream one UploadFile to a generated temp name and return path/name/SHA-256."""
-    safe_name, suffix = _clean_filename(upload.filename, suffixes)
+    safe_name = _clean_filename(upload.filename, suffixes)
+    suffix = Path(safe_name).suffix.casefold()
     target = directory / f"{generated_name}{suffix}"
     digest = hashlib.sha256()
     size = 0
