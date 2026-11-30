@@ -517,3 +517,13 @@ def test_visual_rules_are_used_for_combined_template_preflight(tmp_path):
     assert result["mode"] == "template"
     assert result["summary"]["catalog_errors"] == 1
     assert any(issue["code"] == "missing_category_required_value" for issue in result["issues"])
+
+
+
+def test_visual_profile_export_rejects_an_empty_profile(tmp_path):
+    with pytest.raises(ValueError, match="Add at least one rule or column mapping"):
+        _process_form(
+            "/api/profile/export",
+            {"rules": json.dumps({})},
+            tmp_path,
+        )
