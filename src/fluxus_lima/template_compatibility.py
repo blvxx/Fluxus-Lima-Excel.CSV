@@ -197,6 +197,14 @@ def compare_template(template_path: str | Path, completed_path: str | Path) -> T
                 for tag, i1, i2, j1, j2 in matcher.get_opcodes():
                     if tag == "equal":
                         continue
+                    if tag == "replace" and (i2 - i1) == (j2 - j1):
+                        for offset in range(i2 - i1):
+                            issues.append(TemplateIssue(
+                                "error", "column_name_changed", sheet_name,
+                                "A column name differs from the original template",
+                                get_column_letter(right_positions[j1 + offset][0]),
+                            ))
+                        continue
                     if tag in {"delete", "replace"}:
                         for index in range(i1, i2):
                             issues.append(TemplateIssue(
@@ -208,7 +216,7 @@ def compare_template(template_path: str | Path, completed_path: str | Path) -> T
                         for index in range(j1, j2):
                             issues.append(TemplateIssue(
                                 "error", "unexpected_column", sheet_name,
-                                "An additional or renamed column is present in the completed workbook",
+                                "An additional column is present in the completed workbook",
                                 get_column_letter(right_positions[index][0]),
                             ))
 
