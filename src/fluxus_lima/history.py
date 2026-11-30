@@ -203,13 +203,20 @@ class HistoryStore:
     def recent(self, *, limit: int = 20) -> dict[str, Any]:
         """Return recent metadata, or no rows while history is disabled."""
         safe_limit = min(max(int(limit), 1), MAX_HISTORY_RECORDS)
-        status = self.status()
-        if not status["enabled"]:
-            return {**status, "records": []}
         connection = self._connect(create=False)
         if connection is None:
             return {"enabled": False, "records_count": 0, "records": []}
         try:
+            enabled = self._is_enabled(connection)
+            records_count = int(
+                connection.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
+            )
+            if not enabled:
+                return {
+                    "enabled": False,
+                    "records_count": records_count,
+                    "records": [],
+                }
             rows = connection.execute(
                 """
                 SELECT id, created_at, mode, file_types, summary_json, duration_ms, profile_used
@@ -235,7 +242,11 @@ class HistoryStore:
                         "profile_used": bool(row["profile_used"]),
                     }
                 )
-            return {**status, "records": records}
+            return {
+                "enabled": True,
+                "records_count": records_count,
+                "records": records,
+            }
         except sqlite3.Error as exc:
             raise RuntimeError("The local history could not be read.") from exc
         finally:
