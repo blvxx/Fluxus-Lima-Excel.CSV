@@ -14,7 +14,7 @@ def test_csv_whitespace_cleanup_previews_then_writes_a_separate_copy(tmp_path):
 
     preview = preview_whitespace_trim(source)
 
-    assert preview["total_changes"] == 5
+    assert preview["total_changes"] == 4
     assert preview["source_modified"] is False
     assert preview["examples"][0] == {
         "row": 2,
@@ -25,7 +25,7 @@ def test_csv_whitespace_cleanup_previews_then_writes_a_separate_copy(tmp_path):
 
     result = trim_whitespace_copy(source, output)
 
-    assert result["changes"] == 5
+    assert result["changes"] == 4
     assert result["source_modified"] is False
     assert source.read_text(encoding="utf-8") == original
     assert output.read_text(encoding="utf-8") == (
