@@ -140,6 +140,15 @@
             </summary>
             <div class="visual-rules-body">
               <p class="rules-intro" data-i18n="visualRulesIntro">Можно оставить всё пустым: Fluxus Lima выполнит базовую проверку автоматически.</p>
+              <div class="profile-import-row">
+                <label class="profile-input" for="profile-import-file">
+                  <span aria-hidden="true">↑</span>
+                  <span data-i18n="importProfile">Загрузить существующий TOML-профиль</span>
+                  <input id="profile-import-file" type="file" accept=".toml">
+                </label>
+                <span id="profile-import-name" class="profile-import-name"></span>
+                <span id="profile-import-status" class="profile-import-status" role="status" aria-live="polite"></span>
+              </div>
               <label class="builder-field">
                 <span data-i18n="requiredColumnsLabel">Какие столбцы всегда должны быть заполнены?</span>
                 <textarea id="builder-required-columns" rows="3" data-i18n-placeholder="requiredColumnsPlaceholder" placeholder="Например: Название товара&#10;Производитель"></textarea>
@@ -172,6 +181,33 @@
                 </label>
                 <div id="category-rules-list" class="builder-rules-list"></div>
               </div>
+
+              <details class="builder-advanced">
+                <summary data-i18n="profileAdvancedSettings">Дополнительные параметры профиля</summary>
+                <div class="builder-advanced-grid">
+                  <label class="check-option"><input id="builder-validate-gtin" type="checkbox"><span data-i18n="validateGtinLabel">Проверять контрольную цифру GTIN/EAN</span></label>
+                  <label class="builder-field">
+                    <span data-i18n="sheetNameLabel">Рабочий лист Excel</span>
+                    <input id="builder-sheet-name" type="text" data-i18n-placeholder="sheetNamePlaceholder" placeholder="Например: Товары">
+                  </label>
+                  <label class="builder-field">
+                    <span data-i18n="priceDropLabel">Порог снижения цены (%)</span>
+                    <input id="builder-price-threshold" type="number" min="0.01" max="100" step="0.01">
+                  </label>
+                  <label class="builder-field">
+                    <span data-i18n="stockDropLabel">Порог снижения остатка (%)</span>
+                    <input id="builder-stock-threshold" type="number" min="0.01" max="100" step="0.01">
+                  </label>
+                  <label class="builder-field">
+                    <span data-i18n="brandNameLabel">Название агентства для отчёта</span>
+                    <input id="builder-brand-name" type="text" data-i18n-placeholder="brandNamePlaceholder" placeholder="Например: Example Agency">
+                  </label>
+                  <label class="builder-field">
+                    <span data-i18n="accentColorLabel">Цвет отчёта (#RRGGBB)</span>
+                    <input id="builder-accent-color" type="text" maxlength="7" placeholder="#2563EB">
+                  </label>
+                </div>
+              </details>
 
               <div class="rules-footer">
                 <span data-i18n="rulesLocalNote">Правила применяются только к этой проверке, пока вы не сохраните профиль.</span>
