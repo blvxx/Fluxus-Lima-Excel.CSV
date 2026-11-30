@@ -136,6 +136,8 @@ def _header_row(
             raise ValueError(
                 f"Header row must be between 1 and {MAX_HEADER_SCAN_ROWS}"
             )
+        if max_row < header_row_override:
+            return None, []
         values = next(
             worksheet.iter_rows(
                 min_row=header_row_override,
@@ -148,7 +150,9 @@ def _header_row(
         headers = ["" if value is None else str(value).strip() for value in values]
         while headers and not headers[-1]:
             headers.pop()
-        return (header_row_override, headers) if sum(bool(value) for value in headers) >= 2 else (None, headers)
+        if sum(bool(value) for value in headers) >= 2:
+            return header_row_override, headers
+        return None, headers
 
     best_row: int | None = None
     best_headers: list[str] = []
