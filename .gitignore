@@ -16,3 +16,7 @@ Thumbs.db
 examples/template_original.xlsx
 examples/template_filled.xlsx
 examples/template_broken.xlsx
+
+
+# PyInstaller-generated desktop build metadata
+*.spec
