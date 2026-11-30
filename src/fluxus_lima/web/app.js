@@ -1746,6 +1746,7 @@
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
       renderReport(payload.result);
+      await refreshHistory();
     } catch (error) {
       showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
     } finally {
