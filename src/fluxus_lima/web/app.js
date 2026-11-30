@@ -29,6 +29,9 @@
   let compareColumnMappings = { baseline: {}, candidate: {} };
   let inspectSequence = 0;
   let compareInspectSequence = 0;
+  let latestHistoryRecords = [];
+  let historyEnabled = false;
+  let historyRecordCount = 0;
 
   const messages = {
     ru: {
@@ -59,6 +62,18 @@
       findings: "Что требует внимания", findingsHint: "Ниже — список найденных замечаний.",
       allGood: "Замечаний не найдено", allGoodHint: "По включённым проверкам файл выглядит хорошо.",
       reportPrivacy: "Отчёт не содержит артикулы и значения ячеек товаров.",
+      historyTitle: "История проверок",
+      historyHint: "Сохраняются только даты и числовые сводки. Файлы, их названия, артикулы и значения ячеек не сохраняются.",
+      historyEnable: "Сохранять историю на этом компьютере",
+      historyEnabledStatus: "История включена. Новые сводки будут сохраняться локально.",
+      historyDisabledStatus: "История выключена. Новые проверки не сохраняются.",
+      historyDisabledWithRecords: "Сохранение выключено. Старые записи остаются, пока вы не очистите историю.",
+      historyEmpty: "Пока нет сохранённых проверок.",
+      historyRefresh: "Обновить", historyClear: "Очистить историю",
+      historyClearConfirm: "Удалить все сохранённые записи истории? Это нельзя отменить.",
+      historyLoadError: "Не удалось получить доступ к локальной истории.",
+      historyAudit: "Проверка каталога", historyComparison: "Сравнение выгрузок", historyTemplate: "Проверка шаблона",
+      historyProfileUsed: "Использовался пользовательский профиль",
       localAssistant: "Локальный помощник",
       notOfficial: "Проверки помогают найти проблемы, но не гарантируют приём файла маркетплейсом.",
       errors: "Ошибки", warnings: "Предупреждения", checkedRows: "Проверено строк", totalIssues: "Всего замечаний",
@@ -271,6 +286,18 @@
       findings: "Items to review", findingsHint: "Here are the findings from this check.",
       allGood: "No issues found", allGoodHint: "The file looks good based on the enabled checks.",
       reportPrivacy: "The report does not include product SKUs or cell values.",
+      historyTitle: "Check history",
+      historyHint: "Only dates and numeric summaries are saved. Files, filenames, SKUs, and cell values are never stored.",
+      historyEnable: "Save check history on this computer",
+      historyEnabledStatus: "History is on. New summaries will be saved locally.",
+      historyDisabledStatus: "History is off. New checks are not saved.",
+      historyDisabledWithRecords: "Saving is off. Existing entries remain until you clear the history.",
+      historyEmpty: "No saved checks yet.",
+      historyRefresh: "Refresh", historyClear: "Clear history",
+      historyClearConfirm: "Delete all saved history entries? This cannot be undone.",
+      historyLoadError: "Could not access local history.",
+      historyAudit: "Catalog check", historyComparison: "Export comparison", historyTemplate: "Template check",
+      historyProfileUsed: "Custom profile used",
       localAssistant: "Local assistant",
       notOfficial: "Checks help find problems but do not guarantee marketplace acceptance.",
       errors: "Errors", warnings: "Warnings", checkedRows: "Rows checked", totalIssues: "Total findings",
@@ -512,6 +539,158 @@
 
   function t(key) { return messages[language][key] || key; }
 
+  async function historyRequest(route, options = {}) {
+    const response = await fetch(route, {
+      ...options,
+      headers: {
+        "X-Fluxus-Token": token,
+        ...(options.headers || {})
+      }
+    });
+    let payload;
+    try {
+      payload = await response.json();
+    } catch (_error) {
+      throw new Error(t("historyLoadError"));
+    }
+    if (!response.ok || !payload.ok) {
+      throw new Error(payload.error || t("historyLoadError"));
+    }
+    return payload.result;
+  }
+
+  function renderHistory() {
+    const list = document.getElementById("history-list");
+    const clearButton = document.getElementById("history-clear");
+    if (!list || !clearButton) return;
+    list.replaceChildren();
+    clearButton.disabled = historyRecordCount === 0;
+
+    if (!historyEnabled) {
+      if (historyRecordCount > 0) {
+        const note = document.createElement("p");
+        note.className = "history-empty";
+        note.textContent = t("historyDisabledWithRecords");
+        list.append(note);
+      } else {
+        const note = document.createElement("p");
+        note.className = "history-empty";
+        note.textContent = t("historyEmpty");
+        list.append(note);
+      }
+      return;
+    }
+    if (latestHistoryRecords.length === 0) {
+      const note = document.createElement("p");
+      note.className = "history-empty";
+      note.textContent = t("historyEmpty");
+      list.append(note);
+      return;
+    }
+
+    const summaryLabels = {
+      errors: "errors",
+      warnings: "warnings",
+      rows_checked: "checkedRows",
+      added: "added",
+      removed: "removed",
+      updated: "updated",
+      unchanged: "unchanged",
+      before_rows: "beforeRows",
+      after_rows: "afterRows"
+    };
+    latestHistoryRecords.forEach((record) => {
+      const item = document.createElement("article");
+      item.className = "history-item";
+      const heading = document.createElement("div");
+      heading.className = "history-item-heading";
+      const modeLabel = document.createElement("strong");
+      modeLabel.textContent = t(
+        record.mode === "comparison" ? "historyComparison"
+          : record.mode === "template" ? "historyTemplate" : "historyAudit"
+      );
+      const date = document.createElement("time");
+      date.className = "history-date";
+      const parsedDate = new Date(record.created_at);
+      date.dateTime = Number.isNaN(parsedDate.getTime()) ? "" : parsedDate.toISOString();
+      date.textContent = Number.isNaN(parsedDate.getTime())
+        ? record.created_at
+        : parsedDate.toLocaleString(language === "ru" ? "ru-RU" : "en-US", {
+          dateStyle: "medium",
+          timeStyle: "short"
+        });
+      heading.append(modeLabel, date);
+
+      const metadata = document.createElement("div");
+      metadata.className = "history-meta";
+      const summary = record.summary || {};
+      Object.entries(summaryLabels).forEach(([key, label]) => {
+        if (typeof summary[key] !== "number" || !Number.isFinite(summary[key])) return;
+        const value = document.createElement("span");
+        value.textContent = t(label) + ": " + String(summary[key]);
+        metadata.append(value);
+      });
+      if (Array.isArray(record.file_types) && record.file_types.length) {
+        const formats = document.createElement("span");
+        formats.textContent = record.file_types.map((value) => value.replace(".", "").toUpperCase()).join(" · ");
+        metadata.append(formats);
+      }
+      if (record.profile_used) {
+        const profile = document.createElement("span");
+        profile.textContent = t("historyProfileUsed");
+        metadata.append(profile);
+      }
+      item.append(heading, metadata);
+      list.append(item);
+    });
+  }
+
+  async function refreshHistory() {
+    const status = document.getElementById("history-status");
+    try {
+      const payload = await historyRequest("/api/history");
+      historyEnabled = Boolean(payload.enabled);
+      historyRecordCount = Number(payload.records_count) || 0;
+      latestHistoryRecords = Array.isArray(payload.records) ? payload.records : [];
+      document.getElementById("history-enabled").checked = historyEnabled;
+      status.textContent = historyEnabled
+        ? t("historyEnabledStatus")
+        : historyRecordCount > 0 ? t("historyDisabledWithRecords") : t("historyDisabledStatus");
+      renderHistory();
+    } catch (_error) {
+      status.textContent = t("historyLoadError");
+    }
+  }
+
+  async function setHistoryEnabled(event) {
+    const checkbox = event.currentTarget;
+    const requested = checkbox.checked;
+    checkbox.disabled = true;
+    const data = new FormData();
+    data.append("enabled", String(requested));
+    try {
+      await historyRequest("/api/history/settings", { method: "POST", body: data });
+      await refreshHistory();
+    } catch (_error) {
+      checkbox.checked = historyEnabled;
+      document.getElementById("history-status").textContent = t("historyLoadError");
+    } finally {
+      checkbox.disabled = false;
+    }
+  }
+
+  async function clearHistory() {
+    if (historyRecordCount === 0 || !window.confirm(t("historyClearConfirm"))) return;
+    const data = new FormData();
+    data.append("clear_history", "true");
+    try {
+      await historyRequest("/api/history/clear", { method: "POST", body: data });
+      await refreshHistory();
+    } catch (_error) {
+      document.getElementById("history-status").textContent = t("historyLoadError");
+    }
+  }
+
   function setLanguage(next) {
     language = next;
     document.documentElement.lang = next;
@@ -534,6 +713,13 @@
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
     if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
     if (pendingFixPreview) renderFixPreview(pendingFixPreview);
+    renderHistory();
+    const historyStatus = document.getElementById("history-status");
+    if (historyStatus) {
+      historyStatus.textContent = historyEnabled
+        ? t("historyEnabledStatus")
+        : historyRecordCount > 0 ? t("historyDisabledWithRecords") : t("historyDisabledStatus");
+    }
   }
 
   function setMode(next) {
@@ -1567,6 +1753,7 @@
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
       renderReport(payload.result);
+      await refreshHistory();
     } catch (error) {
       showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
     } finally {
@@ -1591,6 +1778,9 @@
   languageButtons.forEach((button) => button.addEventListener("click", () => setLanguage(button.dataset.language)));
   modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.getElementById("download-report").addEventListener("click", downloadReport);
+  document.getElementById("history-enabled").addEventListener("change", setHistoryEnabled);
+  document.getElementById("history-refresh").addEventListener("click", refreshHistory);
+  document.getElementById("history-clear").addEventListener("click", clearHistory);
   document.getElementById("add-allowed-rule").addEventListener("click", () => addAllowedRuleRow());
   document.getElementById("add-category-rule").addEventListener("click", () => addCategoryRuleRow());
   document.getElementById("download-profile").addEventListener("click", downloadVisualProfile);
@@ -1613,4 +1803,5 @@
   bindFileInputs();
   setLanguage("ru");
   setMode("audit");
+  refreshHistory();
 })();

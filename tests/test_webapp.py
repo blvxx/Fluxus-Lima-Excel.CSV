@@ -702,3 +702,112 @@ def test_process_form_rejects_malformed_replacement_rules(tmp_path):
             },
             tmp_path,
         )
+
+
+def test_local_history_api_is_authenticated_opt_in_and_never_stores_filenames_or_values(tmp_path):
+    history_path = tmp_path / "FluxusLima" / "history.sqlite3"
+    server = create_server(history_path=history_path)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+        token = match.group(1)
+
+        unauthorized = urllib.request.Request(base_url + "/api/history")
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(unauthorized, timeout=5)
+        assert error.value.code == 403
+        assert history_path.exists() is False
+
+        status_request = urllib.request.Request(
+            base_url + "/api/history",
+            headers={"X-Fluxus-Token": token},
+        )
+        with urllib.request.urlopen(status_request, timeout=5) as response:
+            initial = json.loads(response.read().decode("utf-8"))["result"]
+        assert initial == {
+            "enabled": False,
+            "records_count": 0,
+            "records": [],
+        }
+        assert history_path.exists() is False
+
+        def post_multipart(route, boundary, fields):
+            request = urllib.request.Request(
+                base_url + route,
+                data=_multipart(boundary, fields),
+                headers={
+                    "Content-Type": f"multipart/form-data; boundary={boundary}",
+                    "X-Fluxus-Token": token,
+                    "Origin": base_url,
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.loads(response.read().decode("utf-8"))["result"]
+
+        enabled = post_multipart(
+            "/api/history/settings",
+            "history-enable-boundary",
+            [("enabled", None, b"true")],
+        )
+        assert enabled["enabled"] is True
+        assert history_path.is_file()
+
+        post_multipart(
+            "/api/audit",
+            "history-audit-boundary",
+            [
+                (
+                    "file",
+                    "private-customer-export.csv",
+                    b"SKU;Price;Stock\nPRIVATE-SKU-001;15;2\n",
+                )
+            ],
+        )
+
+        history_request = urllib.request.Request(
+            base_url + "/api/history",
+            headers={"X-Fluxus-Token": token},
+        )
+        with urllib.request.urlopen(history_request, timeout=5) as response:
+            history = json.loads(response.read().decode("utf-8"))["result"]
+
+        assert history["enabled"] is True
+        assert history["records_count"] == 1
+        assert len(history["records"]) == 1
+        record = history["records"][0]
+        assert record["mode"] == "audit"
+        assert record["file_types"] == [".csv"]
+        assert "errors" in record["summary"]
+        assert "duration_ms" in record
+        serialized = json.dumps(history, ensure_ascii=False)
+        assert "private-customer-export.csv" not in serialized
+        assert "PRIVATE-SKU-001" not in serialized
+
+        disabled = post_multipart(
+            "/api/history/settings",
+            "history-disable-boundary",
+            [("enabled", None, b"false")],
+        )
+        assert disabled == {"enabled": False, "records_count": 1}
+
+        with urllib.request.urlopen(history_request, timeout=5) as response:
+            hidden_history = json.loads(response.read().decode("utf-8"))["result"]
+        assert hidden_history["records"] == []
+        assert hidden_history["records_count"] == 1
+
+        cleared = post_multipart(
+            "/api/history/clear",
+            "history-clear-boundary",
+            [("clear_history", None, b"true")],
+        )
+        assert cleared == {"deleted": 1, "enabled": False, "records_count": 0}
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
