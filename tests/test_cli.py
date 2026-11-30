@@ -324,3 +324,36 @@ def test_cli_template_preflight_refuses_to_overwrite_source(tmp_path, capsys):
 
     assert exit_code == 2
     assert "must not overwrite" in capsys.readouterr().err
+
+
+
+def test_cli_template_preflight_accepts_explicit_custom_sheet_and_header_row(tmp_path):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+
+    for path in (template, candidate):
+        workbook = Workbook()
+        data = workbook.active
+        data.title = "Data Export"
+        data.append(["Export summary", "Do not edit"])
+        data.append(["Internal Code", "Retail Cost"])
+        workbook.create_sheet("Guide")
+        workbook.save(path)
+
+    assert main([
+        str(candidate),
+        "--template", str(template),
+        "--sheet", "Data Export",
+        "--header-row", "2",
+        "--format", "json",
+    ]) == 0
+
+
+def test_cli_rejects_header_row_option_without_template(tmp_path, capsys):
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Price\nA;100\n", encoding="utf-8")
+
+    assert main([str(source), "--header-row", "2"]) == 2
+    assert "--header-row can only be used with --template" in capsys.readouterr().err
