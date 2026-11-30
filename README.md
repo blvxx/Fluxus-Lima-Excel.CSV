@@ -57,7 +57,9 @@ Comparison thresholds are review heuristics, not proof of an error. Promotions, 
 
 Fluxus Lima includes an optional local web interface for people who do not want to use command-line tools. It runs on your computer, opens in your browser, and provides three guided workflows: catalog audit, snapshot comparison, and XLSX template preflight.
 
-Install the package and start the interface:
+**Windows:** download the repository ZIP, extract it, and double-click `run-fluxus-lima-windows.bat`. The script creates a local virtual environment and installs dependencies into `.venv`.
+
+**Any OS with Python 3.11+:** install the package and start the interface:
 
     python -m pip install .
     fluxus-lima-app
