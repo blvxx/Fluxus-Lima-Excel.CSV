@@ -83,6 +83,42 @@
       priceColumnRemoved: "В новой выгрузке отсутствует столбец цены.",
       stockColumnRemoved: "В новой выгрузке отсутствует столбец остатков.",
       affected: "Затронуто товаров",
+      helpInvalidPrice: "Укажите числовую цену. Уберите символы валюты и проверьте разделитель дробной части.",
+      helpNegativePrice: "Проверьте цену и исправьте отрицательное значение, если это не предусмотренная скидка или служебное значение.",
+      helpInvalidStock: "Укажите количество числом. Проверьте разделитель и посторонние символы.",
+      helpNegativeStock: "Проверьте остаток по данным склада и исправьте отрицательное значение.",
+      helpFractionalStock: "Уточните, допускает ли ваша система дробные остатки для этого товара.",
+      helpEmptySku: "Заполните артикул товара. У каждого товара должен быть свой идентификатор.",
+      helpDuplicateSku: "Сравните строки с одинаковым артикулом. Оставьте одну корректную запись или задайте разные артикулы вариантам товара.",
+      helpDuplicateBarcode: "Сверьте штрихкоды с упаковкой. Один и тот же штрихкод у разных товаров требует проверки.",
+      helpMissingRequired: "Заполните пустую ячейку в указанном столбце.",
+      helpMissingRequiredColumn: "Добавьте отсутствующий столбец или поправьте список обязательных полей в профиле.",
+      helpInvalidAllowed: "Выберите значение из настроенного справочника. Если значение допустимо, добавьте его в профиль.",
+      helpMissingCategory: "Укажите категорию товара. Проверьте также, что выбрана правильная колонка категории.",
+      helpMissingCategoryField: "Добавьте обязательный для этой категории столбец или проверьте правило в профиле.",
+      helpMissingCategoryValue: "Заполните характеристику, обязательную для этой категории, например материал или цвет.",
+      helpInvalidGtin: "Сверьте штрихкод с этикеткой товара или данными поставщика. Не подбирайте контрольную цифру вручную.",
+      helpDuplicateHeader: "Переименуйте повторяющийся заголовок так, чтобы у каждого столбца было уникальное название.",
+      helpAmbiguousHeader: "Оставьте одно однозначное поле для артикула, цены или другого распознанного атрибута.",
+      helpRowMismatch: "Проверьте разделитель CSV и кавычки в строке. В XLSX проверьте лишние или объединённые ячейки.",
+      helpMassRemoval: "Проверьте фильтры экспорта и количество товаров. Убедитесь, что удаление действительно планировалось.",
+      helpPriceZero: "Убедитесь, что нулевая цена задана намеренно, а не появилась из-за ошибки выгрузки.",
+      helpLargePriceDrop: "Проверьте изменение цены, скидки и акции до загрузки новой выгрузки.",
+      helpStockZero: "Сверьте нулевой остаток с данными склада и проверьте, не пропал ли склад из выгрузки.",
+      helpLargeStockDrop: "Проверьте синхронизацию склада и причину резкого снижения количества.",
+      helpBarcodeChanged: "Убедитесь, что новый штрихкод соответствует товару и его упаковке.",
+      helpBarcodeRemoved: "Проверьте, не был ли штрихкод случайно очищен в новой выгрузке.",
+      helpProductNameCleared: "Восстановите название товара или подтвердите, что его удаление было намеренным.",
+      helpPriceColumnRemoved: "Проверьте структуру новой выгрузки и настройку столбца цены.",
+      helpStockColumnRemoved: "Проверьте структуру новой выгрузки и настройку столбца остатков.",
+      helpMissingWorksheet: "Верните лист из оригинального шаблона и не меняйте его название.",
+      helpUnexpectedWorksheet: "Сверьте дополнительные листы с оригинальным шаблоном перед загрузкой.",
+      helpWorksheetOrder: "Восстановите порядок листов по оригинальному шаблону.",
+      helpTemplateHeader: "Выберите строку, в которой находятся названия столбцов, или проверьте файл шаблона.",
+      helpCandidateHeader: "Проверьте заполненный файл и при необходимости укажите строку заголовков в дополнительных настройках.",
+      helpHeaderRowChanged: "Верните заголовки на исходную строку или укажите правильную строку в настройках.",
+      helpWorksheetColumns: "Сравните столбцы с оригинальным шаблоном и восстановите недостающие или удалённые поля.",
+      helpWorksheetColumnOrder: "Верните столбцы в том же порядке, что и в оригинальном шаблоне.",
       emptyHeaderName: "У столбца отсутствует название.", ambiguousSemanticHeader: "Несколько столбцов выглядят как одно и то же поле.",
       missingSkuColumn: "Не найден столбец с артикулом товара.", missingGtinColumn: "Для проверки штрихкода не найден столбец.",
       missingColumn: "Не найден настроенный столбец.", unrecognizedGtin: "Формат штрихкода не распознан как поддерживаемый GTIN/EAN.",
@@ -161,7 +197,44 @@
       massProductRemoval: "A large share of products disappeared from the new export.",
       priceColumnRemoved: "The price column is missing from the new export.",
       stockColumnRemoved: "The stock column is missing from the new export.",
-      affected: "Affected products", emptyHeaderName: "A column has no name.",
+      affected: "Affected products",
+      helpInvalidPrice: "Enter a numeric price. Remove currency symbols and check the decimal separator.",
+      helpNegativePrice: "Verify the price and correct negative values unless they are an intentional business value.",
+      helpInvalidStock: "Enter stock as a number. Check the decimal separator and remove unrelated characters.",
+      helpNegativeStock: "Check the warehouse data and correct the negative stock value.",
+      helpFractionalStock: "Confirm whether your workflow allows fractional stock quantities for this product.",
+      helpEmptySku: "Enter a product SKU. Each product needs its own identifier.",
+      helpDuplicateSku: "Compare rows with the same SKU. Keep one correct row or assign distinct identifiers to product variants.",
+      helpDuplicateBarcode: "Check the barcode against the product packaging. A barcode shared by different products needs review.",
+      helpMissingRequired: "Fill in the empty cell in the column shown.",
+      helpMissingRequiredColumn: "Add the missing column or update the required-field list in your profile.",
+      helpInvalidAllowed: "Choose a value from the configured dictionary. If the value is valid, add it to your profile.",
+      helpMissingCategory: "Choose the product category and confirm that the correct category column is mapped.",
+      helpMissingCategoryField: "Add the column required by this category or review the rule in your profile.",
+      helpMissingCategoryValue: "Fill in the attribute required for this category, such as material or color.",
+      helpInvalidGtin: "Verify the barcode against the product label or supplier data. Do not guess the check digit.",
+      helpDuplicateHeader: "Rename the repeated heading so every column has a unique name.",
+      helpAmbiguousHeader: "Keep one unambiguous field for SKU, price, or another recognized attribute.",
+      helpRowMismatch: "Check the CSV delimiter and quotes in this row. In XLSX, inspect extra or merged cells.",
+      helpMassRemoval: "Check export filters and product counts. Confirm that the removal was intentional.",
+      helpPriceZero: "Confirm that the zero price is intentional and was not caused by an export issue.",
+      helpLargePriceDrop: "Review the price change, discounts, and promotions before uploading the new export.",
+      helpStockZero: "Compare the zero stock with warehouse data and check whether a warehouse was omitted.",
+      helpLargeStockDrop: "Check warehouse synchronization and the reason for the large quantity decrease.",
+      helpBarcodeChanged: "Confirm that the new barcode belongs to this product and its packaging.",
+      helpBarcodeRemoved: "Check whether the barcode was accidentally cleared in the new export.",
+      helpProductNameCleared: "Restore the product name or confirm that clearing it was intentional.",
+      helpPriceColumnRemoved: "Check the new export structure and the configured price-column mapping.",
+      helpStockColumnRemoved: "Check the new export structure and the configured stock-column mapping.",
+      helpMissingWorksheet: "Restore the worksheet from the original template and keep its expected name.",
+      helpUnexpectedWorksheet: "Compare extra worksheets with the original template before uploading.",
+      helpWorksheetOrder: "Restore the worksheet order from the original template.",
+      helpTemplateHeader: "Choose the row containing column names or check the original template file.",
+      helpCandidateHeader: "Check the completed file and set the header row in advanced settings if needed.",
+      helpHeaderRowChanged: "Move the headers back to the original row or select the correct row in settings.",
+      helpWorksheetColumns: "Compare the columns with the original template and restore missing or removed fields.",
+      helpWorksheetColumnOrder: "Restore the column order from the original template.",
+      emptyHeaderName: "A column has no name.",
       ambiguousSemanticHeader: "Multiple columns appear to represent the same field.",
       missingSkuColumn: "The product SKU column was not found.", missingGtinColumn: "The barcode column required for GTIN checking was not found.",
       missingColumn: "A configured column was not found.", unrecognizedGtin: "The barcode format is not a supported GTIN/EAN length.",
@@ -208,6 +281,29 @@
     worksheet_column_order_changed: "worksheetColumnOrder",
     audit_worksheet_missing: "missingWorksheet", audit_header_not_detected: "missingHeader"
   };
+
+  const issueGuidance = {
+    invalid_price: "helpInvalidPrice", negative_price: "helpNegativePrice",
+    invalid_stock: "helpInvalidStock", negative_stock: "helpNegativeStock",
+    fractional_stock: "helpFractionalStock", empty_sku: "helpEmptySku",
+    duplicate_sku: "helpDuplicateSku", duplicate_barcode: "helpDuplicateBarcode",
+    missing_required_value: "helpMissingRequired", missing_required_column: "helpMissingRequiredColumn",
+    invalid_allowed_value: "helpInvalidAllowed", missing_category_value: "helpMissingCategory",
+    missing_category_required_column: "helpMissingCategoryField",
+    missing_category_required_value: "helpMissingCategoryValue",
+    invalid_gtin_checksum: "helpInvalidGtin", duplicate_header: "helpDuplicateHeader",
+    ambiguous_semantic_header: "helpAmbiguousHeader", row_column_count_mismatch: "helpRowMismatch",
+    mass_product_removal: "helpMassRemoval", price_became_zero: "helpPriceZero",
+    large_price_drop: "helpLargePriceDrop", stock_zeroed: "helpStockZero",
+    large_stock_drop: "helpLargeStockDrop", barcode_changed: "helpBarcodeChanged",
+    barcode_removed: "helpBarcodeRemoved", product_name_cleared: "helpProductNameCleared",
+    price_column_removed: "helpPriceColumnRemoved", stock_column_removed: "helpStockColumnRemoved",
+    missing_worksheet: "helpMissingWorksheet", unexpected_worksheet: "helpUnexpectedWorksheet",
+    worksheet_order_changed: "helpWorksheetOrder", template_header_not_detected: "helpTemplateHeader",
+    candidate_header_not_detected: "helpCandidateHeader", header_row_changed: "helpHeaderRowChanged",
+    worksheet_columns_changed: "helpWorksheetColumns", worksheet_column_order_changed: "helpWorksheetColumnOrder"
+  };
+
 
   function t(key) { return messages[language][key] || key; }
 
@@ -384,9 +480,11 @@
       const translationKey = issueTranslations[issue.code];
       title.textContent = translationKey ? t(translationKey) : (issue.message || t("genericIssue"));
       body.append(title);
-      if (!translationKey && issue.message && issue.message !== title.textContent) {
+      const guidanceKey = issueGuidance[issue.code];
+      const detailText = guidanceKey ? t(guidanceKey) : (!translationKey ? (issue.message || "") : "");
+      if (detailText) {
         const message = document.createElement("p");
-        message.textContent = issue.message;
+        message.textContent = detailText;
         body.append(message);
       }
       const meta = document.createElement("div");
