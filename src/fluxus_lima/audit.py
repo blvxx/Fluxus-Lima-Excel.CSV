@@ -251,7 +251,7 @@ def _load_xlsx(
             sheet = workbook.worksheets[0]
         if sheet.max_column and sheet.max_column > MAX_COLUMNS:
             raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
-        selected_header_row = header_row or 1
+        selected_header_row = 1 if header_row is None else header_row
         if selected_header_row < 1:
             raise ValueError("Header row must be a positive 1-based row number")
         iterator = sheet.iter_rows(min_row=selected_header_row, values_only=True)
