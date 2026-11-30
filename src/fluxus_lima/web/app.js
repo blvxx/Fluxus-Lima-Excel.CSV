@@ -23,7 +23,11 @@
   let latestFixPreview = null;
   let latestColumnInspection = null;
   let selectedColumnMappings = {};
+  let importedProfileColumns = {};
+  let latestCompareInspection = null;
+  let compareColumnMappings = { baseline: {}, candidate: {} };
   let inspectSequence = 0;
+  let compareInspectSequence = 0;
 
   const messages = {
     ru: {
@@ -171,6 +175,18 @@
       brandNameLabel: "Название агентства для отчёта",
       brandNamePlaceholder: "Например: Example Agency",
       accentColorLabel: "Цвет отчёта (#RRGGBB)",
+      compareMappingTitle: "Сопоставление столбцов в двух файлах",
+      compareMappingHint: "Проверьте, где находятся одинаковые поля в старой и новой выгрузке.",
+      baselineMappingTitle: "Старая выгрузка",
+      candidateMappingTitle: "Новая выгрузка",
+      mappingSkuShort: "Артикул",
+      mappingBarcodeShort: "Штрихкод",
+      mappingPriceShort: "Цена",
+      mappingStockShort: "Остаток",
+      mappingCategoryShort: "Категория",
+      compareInspecting: "Сопоставляем заголовки двух файлов…",
+      autoSuggested: "Автоматическое распознавание",
+      noSemanticMatch: "Не найдено — выберите вручную",
       visualRulesTitle: "Настроить свои правила",
       visualRulesSubtitle: "Без кода и файлов настроек — только простые поля",
       visualRulesIntro: "Можно оставить всё пустым: Fluxus Lima выполнит базовую проверку автоматически.",
@@ -357,6 +373,18 @@
       brandNameLabel: "Agency name shown in reports",
       brandNamePlaceholder: "For example: Example Agency",
       accentColorLabel: "Report accent color (#RRGGBB)",
+      compareMappingTitle: "Map columns across both files",
+      compareMappingHint: "Confirm where the same fields are located in the old and new exports.",
+      baselineMappingTitle: "Older export",
+      candidateMappingTitle: "Newer export",
+      mappingSkuShort: "Product SKU",
+      mappingBarcodeShort: "Barcode",
+      mappingPriceShort: "Price",
+      mappingStockShort: "Stock",
+      mappingCategoryShort: "Category",
+      compareInspecting: "Comparing column headings in both files…",
+      autoSuggested: "Automatic detection",
+      noSemanticMatch: "Not detected — choose manually",
       visualRulesTitle: "Set up your own checks",
       visualRulesSubtitle: "No code or configuration files — just simple fields",
       visualRulesIntro: "You can leave everything empty. Fluxus Lima will run its standard checks automatically.",
@@ -475,6 +503,7 @@
     const pendingFixPreview = latestFixPreview;
     if (latestReport) renderReport(latestReport);
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
+    if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
     if (pendingFixPreview) renderFixPreview(pendingFixPreview);
   }
 
@@ -748,6 +777,125 @@
       status.textContent = t("profileDownloaded");
     } catch (error) {
       showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileExportFailed")));
+    }
+  }
+
+
+  const compareMappingFields = [
+    ["sku", "mappingSkuShort"],
+    ["barcode", "mappingBarcodeShort"],
+    ["price", "mappingPriceShort"],
+    ["stock", "mappingStockShort"],
+    ["category", "mappingCategoryShort"]
+  ];
+
+  function renderCompareMappings(info) {
+    const panel = document.getElementById("compare-mapping-panel");
+    const fields = document.getElementById("compare-mapping-fields");
+    fields.replaceChildren();
+    document.getElementById("compare-mapping-summary").textContent =
+      t("compareMappingHint") + " " +
+      t("mappingHeaderRows").replace(
+        "{count}",
+        String(info.baseline.rows_detected || 0) + " / " + String(info.candidate.rows_detected || 0)
+      );
+
+    compareMappingFields.forEach(([kind, labelKey]) => {
+      const row = document.createElement("div");
+      row.className = "compare-map-row";
+      const label = document.createElement("span");
+      label.className = "compare-map-label";
+      label.textContent = t(labelKey);
+      row.append(label);
+
+      ["baseline", "candidate"].forEach((side) => {
+        const select = document.createElement("select");
+        select.dataset.side = side;
+        select.dataset.kind = kind;
+        const suggested = info[side].suggested_mappings?.[kind] || "";
+        const current = Object.prototype.hasOwnProperty.call(compareColumnMappings[side], kind)
+          ? compareColumnMappings[side][kind]
+          : suggested;
+        const automatic = document.createElement("option");
+        automatic.value = "";
+        automatic.textContent = suggested ? t("autoSuggested") : t("noSemanticMatch");
+        select.append(automatic);
+        (info[side].columns || []).filter(Boolean).forEach((header) => {
+          const option = document.createElement("option");
+          option.value = header;
+          option.textContent = header;
+          select.append(option);
+        });
+        select.value = current;
+        if (select.value !== current) {
+          select.selectedIndex = 0;
+          compareColumnMappings[side][kind] = "";
+        } else {
+          compareColumnMappings[side][kind] = current;
+        }
+        select.setAttribute(
+          "aria-label",
+          (side === "baseline" ? t("baselineMappingTitle") : t("candidateMappingTitle"))
+          + " · " + t(labelKey)
+        );
+        select.addEventListener("change", () => {
+          compareColumnMappings[side][kind] = select.value;
+        });
+        row.append(select);
+      });
+      fields.append(row);
+    });
+    panel.classList.remove("hidden");
+  }
+
+  async function inspectCompareColumns() {
+    const baseline = document.getElementById("baseline-file").files?.[0];
+    const candidate = document.getElementById("candidate-file").files?.[0];
+    const panel = document.getElementById("compare-mapping-panel");
+    if (!baseline || !candidate) {
+      latestCompareInspection = null;
+      compareColumnMappings = { baseline: {}, candidate: {} };
+      panel.classList.add("hidden");
+      return;
+    }
+    const requestId = ++compareInspectSequence;
+    panel.classList.remove("hidden");
+    document.getElementById("compare-mapping-summary").textContent = t("compareInspecting");
+    document.getElementById("compare-mapping-fields").replaceChildren();
+    const data = new FormData();
+    data.append("baseline", baseline);
+    data.append("candidate", candidate);
+    const profile = document.getElementById("profile-file").files?.[0];
+    if (profile) {
+      data.append("profile", profile);
+    } else {
+      try {
+        const settings = collectVisualSettings();
+        if (hasVisualProfileSettings(settings)) data.append("rules", JSON.stringify(settings));
+      } catch {
+        // An incomplete visual rule should not block header inspection.
+      }
+    }
+    try {
+      const response = await fetch("/api/inspect-compare", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      const payload = await response.json();
+      if (requestId !== compareInspectSequence) return;
+      if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      latestCompareInspection = payload.result;
+      compareColumnMappings = {
+        baseline: { ...(payload.result.baseline.suggested_mappings || {}) },
+        candidate: { ...(payload.result.candidate.suggested_mappings || {}) }
+      };
+      renderCompareMappings(payload.result);
+    } catch (error) {
+      if (requestId === compareInspectSequence) {
+        panel.classList.add("hidden");
+        showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      }
     }
   }
 
