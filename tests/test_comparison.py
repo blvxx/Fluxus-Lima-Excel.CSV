@@ -278,3 +278,22 @@ def test_numeric_zero_sku_is_matched_as_a_real_identifier(tmp_path):
     private_report = render_comparison_json(report, include_values=True)
     assert '"0"' not in safe_report
     assert '"0"' in private_report
+
+
+
+def test_comparison_flags_barcode_changes_and_cleared_product_names(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Barcode;Name;Price\nA;4006381333931;Desk;100\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Barcode;Name;Price\nA;4006381333932;;100\n",
+    )
+
+    report = compare_files(baseline, candidate)
+
+    assert len(report.updated) == 1
+    assert report.updated[0].changed_columns == ["Barcode", "Name"]
+    assert report.updated[0].flags == ["barcode_changed", "product_name_cleared"]
+    assert report.review_flags == {"barcode_changed": 1, "product_name_cleared": 1}
