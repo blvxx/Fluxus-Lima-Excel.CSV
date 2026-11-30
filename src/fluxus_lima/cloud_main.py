@@ -15,9 +15,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--version", action="version", version="Fluxus Lima Team API 0.1.0-alpha")
     parser.parse_args(argv)
-    settings = TeamSettings.from_env()
-    settings.validate()
-
     try:
         from alembic import command
         from alembic.config import Config
@@ -28,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
             "'python -m pip install fluxus-lima[cloud]'."
         )
         raise exc
+
+    settings = TeamSettings.from_env()
+    settings.validate()
 
     migration_dir = Path(__file__).parent / "cloud" / "migrations"
     alembic_config = Config()
