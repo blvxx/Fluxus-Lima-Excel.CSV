@@ -656,9 +656,9 @@ def test_cli_applies_profile_allowed_values_during_combined_template_audit(tmp_p
         workbook.create_sheet("Инструкция")
         workbook.save(path)
     profile.write_text(
-        'version = 1\\n'
-        '[validation.allowed_values]\\n'
-        '"Category" = ["Furniture", "Lighting"]\\n',
+        'version = 1\n'
+        '[validation.allowed_values]\n'
+        '"Category" = ["Furniture", "Lighting"]\n',
         encoding="utf-8",
     )
 
