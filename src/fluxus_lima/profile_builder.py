@@ -10,7 +10,7 @@ import json
 import tomllib
 from typing import Any
 
-from .config import MAX_PROFILE_SIZE
+from .config import DEFAULT_ACCENT_COLOR, MAX_PROFILE_SIZE, load_profile, validate_accent_color
 
 _MAX_ITEMS = 100
 _MAX_TEXT_LENGTH = 180
@@ -64,6 +64,12 @@ def build_profile_toml(settings: Any) -> str:
         "allowed_values",
         "category_column",
         "category_rules",
+        "validate_gtin",
+        "price_drop_threshold",
+        "stock_drop_threshold",
+        "sheet_name",
+        "brand_name",
+        "accent_color",
     }
     unknown = set(settings) - allowed_root_keys
     if unknown:
@@ -140,6 +146,28 @@ def build_profile_toml(settings: Any) -> str:
     if category_column and not category_rules:
         raise ValueError("Add at least one category rule or clear the category column.")
 
+    validate_gtin = settings.get("validate_gtin", False)
+    if not isinstance(validate_gtin, bool):
+        raise TypeError("GTIN validation must be true or false.")
+
+    def threshold(key: str) -> float | None:
+        value = settings.get(key)
+        if value is None or value == "":
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{key} must be a number.")
+        numeric = float(value)
+        if not 0 < numeric <= 100:
+            raise ValueError(f"{key} must be greater than 0 and at most 100.")
+        return numeric
+
+    price_drop_threshold = threshold("price_drop_threshold")
+    stock_drop_threshold = threshold("stock_drop_threshold")
+    sheet_name = _text(settings.get("sheet_name", ""), "The worksheet name", optional=True)
+    brand_name = _text(settings.get("brand_name", ""), "The report brand name", optional=True)
+    accent_color_raw = settings.get("accent_color", "")
+    accent_color = validate_accent_color(accent_color_raw) if accent_color_raw else ""
+
     lines = ["version = 1"]
     if columns or required or category_rules:
         lines.extend(["", "[columns]"])
@@ -151,6 +179,11 @@ def build_profile_toml(settings: Any) -> str:
             lines.append(f"required = {_toml_array(required)}")
         if category_rules:
             lines.append(f"category = {_toml_string(category_column)}")
+
+    if validate_gtin or allowed or category_rules:
+        lines.extend(["", "[validation]"])
+        if validate_gtin:
+            lines.append("validate_gtin = true")
 
     if allowed:
         lines.extend(["", "[validation.allowed_values]"])
@@ -166,8 +199,59 @@ def build_profile_toml(settings: Any) -> str:
             for category, fields in category_rules
         )
 
+    if price_drop_threshold is not None or stock_drop_threshold is not None:
+        lines.extend(["", "[comparison]"])
+        if price_drop_threshold is not None:
+            lines.append(f"price_drop_threshold = {price_drop_threshold:g}")
+        if stock_drop_threshold is not None:
+            lines.append(f"stock_drop_threshold = {stock_drop_threshold:g}")
+
+    if sheet_name:
+        lines.extend(["", "[workbook]", f"sheet_name = {_toml_string(sheet_name)}"])
+
+    if brand_name or accent_color:
+        lines.extend(["", "[report]"])
+        if brand_name:
+            lines.append(f"brand_name = {_toml_string(brand_name)}")
+        if accent_color:
+            lines.append(f"accent_color = {_toml_string(accent_color)}")
+
     document = "\n".join(lines) + "\n"
     if len(document.encode("utf-8")) > MAX_PROFILE_SIZE:
         raise ValueError("The generated profile exceeds the 256 KiB limit.")
     tomllib.loads(document)
     return document
+
+
+
+def profile_to_editor_settings(filename: str) -> dict[str, Any]:
+    """Load a versioned TOML profile into the editable visual-editor model."""
+    profile = load_profile(filename)
+    return {
+        "columns": {
+            key: value
+            for key, value in {
+                "sku": profile.sku_column,
+                "barcode": profile.barcode_column,
+                "price": profile.price_column,
+                "stock": profile.stock_column,
+            }.items()
+            if value
+        },
+        "required_columns": list(profile.required_columns),
+        "allowed_values": [
+            {"column": column, "values": list(values)}
+            for column, values in profile.allowed_values
+        ],
+        "category_column": profile.category_column or "",
+        "category_rules": [
+            {"category": category, "required_fields": list(fields)}
+            for category, fields in profile.category_rules
+        ],
+        "validate_gtin": profile.validate_gtin,
+        "price_drop_threshold": profile.price_drop_threshold,
+        "stock_drop_threshold": profile.stock_drop_threshold,
+        "sheet_name": profile.sheet_name or "",
+        "brand_name": profile.brand_name or "",
+        "accent_color": profile.accent_color if profile.accent_color != DEFAULT_ACCENT_COLOR else "",
+    }
