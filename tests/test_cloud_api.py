@@ -25,7 +25,6 @@ from fluxus_lima.cloud.retention import purge_expired_records
 from fluxus_lima.cloud.settings import TeamSettings
 from fluxus_lima.cloud_api import create_app
 
-
 OWNER = Principal("oidc|owner-1", "owner@example.com", True)
 MEMBER = Principal("oidc|member-1", "member@example.com", True)
 VIEWER = Principal("oidc|viewer-1", "viewer@example.com", True)
