@@ -185,6 +185,7 @@ def compare_files(
     sku_column: str | None = None,
     price_drop_threshold: float = 50.0,
     stock_drop_threshold: float = 80.0,
+    required_columns: list[str] | None = None,
 ) -> ComparisonReport:
     """Compare two snapshots by unique SKU and flag potentially risky changes.
 
@@ -217,7 +218,12 @@ def compare_files(
     )
     new_map, new_ambiguous, _ = _index_rows(new_headers, new_rows, sku_index_new)
     candidate_quality = audit_table(
-        new_path, new_headers, new_rows, new_sheet, sku_column=sku_column
+        new_path,
+        new_headers,
+        new_rows,
+        new_sheet,
+        sku_column=sku_column,
+        required_columns=required_columns,
     )
 
     base_columns = {normalize_header(column): column for column in base_headers}
