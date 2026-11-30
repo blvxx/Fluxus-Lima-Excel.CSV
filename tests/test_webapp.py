@@ -385,8 +385,8 @@ def test_visual_profile_export_returns_reusable_toml_artifact(tmp_path):
 
     assert isinstance(result, ProfileArtifact)
     assert b"version = 1" in result.content
-    assert '"Цвет"'.encode("utf-8") in result.content
-    assert '["Белый", "Чёрный"]'.encode("utf-8") in result.content
+    assert '"Цвет"'.encode() in result.content
+    assert '["Белый", "Чёрный"]'.encode() in result.content
 
 
 def test_loopback_server_downloads_a_profile_created_in_the_visual_editor():
