@@ -3,9 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from openpyxl import Workbook
-
 import pytest
+from openpyxl import Workbook
 
 from fluxus_lima.comparison import compare_files
 from fluxus_lima.reports import render_comparison_json, render_comparison_markdown
