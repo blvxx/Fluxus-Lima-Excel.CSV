@@ -4,6 +4,15 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add a bilingual visual profile editor for required columns, allowed-value dictionaries, and category-specific required fields; import/edit/export existing version-1 TOML profiles while preserving advanced settings.
+- Inspect baseline and candidate exports independently and map different physical headers to the same semantic field for SKU matching, price/stock risk checks, barcode checks, and renamed-column reporting.
+- Add conservative synonym and typo-tolerant header suggestions with confidence metadata; ambiguous candidates stay unselected.
+- Add preview-first exact dictionary replacement corrections for CSV/XLSX, with per-cell selection, formula protection, source fingerprint validation, and separate output copies.
+
+- Add a bilingual local web assistant with guided catalog audit, snapshot comparison, XLSX template preflight, privacy-safe JSON report downloads, and a loopback-only authenticated server.
+- Add preview-first whitespace corrections for CSV/XLSX text cells: inspect before/after values, select individual fixes, download a separate copy, and automatically re-audit it without modifying the source.
+- Add an application service layer shared by the local web UI and future desktop wrapper; package static UI assets and expose the fluxus-lima-app launcher.
+
 - Add TOML `[validation.category_rules]` to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
 
 - Add per-column allowed-value dictionaries to TOML profiles. Apply case-insensitive checks to catalog audits, candidate quality checks in snapshot comparisons, and combined XLSX template preflight; unexpected cell values are not copied into reports.

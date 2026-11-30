@@ -7,6 +7,7 @@ import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 from zipfile import BadZipFile, ZipFile
@@ -25,12 +26,12 @@ MAX_XLSX_UNCOMPRESSED_SIZE = 128 * 1024 * 1024
 MAX_XLSX_ENTRY_SIZE = 64 * 1024 * 1024
 
 ALIASES = {
-    "sku": ("sku", "артикул", "артикул продавца", "артикул wb", "артикул товара", "vendorcode", "vendor_code"),
-    "barcode": ("barcode", "штрихкод", "штрихкод товара", "баркод", "баркод товара", "ean", "gtin"),
-    "price": ("price", "цена", "цена продажи", "розничная цена"),
-    "stock": ("stock", "остаток", "остатки", "количество", "доступный остаток"),
-    "name": ("name", "название", "наименование", "productname", "product_name", "title"),
-    "category": ("category", "категория", "предмет", "группа товара", "product category", "subject"),
+    "sku": ("sku", "sku number", "артикул", "артикул продавца", "артикул wb", "артикул товара", "vendorcode", "vendor_code", "vendor code", "seller sku", "seller article", "product id", "product code", "product ref", "product reference", "item id", "item code", "offer id"),
+    "barcode": ("barcode", "barcode number", "штрихкод", "штрихкод товара", "баркод", "баркод товара", "ean", "ean code", "gtin", "upc", "upc code"),
+    "price": ("price", "price amount", "price value", "unit price", "sale price", "selling price", "current price", "retail price", "retail amount", "цена", "цена продажи", "розничная цена", "стоимость", "цена товара"),
+    "stock": ("stock", "stock quantity", "available stock", "available quantity", "available qty", "warehouse qty", "inventory", "qty", "quantity", "остаток", "остатки", "количество", "доступный остаток", "кол-во"),
+    "name": ("name", "название", "название товара", "наименование", "productname", "product_name", "product title", "title"),
+    "category": ("category", "категория", "категория товара", "предмет", "группа товара", "product category", "category name", "item category", "product type", "subject", "subject name"),
 }
 
 
@@ -289,6 +290,51 @@ def _find_column(headers: list[str], requested: str | None, kind: str) -> int | 
         if target in normalized:
             return normalized.index(target)
     return None
+
+
+def suggest_column(
+    headers: list[str],
+    requested: str | None,
+    kind: str,
+) -> tuple[str | None, float, str]:
+    """Suggest a safe semantic column mapping with a conservative fuzzy fallback.
+
+    Exact profile mappings and known aliases always win. Similarity suggestions are
+    returned only when the best header is both sufficiently close and clearly ahead
+    of the second candidate; ambiguous cases remain unselected for manual review.
+    """
+    if requested:
+        index = _find_column(headers, requested, kind)
+        if index is not None:
+            return headers[index], 1.0, "profile"
+
+    exact_index = _find_column(headers, None, kind)
+    if exact_index is not None:
+        return headers[exact_index], 1.0, "known_alias"
+
+    aliases = [normalize_header(alias) for alias in ALIASES.get(kind, ())]
+    candidates: list[tuple[float, str]] = []
+    for header in headers:
+        normalized = normalize_header(header)
+        if not normalized:
+            continue
+        tokens = set(re.findall(r"[a-z0-9а-яё]+", str(header).casefold()))
+        score = 0.0
+        for alias in aliases:
+            alias_tokens = set(re.findall(r"[a-z0-9а-яё]+", alias))
+            similarity = SequenceMatcher(None, normalized, alias).ratio()
+            if alias_tokens and alias_tokens.issubset(tokens):
+                similarity = max(similarity, 0.96)
+            score = max(score, similarity)
+        if score:
+            candidates.append((score, header))
+
+    candidates.sort(key=lambda item: (-item[0], normalize_header(item[1])))
+    if not candidates or candidates[0][0] < 0.86:
+        return None, 0.0, "none"
+    if len(candidates) > 1 and candidates[0][0] - candidates[1][0] < 0.08:
+        return None, 0.0, "ambiguous"
+    return candidates[0][1], round(candidates[0][0], 3), "similar_name"
 
 
 def _cell(row: list[Any], index: int | None) -> Any:
