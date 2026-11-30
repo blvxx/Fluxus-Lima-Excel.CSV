@@ -53,6 +53,21 @@ Compare an older snapshot with a newer export:
 
 Comparison thresholds are review heuristics, not proof of an error. Promotions, returns, supplier updates, planned stock movements, and marketplace-specific rules may explain changes.
 
+## Local assistant
+
+Fluxus Lima includes an optional local web interface for people who do not want to use command-line tools. It runs on your computer, opens in your browser, and provides three guided workflows: catalog audit, snapshot comparison, and XLSX template preflight.
+
+Install the package and start the interface:
+
+    python -m pip install .
+    fluxus-lima-app
+
+The application binds only to the loopback interface (`127.0.0.1), uses a temporary session token, checks the request origin, and limits upload sizes. Uploaded files are processed in a temporary directory and removed after the report is generated. The default UI and reports do not include product cell values or SKUs.
+
+The interface is bilingual (Russian/English). An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI.
+
+This is the first local UI milestone. Guided and automatic correction previews, persistent local profiles/history, and packaged desktop installers are planned next. No cloud upload or account connection is required.
+
 ## Install
 
 Python 3.11 or newer is required.
