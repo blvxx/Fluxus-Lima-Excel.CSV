@@ -24,6 +24,17 @@ The alpha runs locally. It does not connect to seller accounts, upload source fi
 - Return CI-friendly exit codes.
 - Keep raw cell values out of audit reports.
 
+### XLSX template compatibility
+
+Compare a completed workbook with its original blank XLSX template before uploading it:
+
+- Check worksheet presence and order, including hidden worksheets.
+- Detect moved header rows, renamed, missing, added, and reordered columns.
+- Detect changes to hidden empty template columns.
+- Keep cell values and seller SKUs out of the report.
+
+This is a structural check, not an official Wildberries/Ozon validator. See the [template compatibility guide](docs/template-compatibility.md).
+
 ### Catalog comparison
 
 Compare an older snapshot with a newer export:
@@ -87,6 +98,11 @@ Command-line branding overrides are also available:
 
     fluxus-lima catalog.xlsx --format html --brand-name "Your Agency" --accent-color "#1D4ED8" --output report.html
 
+Check a completed workbook against its original template:
+
+    fluxus-lima completed.xlsx --template original-template.xlsx
+    fluxus-lima completed.xlsx --template original-template.xlsx --format json --output compatibility.json
+
 Compare two catalog snapshots (old file first, new file second):
 
     fluxus-lima catalog-before.csv --compare catalog-after.csv
@@ -136,7 +152,7 @@ The CLI also works as a module:
 - Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
 - SKU matching is trimmed and case-insensitive.
 - Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
-- Category-specific attributes and official marketplace templates are not checked yet.
+- Category-specific attributes and official marketplace-specific business rules are not checked yet. XLSX template compatibility checks workbook structure only.
 - GTIN/EAN check-digit validation is opt-in with `--validate-gtin`. Non-numeric or unsupported barcode formats are warnings because some sellers use internal codes.
 - Risk thresholds are generic heuristics and must be adjusted to the client's workflow.
 
@@ -144,7 +160,7 @@ The CLI also works as a module:
 
 We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
+See [XLSX template compatibility](docs/template-compatibility.md), [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
 
 Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
 
