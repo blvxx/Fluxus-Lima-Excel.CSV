@@ -99,8 +99,8 @@ def _issue_table(issues: list, *, limit: int = 500) -> str:
     if not issues:
         return '<p class="empty">No quality findings.</p>'
     rows = [
-        "<table><thead><tr><th>Row</th><th>Column</th><th>Severity</th>"
-        "<th>Code</th><th>Finding</th></tr></thead><tbody>"
+        ("<table><thead><tr><th>Row</th><th>Column</th><th>Severity</th>"
+         "<th>Code</th><th>Finding</th></tr></thead><tbody>")
     ]
     for issue in issues[:limit]:
         severity = _e(issue.severity)
@@ -137,9 +137,9 @@ def render_audit_html(
         '<section class="panel"><h2>Findings</h2>',
         _issue_table(report.issues),
         "</section>",
-        '<section class="panel"><h2>Scope note</h2>'
-        '<p class="muted">Findings are data-quality signals, not proof that a marketplace will accept or reject a listing. '
-        'Marketplace-specific templates and category rules may require separate validation.</p></section>',
+        ('<section class="panel"><h2>Scope note</h2>'
+         '<p class="muted">Findings are data-quality signals, not proof that a marketplace will accept or reject a listing. '
+         'Marketplace-specific templates and category rules may require separate validation.</p></section>'),
     ]
     return _shell("Catalog audit", brand_name, accent_color, "\n".join(body))
 
@@ -156,8 +156,8 @@ def _change_table(
 
     lines = [
         f'<h3>{_e(title)}</h3>',
-        "<table><thead><tr><th>Baseline row</th><th>Candidate row</th><th>SKU</th>"
-        "<th>Changed columns</th><th>Review flags</th></tr></thead><tbody>",
+        ("<table><thead><tr><th>Baseline row</th><th>Candidate row</th><th>SKU</th>"
+         "<th>Changed columns</th><th>Review flags</th></tr></thead><tbody>"),
     ]
     for item in changes[:limit]:
         sku = _e(item.sku) if include_values else '<span class="muted">Hidden</span>'
@@ -236,9 +236,9 @@ def render_comparison_html(
         _change_table("Removed products", report.removed, include_values=include_values),
         _change_table("Updated products", report.updated, include_values=include_values),
         "</section>",
-        '<section class="panel"><h2>Interpretation</h2>'
-        '<p class="muted">Review flags are heuristics, not proof of an error. Promotions, returns, supplier updates, '
-        'planned stock movements, and marketplace-specific rules may explain observed changes.</p>',
+        ('<section class="panel"><h2>Interpretation</h2>'
+         '<p class="muted">Review flags are heuristics, not proof of an error. Promotions, returns, supplier updates, '
+         'planned stock movements, and marketplace-specific rules may explain observed changes.</p>'),
     ])
     if not include_values:
         body.append(
