@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         webview.start(debug=args.debug)
     except KeyboardInterrupt:
         return 130
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - native webview backends raise platform-specific errors
         print(f"Could not start the native desktop window: {exc}", file=sys.stderr)
         print(
             "You can still use the local browser interface with 'fluxus-lima-app'.",
