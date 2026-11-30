@@ -194,7 +194,29 @@ def _has_catalog_audit_rules(args: argparse.Namespace, profile: CatalogProfile) 
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "gui":
+        gui_parser = argparse.ArgumentParser(
+            prog="fluxus-lima gui",
+            description="Open the local Fluxus Lima user interface.",
+        )
+        gui_parser.add_argument("--port", type=int, default=8765, help="Local port (default: 8765)")
+        gui_parser.add_argument(
+            "--no-browser",
+            action="store_true",
+            help="Start the local server without opening a browser window",
+        )
+        gui_args = gui_parser.parse_args(arguments[1:])
+        try:
+            from .local_app import run_local_app
+
+            run_local_app(port=gui_args.port, open_browser=not gui_args.no_browser)
+            return 0
+        except (OSError, TypeError, ValueError) as exc:
+            print(f"fluxus-lima gui: error: {exc}", file=sys.stderr)
+            return 2
+
+    args = build_parser().parse_args(arguments)
     try:
         if args.header_row is not None and not args.template:
             raise ValueError("--header-row can only be used with --template")
