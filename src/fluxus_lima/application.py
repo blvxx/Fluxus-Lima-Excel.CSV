@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .audit import audit_file
+from .audit import _find_column, audit_file, read_table
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile
 from .template_preflight import compare_template_files
@@ -35,20 +35,26 @@ def _profile_options(profile_path: Path | None) -> dict[str, Any]:
     }
 
 
-def audit_catalog(source: Path, *, profile_path: Path | None = None) -> dict[str, Any]:
+def audit_catalog(
+    source: Path,
+    *,
+    profile_path: Path | None = None,
+    column_overrides: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Run the standard privacy-aware catalog audit."""
     options = _profile_options(profile_path)
+    overrides = column_overrides or {}
     report = audit_file(
         source,
-        sku_column=options["sku_column"],
-        barcode_column=options["barcode_column"],
-        price_column=options["price_column"],
-        stock_column=options["stock_column"],
+        sku_column=overrides.get("sku") or options["sku_column"],
+        barcode_column=overrides.get("barcode") or options["barcode_column"],
+        price_column=overrides.get("price") or options["price_column"],
+        stock_column=overrides.get("stock") or options["stock_column"],
         required_columns=options["required_columns"],
         sheet_name=options["sheet_name"],
         validate_gtin=options["validate_gtin"],
         allowed_values=options["allowed_values"],
-        category_column=options["category_column"],
+        category_column=overrides.get("category") or options["category_column"],
         category_rules=options["category_rules"],
     )
     payload = report.to_dict()
@@ -57,6 +63,35 @@ def audit_catalog(source: Path, *, profile_path: Path | None = None) -> dict[str
         "summary": payload["summary"],
         "issues": payload["issues"],
         "payload": payload,
+        "privacy": {"product_cell_values_included": False},
+    }
+
+
+def inspect_catalog_columns(
+    source: Path,
+    *,
+    profile_path: Path | None = None,
+) -> dict[str, Any]:
+    """Inspect headers only and suggest friendly column mappings without returning cell values."""
+    options = _profile_options(profile_path)
+    _, headers, rows, sheet = read_table(source, sheet_name=options["sheet_name"])
+    requested = {
+        "sku": options["sku_column"],
+        "barcode": options["barcode_column"],
+        "price": options["price_column"],
+        "stock": options["stock_column"],
+        "category": options["category_column"],
+    }
+    suggested = {}
+    for kind, column in requested.items():
+        index = _find_column(headers, column, kind)
+        suggested[kind] = headers[index] if index is not None else ""
+    return {
+        "filename": source.name,
+        "sheet": sheet,
+        "rows_detected": len(rows),
+        "columns": headers,
+        "suggested_mappings": suggested,
         "privacy": {"product_cell_values_included": False},
     }
 
