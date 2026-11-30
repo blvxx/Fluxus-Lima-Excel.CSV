@@ -19,7 +19,7 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 | Local transport | webapp.py | Loopback HTTP server, upload parsing, session guard, short-lived temporary files |
 | Web UI | web/ | Bilingual workflow screens, file selection, friendly findings, report download |
 | Desktop shell | desktop.py | Thin pywebview wrapper; no duplicated business logic |
-| Local persistence | Planned | Explicitly saved profiles and optional local history; no source catalog copies by default |
+| Local persistence | history.py | Explicitly enabled SQLite history with numeric summaries only; no source files, filenames, SKUs, or cell values |
 | Team/cloud transport | Future optional edition | Authentication, tenant separation, job queue, retention and deletion policies |
 
 ## Current workflows
@@ -74,6 +74,16 @@ POST /api/fixes/preview accepts one CSV/XLSX catalog and returns up to 500 deter
 
 POST /api/fixes/apply accepts the same file, the same replacement rules, a source SHA-256 fingerprint, and the selected proposal IDs. It revalidates the hash and exact before-value for each selected cell. It verifies the source has not changed, applies only the selected cells, returns a separate corrected copy, and enforces the 25 MiB output limit. The browser automatically runs the catalog audit again on the corrected copy. The source file is never overwritten.
 
+### Optional local history
+
+The assistant can keep a local history of completed checks, but this feature is **off by default**. The first run creates no history database. The user must open **Check history** and explicitly enable **Save check history on this computer**. The setting is stored locally so it remains enabled or disabled between launches.
+
+When enabled, the application stores at most the latest 100 entries in a per-user SQLite database. Each entry contains only the UTC timestamp, workflow type, file formats (`csv`/`xlsx`), numeric summary counts, elapsed milliseconds, and a boolean indicating whether a custom profile was used. It deliberately does not store filenames, full paths, source files, reports, profile contents, SKU identifiers, product values, or individual findings. The history screen displays the latest 20 entries.
+
+The database is created only after the user enables history. Default locations are `%LOCALAPPDATA%\FluxusLima\history.sqlite3` on Windows, `~/Library/Application Support/FluxusLima/history.sqlite3` on macOS, and `$XDG_DATA_HOME/FluxusLima/history.sqlite3` on Linux (or `~/.local/share/FluxusLima/history.sqlite3` when `XDG_DATA_HOME` is unset). On POSIX systems the application creates the database directory with owner-only permissions and the database file with mode `0600`.
+
+Turning history off stops future writes but keeps existing entries until the user chooses **Clear history**. Clearing deletes all run entries and compacts the SQLite database; it does not change the enabled/disabled setting. The history API is protected by the same temporary local session token and loopback/Origin checks as other UI actions.
+
 ## Local security and file lifecycle
 
 - The HTTP server refuses non-loopback bind addresses. The default launcher binds to 127.0.0.1 and chooses an available port.
@@ -105,7 +115,7 @@ The console remains available:
 1. **Broader correction engine:** whitespace trimming and exact dictionary replacements are implemented with preview, per-cell selection, source fingerprint validation, separate output, and automatic re-audit. Future transformations (for example, cautious numeric normalization) must use the same safeguards and have regression tests.
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
 3. **Local profile manager:** visual editing and TOML import/export are implemented for the current version-1 profile schema. Future work: richer rule authoring and guided, clearly labelled marketplace-specific starter profiles.
-4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
+4. **Local history:** implemented as opt-in SQLite metadata. Only timestamps, workflow type, file formats, numeric counts, duration, and a custom-profile-used flag are stored; filenames, paths, report locations, profile contents, source files, SKUs, and cell values are omitted. The feature is off by default, keeps the latest 100 records, and supports disabling and clearing history.
 5. **Desktop distribution:** native pywebview entry point, Windows/macOS onedir build scripts, CI bundle checks, and tag-triggered GitHub Release automation are implemented. Remaining work: smoke-test the archives on target operating systems, sign/notarize builds, define OS support, improve installer UX, and add update delivery.
 6. **Optional Team edition:** the provider-neutral architecture is documented. Implementation remains blocked on a threat model, security review, provider/region, identity provider, retention policy, DPA, and pilot authorization. It must remain a separate deployment from the local edition.
 
@@ -115,6 +125,8 @@ The current API is intentionally small:
 
 - GET / serves the application UI.
 - GET /assets/app.css and GET /assets/app.js serve static packaged assets.
+- GET /api/history returns recent metadata only when the user has enabled local history; GET /api/history/status reports its state. Both require the temporary session token.
+- POST /api/history/settings explicitly enables or disables local history; POST /api/history/clear removes stored run entries.
 - POST /api/inspect returns single-file column mapping suggestions and a row count without returning product cell values.
 - POST /api/inspect-compare returns separate column suggestions for a baseline/candidate pair.
 - POST /api/profile/import validates and converts a TOML profile into editable visual settings.
