@@ -162,7 +162,7 @@ def test_csv_explicit_replacements_are_previewed_and_applied_to_a_copy(tmp_path)
     assert artifact.applied_count == 2
     assert source.read_text(encoding="utf-8") == original
     rows = list(csv.reader(io.StringIO(artifact.content.decode("utf-8-sig")), delimiter=";"))
-    assert rows[1] == ["A-1", "Blue", "actve"]
+    assert rows[1] == ["A-1", "Blue", "active"]
     assert rows[2] == ["A-2", "Blue", "active"]
     assert rows[3] == ["A-3", "Blu", "active"]
 
