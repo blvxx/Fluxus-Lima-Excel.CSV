@@ -64,7 +64,7 @@ The console remains available:
 
 ## Next implementation milestones
 
-1. **Correction engine:** generate explicit, deterministic proposals; show before/after previews; let the user apply selected changes to a new copy only; never overwrite the source; run the audit again on the resulting copy.
+1. **Broader correction engine:** expand beyond whitespace trimming only after each transformation has a deterministic preview, rollback-safe output, and regression tests (for example, carefully normalized numeric formats and explicit dictionary replacements).
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
 3. **Local profile manager:** create/edit allowed-value dictionaries and category rules in a form, then save them as TOML.
 4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
