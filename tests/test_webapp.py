@@ -301,8 +301,8 @@ def test_process_form_inspects_headers_without_exposing_product_cells(tmp_path):
 
     serialized = json.dumps(result, ensure_ascii=False)
     assert result["columns"] == ["Product Ref", "Retail Amount"]
-    assert result["suggested_mappings"]["sku"] == ""
-    assert result["suggested_mappings"]["price"] == ""
+    assert result["suggested_mappings"]["sku"] == "Product Ref"
+    assert result["suggested_mappings"]["price"] == "Retail Amount"
     assert result["rows_detected"] == 1
     assert "PRIVATE-SKU" not in serialized
     assert "bad-price" not in serialized
@@ -690,7 +690,7 @@ def test_process_form_rejects_malformed_replacement_rules(tmp_path):
             tmp_path,
         )
 
-    with pytest.raises(ValueError, match="not be replaced once"):
+    with pytest.raises(ValueError, match="can only be replaced once"):
         _process_form(
             "/api/fixes/preview",
             {
