@@ -91,7 +91,11 @@ def load_profile(filename: str | Path) -> CatalogProfile:
     except tomllib.TOMLDecodeError as exc:
         raise ValueError(f"Invalid TOML profile: {exc}") from exc
 
-    _reject_unknown(data, {"version", "columns", "validation", "comparison", "workbook"}, "profile")
+    _reject_unknown(
+        data,
+        {"version", "columns", "validation", "comparison", "workbook", "report"},
+        "profile",
+    )
     version = data.get("version")
     if (
         not isinstance(version, int)
