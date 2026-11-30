@@ -80,18 +80,16 @@ def test_local_audit_api_returns_privacy_safe_report(tmp_path):
 
 
 def test_local_server_serves_nonce_protected_ui_and_requires_session_token():
-    state_holder = {}
-    server = ThreadingHTTPServer(("127.0.0.1", 0), lambda *args: None)
-    port = server.server_address[1]
-    server.server_close()
-    origin = f"http://127.0.0.1:{port}"
     state = LocalAppState(
         token="test-session-token",
-        origin=origin,
+        origin="",
         download_dir=Path(tempfile.gettempdir()),
         downloads={},
     )
-    server = ThreadingHTTPServer(("127.0.0.1", port), _make_handler(state))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(state))
+    port = server.server_address[1]
+    origin = f"http://127.0.0.1:{port}"
+    state.origin = origin
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
