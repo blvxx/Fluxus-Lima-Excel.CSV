@@ -19,6 +19,9 @@
   let latestAuditFile = null;
   let latestProfileFile = null;
   let latestFixPreview = null;
+  let latestColumnInspection = null;
+  let selectedColumnMappings = {};
+  let inspectSequence = 0;
 
   const messages = {
     ru: {
@@ -159,7 +162,8 @@
       mappingSku: "Артикул товара", mappingBarcode: "Штрихкод", mappingPrice: "Цена",
       mappingStock: "Остаток", mappingCategory: "Категория",
       autoDetect: "Автоматически", notSelected: "Не найдено — выберите вручную",
-      columnsFound: "Найдено столбцов: {count}. Значения товаров не читаются для этого шага."
+      columnsFound: "Найдено столбцов: {count}. Значения товаров не читаются для этого шага.",
+      mappingScanning: "Изучаем названия столбцов…", mappingHeaderRows: "Строк с данными: {count}"
     },
     en: {
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
@@ -299,7 +303,8 @@
       mappingSku: "Product SKU", mappingBarcode: "Barcode", mappingPrice: "Price",
       mappingStock: "Stock", mappingCategory: "Category",
       autoDetect: "Automatic", notSelected: "Not detected — choose manually",
-      columnsFound: "Columns found: {count}. Product values are not read for this step."
+      columnsFound: "Columns found: {count}. Product values are not read for this step.",
+      mappingScanning: "Inspecting column names…", mappingHeaderRows: "Data rows: {count}"
     }
   };
 
@@ -394,6 +399,101 @@
     errorBox.classList.add("hidden");
     resultSection.classList.add("hidden");
     document.getElementById("fixes-section").classList.add("hidden");
+  }
+
+  const mappingFields = [
+    ["sku", "mappingSku"],
+    ["barcode", "mappingBarcode"],
+    ["price", "mappingPrice"],
+    ["stock", "mappingStock"],
+    ["category", "mappingCategory"]
+  ];
+
+  function renderColumnMappings(info) {
+    const panel = document.getElementById("mapping-panel");
+    const fields = document.getElementById("mapping-fields");
+    fields.replaceChildren();
+    selectedColumnMappings = { ...selectedColumnMappings };
+    const headers = Array.isArray(info.columns) ? info.columns : [];
+    document.getElementById("mapping-summary").textContent =
+      t("columnsFound").replace("{count}", String(headers.length)) +
+      " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0));
+
+    mappingFields.forEach(([kind, labelKey]) => {
+      const label = document.createElement("label");
+      label.className = "mapping-field";
+      const caption = document.createElement("span");
+      caption.textContent = t(labelKey);
+      const select = document.createElement("select");
+      select.name = kind + "_column";
+      select.className = "mapping-select";
+      const suggested = info.suggested_mappings?.[kind] || "";
+      const current = Object.prototype.hasOwnProperty.call(selectedColumnMappings, kind)
+        ? selectedColumnMappings[kind]
+        : suggested;
+      const automatic = document.createElement("option");
+      automatic.value = "";
+      automatic.textContent = suggested ? t("autoDetect") : t("notSelected");
+      select.append(automatic);
+      headers.forEach((header) => {
+        if (!header) return;
+        const option = document.createElement("option");
+        option.value = header;
+        option.textContent = header;
+        select.append(option);
+      });
+      select.value = current;
+      if (select.value !== current) {
+        select.selectedIndex = 0;
+        selectedColumnMappings[kind] = "";
+      } else {
+        selectedColumnMappings[kind] = current;
+      }
+      select.addEventListener("change", () => {
+        selectedColumnMappings[kind] = select.value;
+      });
+      label.append(caption, select);
+      fields.append(label);
+    });
+    panel.classList.toggle("hidden", mode !== "audit");
+  }
+
+  async function inspectAuditColumns() {
+    const input = document.getElementById("audit-file");
+    const file = input.files?.[0];
+    const panel = document.getElementById("mapping-panel");
+    if (!file) {
+      latestColumnInspection = null;
+      selectedColumnMappings = {};
+      panel.classList.add("hidden");
+      return;
+    }
+    const requestId = ++inspectSequence;
+    panel.classList.remove("hidden");
+    document.getElementById("mapping-summary").textContent = t("mappingScanning");
+    document.getElementById("mapping-fields").replaceChildren();
+    const data = new FormData();
+    data.append("file", file);
+    const profile = document.getElementById("profile-file").files?.[0];
+    if (profile) data.append("profile", profile);
+    try {
+      const response = await fetch("/api/inspect", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      const payload = await response.json();
+      if (requestId !== inspectSequence) return;
+      if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      latestColumnInspection = payload.result;
+      selectedColumnMappings = { ...(payload.result.suggested_mappings || {}) };
+      renderColumnMappings(payload.result);
+    } catch (error) {
+      if (requestId === inspectSequence) {
+        panel.classList.add("hidden");
+        showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      }
+    }
   }
 
   function updateFileLabel(input) {
