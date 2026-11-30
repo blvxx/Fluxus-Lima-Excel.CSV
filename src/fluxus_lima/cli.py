@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--include-values",
         action="store_true",
-        help="Include SKU identifiers and changed values in comparison reports (sensitive)",
+        help="Include SKU identifiers, full added/removed rows, and changed values (sensitive)",
     )
     parser.add_argument(
         "--fail-on",
