@@ -357,3 +357,133 @@ def test_cli_rejects_header_row_option_without_template(tmp_path, capsys):
 
     assert main([str(source), "--header-row", "2"]) == 2
     assert "--header-row can only be used with --template" in capsys.readouterr().err
+
+
+
+def _write_template_pair_with_header_row(template, candidate):
+    from openpyxl import Workbook
+
+    for path, rows in (
+        (template, [
+            ["Catalog export"],
+            ["Артикул продавца", "Штрихкод", "Цена", "Название"],
+        ]),
+        (candidate, [
+            ["Catalog export"],
+            ["Артикул продавца", "Штрихкод", "Цена", "Название"],
+            ["PRIVATE-SKU-001", "4606381333931", "bad-price", ""],
+        ]),
+    ):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        for row in rows:
+            products.append(row)
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+
+
+def test_cli_combines_template_preflight_and_catalog_audit_in_json(tmp_path):
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    output = tmp_path / "combined.json"
+    _write_template_pair_with_header_row(template, candidate)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--audit-catalog",
+        "--header-row", "2",
+        "--required-column", "Название",
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    raw = output.read_text(encoding="utf-8")
+    payload = json.loads(raw)
+    assert exit_code == 1
+    assert payload["mode"] == "template_preflight_and_catalog_audit"
+    assert payload["summary"]["structure_matches"] is True
+    assert payload["summary"]["template_errors"] == 0
+    assert payload["summary"]["catalog_errors"] == 2
+    assert payload["catalog_audit"]["sheet"] == "Товары"
+    assert payload["catalog_audit"]["issues"][0]["row"] == 3
+    assert "PRIVATE-SKU-001" not in raw
+    assert payload["privacy"]["product_cell_values_included"] is False
+
+
+def test_cli_combined_template_audit_supports_branded_html(tmp_path):
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    output = tmp_path / "combined.html"
+    _write_template_pair_with_header_row(template, candidate)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--audit-catalog",
+        "--header-row", "2",
+        "--brand-name", "Pilot Studio",
+        "--format", "html",
+        "--output", str(output),
+    ])
+
+    raw = output.read_text(encoding="utf-8")
+    assert exit_code == 1
+    assert raw.startswith("<!doctype html>")
+    assert "Marketplace template preflight" in raw
+    assert "Catalog data-quality audit" in raw
+    assert "invalid_price" in raw
+    assert "PRIVATE-SKU-001" not in raw
+    assert "https://" not in raw.lower()
+
+
+def test_cli_combined_template_audit_supports_markdown(tmp_path, capsys):
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    _write_template_pair_with_header_row(template, candidate)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--audit-catalog",
+        "--header-row", "2",
+        "--format", "markdown",
+    ])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "marketplace template preflight" in captured.out
+    assert "Catalog data-quality audit" in captured.out
+    assert "missing_required_value" in captured.out
+    assert "PRIVATE-SKU-001" not in captured.out
+
+
+def test_cli_rejects_catalog_rules_without_explicit_combined_audit(tmp_path, capsys):
+    from openpyxl import Workbook
+
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+    for path in (template, candidate):
+        workbook = Workbook()
+        workbook.active.title = "Товары"
+        workbook.active.append(["SKU", "Price"])
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+
+    exit_code = main([
+        str(candidate),
+        "--template", str(template),
+        "--required-column", "Category",
+    ])
+
+    assert exit_code == 2
+    assert "--audit-catalog" in capsys.readouterr().err
+
+
+def test_cli_rejects_audit_catalog_without_template(tmp_path, capsys):
+    source = tmp_path / "catalog.csv"
+    source.write_text("SKU;Price\nA;10\n", encoding="utf-8")
+
+    assert main([str(source), "--audit-catalog"]) == 2
+    assert "only be used with --template" in capsys.readouterr().err
