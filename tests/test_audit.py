@@ -443,3 +443,81 @@ def test_audit_reports_missing_allowed_values_column(tmp_path):
     assert report.error_count == 1
     assert report.issues[0].code == "missing_allowed_values_column"
     assert report.issues[0].column == "Category"
+
+
+
+def test_audit_requires_only_fields_for_the_matching_product_category(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text(
+        "SKU;Category;Material;Color;Power;Power Type\n"
+        "A-1;Furniture;Wood;;;\n"
+        "A-2;electronics;;;12V;AC\n"
+        "A-3;Other;;;;\n"
+        "A-4;FURNITURE;Metal;Black;;;\n",
+        encoding="utf-8",
+    )
+
+    report = audit_file(
+        path,
+        category_column="Category",
+        category_rules={
+            "Furniture": ["Material", "Color"],
+            "Electronics": ["Power", "Power Type"],
+        },
+    )
+
+    assert [
+        (issue.row, issue.column, issue.code) for issue in report.issues
+    ] == [(2, "Color", "missing_category_required_value")]
+
+
+def test_audit_rejects_missing_category_value_when_conditional_rules_are_enabled(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;Category;Material\nA-1;;Wood\n", encoding="utf-8")
+
+    report = audit_file(
+        path,
+        category_column="Category",
+        category_rules={"Furniture": ["Material"]},
+    )
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "missing_category_value"
+    assert report.issues[0].row == 2
+
+
+def test_audit_reports_missing_conditional_field_column_only_for_active_categories(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text(
+        "SKU;Category;Color\n"
+        "PRIVATE-SKU;Furniture;\n"
+        "A-2;Other;Blue\n",
+        encoding="utf-8",
+    )
+
+    report = audit_file(
+        path,
+        category_rules={
+            "Furniture": ["Material", "Color"],
+            "Electronics": ["Power"],
+        },
+    )
+    payload = render_json(report)
+
+    assert [
+        (issue.row, issue.column, issue.code) for issue in report.issues
+    ] == [
+        (1, "Material", "missing_category_required_column"),
+        (2, "Color", "missing_category_required_value"),
+    ]
+    assert "PRIVATE-SKU" not in payload
+
+
+def test_audit_requires_a_category_column_when_category_rules_are_configured(tmp_path):
+    path = tmp_path / "catalog.csv"
+    path.write_text("SKU;Material\nA-1;Wood\n", encoding="utf-8")
+
+    report = audit_file(path, category_rules={"Furniture": ["Material"]})
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "missing_category_column"
