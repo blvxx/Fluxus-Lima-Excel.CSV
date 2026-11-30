@@ -327,3 +327,27 @@ def test_comparison_ignores_gtin_formatting_only_changes(tmp_path):
     assert report.unchanged_rows == 1
     assert report.updated == []
     assert report.review_flags == {}
+
+
+
+def test_comparison_applies_allowed_values_to_candidate_quality_without_exposing_values(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Category\nA-1;Furniture\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Category\nA-1;UNAPPROVED-CATEGORY\n",
+    )
+
+    report = compare_files(
+        baseline,
+        candidate,
+        allowed_values={"Category": ["Furniture", "Lighting"]},
+    )
+    payload = render_comparison_json(report)
+
+    assert report.candidate_quality.error_count == 1
+    assert report.candidate_quality.issues[0].code == "invalid_allowed_value"
+    assert report.error_count == 1
+    assert "UNAPPROVED-CATEGORY" not in payload
