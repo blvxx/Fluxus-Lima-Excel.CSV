@@ -16,7 +16,13 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from . import __version__
-from .audit import MAX_COLUMNS, MAX_FILE_SIZE, MAX_XLSX_ZIP_MEMBERS, _validate_xlsx_container
+from .audit import (
+    MAX_COLUMNS,
+    MAX_FILE_SIZE,
+    MAX_XLSX_ZIP_MEMBERS,
+    _validate_xlsx_container,
+    canonical_header_key,
+)
 
 MAX_HEADER_SCAN_ROWS = 30
 
@@ -158,7 +164,7 @@ def _header_row(
 
     best_row: int | None = None
     best_headers: list[str] = []
-    best_score = 1
+    best_score = (0, 1)
 
     for row_number, values in enumerate(
         worksheet.iter_rows(
@@ -173,11 +179,17 @@ def _header_row(
         while headers and not headers[-1]:
             headers.pop()
         non_empty_count = sum(bool(value) for value in headers)
+        semantic_count = sum(
+            bool(value) and canonical_header_key(value).startswith("@")
+            for value in headers
+        )
+        # Prefer rows containing known product-field labels over title rows.
         # Keep blank cells between labels so inserted columns remain detectable.
-        if non_empty_count > best_score:
+        score = (semantic_count, non_empty_count)
+        if score > best_score:
             best_row = row_number
             best_headers = headers
-            best_score = non_empty_count
+            best_score = score
 
     return best_row, best_headers
 
