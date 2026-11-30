@@ -61,6 +61,8 @@ accent_color = "#12abEF"
         ("version = 1\n[comparison]\nprice_drop_threshold = 0", "greater than 0"),
         ("version = 1\n[columns]\nrequired = 'SKU'", "array of non-empty strings"),
         ("version = 1\n[workbook]\nsheet_name = ''", "non-empty string"),
+        ("version = 1\n[report]\naccent_color = 123", "hexadecimal color string"),
+        ("version = 1\n[report]\naccent_color = 'red'", "#RRGGBB"),
     ],
 )
 def test_rejects_invalid_profiles(tmp_path, text, message):
