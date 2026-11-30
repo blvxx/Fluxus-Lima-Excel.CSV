@@ -39,6 +39,10 @@ The CLI also works as a module:
 
     python -m fluxus_lima catalog.csv --format markdown
 
+Try the demo catalog:
+
+    fluxus-lima examples/sample_catalog.csv --format markdown
+
 Exit codes:
 
 - 0: no findings at the selected failure threshold.
@@ -65,9 +69,9 @@ Use --fail-on warning to fail on warnings too, or --fail-on never to always retu
 
 ## Pilot feedback
 
-Fluxus Lima is being shaped with marketplace agencies, catalog managers, and 1C/e-commerce integrators. Feedback and anonymized sample files are welcome through GitHub Issues.
+We are looking for marketplace agencies, catalog managers, and 1C/e-commerce integrators to help validate the problem and prioritize checks.
 
-Please remove client names, personal data, tokens, and confidential commercial information before sharing sample files.
+See the [pilot discovery questionnaire](docs/pilot-feedback.md). Please do not attach customer exports or confidential data to public GitHub issues. Synthetic examples are preferred.
 
 ## Development
 
