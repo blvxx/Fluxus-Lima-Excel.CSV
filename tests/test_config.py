@@ -27,6 +27,10 @@ stock_drop_threshold = 70
 
 [workbook]
 sheet_name = "Товары"
+
+[report]
+brand_name = "Agency & Studio"
+accent_color = "#12abEF"
 """,
         encoding="utf-8",
     )
@@ -42,6 +46,8 @@ sheet_name = "Товары"
     assert profile.price_drop_threshold == 35
     assert profile.stock_drop_threshold == 70
     assert profile.sheet_name == "Товары"
+    assert profile.brand_name == "Agency & Studio"
+    assert profile.accent_color == "#12ABEF"
 
 
 @pytest.mark.parametrize(
