@@ -19,3 +19,7 @@ stock_drop_threshold = 70
 
 [workbook]
 sheet_name = "Товары"
+
+[report]
+brand_name = "Example Agency"
+accent_color = "#2563EB"
