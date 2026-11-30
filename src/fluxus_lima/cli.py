@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .audit import audit_file
 from .comparison import compare_files
+from .config import CatalogProfile, load_profile
 from .reports import (
     render_comparison_json,
     render_comparison_markdown,
@@ -34,40 +35,46 @@ def build_parser() -> argparse.ArgumentParser:
         help="Compare INPUT baseline with this newer CSV/XLSX catalog",
     )
     parser.add_argument(
+        "--profile",
+        type=Path,
+        help="Load reusable column mappings and validation rules from a TOML profile",
+    )
+    parser.add_argument(
         "--sheet",
-        help="Worksheet name to inspect in XLSX files (default: first worksheet)",
+        help="Worksheet name to inspect in XLSX files (overrides the profile)",
     )
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
     parser.add_argument("--output", type=Path, help="Write the report atomically to this path")
-    parser.add_argument("--sku-column", help="Explicit SKU column name")
-    parser.add_argument("--barcode-column", help="Explicit barcode column name")
-    parser.add_argument("--price-column", help="Explicit price column name")
-    parser.add_argument("--stock-column", help="Explicit stock column name")
+    parser.add_argument("--sku-column", help="Explicit SKU column name (overrides the profile)")
+    parser.add_argument("--barcode-column", help="Explicit barcode column name (overrides the profile)")
+    parser.add_argument("--price-column", help="Explicit price column name (overrides the profile)")
+    parser.add_argument("--stock-column", help="Explicit stock column name (overrides the profile)")
     parser.add_argument(
         "--validate-gtin",
-        action="store_true",
-        help="Validate numeric GTIN/EAN check digits (non-GTIN barcodes are reported as warnings)",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable/disable GTIN/EAN check digits (overrides the profile)",
     )
     parser.add_argument(
         "--required-column",
         action="append",
-        default=[],
+        default=None,
         metavar="COLUMN",
-        help="Require a non-empty value in this column; may be supplied more than once",
+        help="Add a required non-empty column; may be supplied more than once",
     )
     parser.add_argument(
         "--price-drop-threshold",
         type=float,
-        default=50.0,
+        default=None,
         metavar="PERCENT",
-        help="Flag price drops at or above this percentage in comparison mode (default: 50)",
+        help="Flag price drops at or above this percentage in comparison mode",
     )
     parser.add_argument(
         "--stock-drop-threshold",
         type=float,
-        default=80.0,
+        default=None,
         metavar="PERCENT",
-        help="Flag stock drops at or above this percentage in comparison mode (default: 80)",
+        help="Flag stock drops at or above this percentage in comparison mode",
     )
     parser.add_argument(
         "--include-values",
@@ -121,22 +128,54 @@ def _exit_code(fail_on: str, *, errors: int, warnings: int, changed_rows: int = 
     return 0
 
 
+def _resolve_profile(args: argparse.Namespace) -> CatalogProfile:
+    return load_profile(args.profile) if args.profile else CatalogProfile()
+
+
+def _resolved_required_columns(
+    profile: CatalogProfile,
+    cli_columns: list[str] | None,
+) -> list[str]:
+    return list(dict.fromkeys([*profile.required_columns, *(cli_columns or [])]))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        profile = _resolve_profile(args)
+        sku_column = args.sku_column or profile.sku_column
+        barcode_column = args.barcode_column or profile.barcode_column
+        price_column = args.price_column or profile.price_column
+        stock_column = args.stock_column or profile.stock_column
+        required_columns = _resolved_required_columns(profile, args.required_column)
+        sheet_name = args.sheet if args.sheet is not None else profile.sheet_name
+        validate_gtin = (
+            args.validate_gtin if args.validate_gtin is not None else profile.validate_gtin
+        )
+
         if args.compare:
+            price_threshold = (
+                args.price_drop_threshold
+                if args.price_drop_threshold is not None
+                else profile.price_drop_threshold
+            )
+            stock_threshold = (
+                args.stock_drop_threshold
+                if args.stock_drop_threshold is not None
+                else profile.stock_drop_threshold
+            )
             report = compare_files(
                 args.input,
                 args.compare,
-                sku_column=args.sku_column,
-                barcode_column=args.barcode_column,
-                price_column=args.price_column,
-                stock_column=args.stock_column,
-                price_drop_threshold=args.price_drop_threshold,
-                stock_drop_threshold=args.stock_drop_threshold,
-                required_columns=args.required_column,
-                sheet_name=args.sheet,
-                validate_gtin=args.validate_gtin,
+                sku_column=sku_column,
+                barcode_column=barcode_column,
+                price_column=price_column,
+                stock_column=stock_column,
+                price_drop_threshold=price_threshold,
+                stock_drop_threshold=stock_threshold,
+                required_columns=required_columns,
+                sheet_name=sheet_name,
+                validate_gtin=validate_gtin,
             )
             content = (
                 render_comparison_json(report, include_values=args.include_values)
@@ -153,17 +192,20 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if args.include_values:
                 raise ValueError("--include-values is only available with --compare")
-            if args.price_drop_threshold != 50.0 or args.stock_drop_threshold != 80.0:
+            if (
+                args.price_drop_threshold is not None
+                or args.stock_drop_threshold is not None
+            ):
                 raise ValueError("Comparison thresholds can only be used with --compare")
             report = audit_file(
                 args.input,
-                sku_column=args.sku_column,
-                barcode_column=args.barcode_column,
-                price_column=args.price_column,
-                stock_column=args.stock_column,
-                required_columns=args.required_column,
-                sheet_name=args.sheet,
-                validate_gtin=args.validate_gtin,
+                sku_column=sku_column,
+                barcode_column=barcode_column,
+                price_column=price_column,
+                stock_column=stock_column,
+                required_columns=required_columns,
+                sheet_name=sheet_name,
+                validate_gtin=validate_gtin,
             )
             content = render_json(report) if args.format == "json" else render_markdown(report)
             inputs = [args.input]
