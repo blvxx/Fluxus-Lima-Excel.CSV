@@ -30,6 +30,7 @@ from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
     preview_whitespace_fixes,
+    validate_replacement_rules,
 )
 from .profile_builder import build_profile_toml, profile_to_editor_settings
 
@@ -63,6 +64,7 @@ ALLOWED_FORM_FIELDS = {
     "candidate_stock_column",
     "baseline_category_column",
     "candidate_category_column",
+    "replacements",
 }
 MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
@@ -203,8 +205,21 @@ def _process_form(
         profile_sheet = load_profile(profile).sheet_name if profile is not None else None
         selected_sheet = sheet_name.strip() or profile_sheet
 
+        replacements_text = fields.get("replacements", "")
+        if not isinstance(replacements_text, str):
+            raise TypeError("Replacement rules are invalid.")
+        try:
+            replacements_raw = json.loads(replacements_text) if replacements_text else []
+        except json.JSONDecodeError as exc:
+            raise ValueError("Replacement rules could not be read.") from exc
+        replacements = validate_replacement_rules(replacements_raw)
+
         if route == "/api/fixes/preview":
-            return preview_whitespace_fixes(source, sheet_name=selected_sheet)
+            return preview_whitespace_fixes(
+                source,
+                sheet_name=selected_sheet,
+                replacements=replacements,
+            )
 
         selected_text = fields.get("selected")
         source_hash = fields.get("source_hash")
@@ -224,6 +239,7 @@ def _process_form(
             selected_ids,
             expected_source_hash=source_hash,
             sheet_name=selected_sheet,
+            replacements=replacements,
         )
 
     if route == "/api/inspect":

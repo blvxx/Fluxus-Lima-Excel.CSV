@@ -115,8 +115,8 @@ def test_inspect_catalog_columns_returns_headers_and_suggestions_without_cell_va
     assert result["suggested_mappings"] == {
         "sku": "",
         "barcode": "",
-        "price": "",
-        "stock": "",
+        "price": "Retail Amount",
+        "stock": "Warehouse Qty",
         "category": "",
     }
     assert result["rows_detected"] == 1
@@ -158,8 +158,8 @@ def test_inspect_catalog_pair_suggests_mappings_independently_without_cell_value
     result = inspect_catalog_pair(baseline, candidate)
     serialized = json.dumps(result, ensure_ascii=False)
 
-    assert result["baseline"]["suggested_mappings"]["sku"] == ""
-    assert result["candidate"]["suggested_mappings"]["sku"] == ""
+    assert result["baseline"]["suggested_mappings"]["sku"] == "Internal SKU"
+    assert result["candidate"]["suggested_mappings"]["sku"] == "Product Ref"
     assert result["baseline"]["columns"] == ["Internal SKU", "Legacy Price"]
     assert result["candidate"]["columns"] == ["Product Ref", "Retail Amount"]
     assert "PRIVATE-SKU-001" not in serialized
@@ -181,3 +181,44 @@ def test_compare_catalogs_passes_independent_baseline_and_candidate_mappings(tmp
 
     assert result["summary"]["updated"] == 1
     assert any(issue["code"] == "large_price_drop" for issue in result["issues"])
+
+
+
+def test_header_suggestions_support_common_synonyms_and_confidence_metadata(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    baseline.write_text(
+        "Product ID;Retail Amount;Warehouse Qty\nA-1;100;12\n",
+        encoding="utf-8",
+    )
+    candidate.write_text(
+        "Prduct Cod;Retial Amunt;Warehose Qty\nA-1;90;10\n",
+        encoding="utf-8",
+    )
+
+    from fluxus_lima.application import inspect_catalog_pair
+
+    result = inspect_catalog_pair(baseline, candidate)
+
+    assert result["baseline"]["suggested_mappings"] == {
+        "sku": "Product ID",
+        "barcode": "",
+        "price": "Retail Amount",
+        "stock": "Warehouse Qty",
+        "category": "",
+    }
+    assert result["candidate"]["suggested_mappings"]["sku"] == "Prduct Cod"
+    assert result["candidate"]["suggested_mappings"]["price"] == "Retial Amunt"
+    assert result["candidate"]["suggestion_details"]["sku"]["method"] == "similar_name"
+    assert result["candidate"]["suggestion_details"]["sku"]["confidence"] >= 0.86
+    assert "A-1" not in json.dumps(result, ensure_ascii=False)
+
+
+def test_ambiguous_fuzzy_header_candidates_are_not_auto_selected():
+    from fluxus_lima.audit import suggest_column
+
+    name, confidence, method = suggest_column(["Prce", "Pricee"], None, "price")
+
+    assert name is None
+    assert confidence == 0
+    assert method == "ambiguous"

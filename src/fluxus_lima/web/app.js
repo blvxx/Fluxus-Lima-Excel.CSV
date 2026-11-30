@@ -21,6 +21,7 @@
   let latestRulesJson = null;
   let categoryColumnManuallySet = false;
   let latestFixPreview = null;
+  let latestFixReplacements = [];
   let latestColumnInspection = null;
   let selectedColumnMappings = {};
   let importedProfileColumns = {};
@@ -145,13 +146,24 @@
       worksheetColumnOrder: "Порядок столбцов отличается от оригинального шаблона.",
       reportAudit: "Проверка одного каталога", reportCompare: "Сравнение двух выгрузок",
       reportTemplate: "Проверка заполненного шаблона",
+      replacementEditorTitle: "Заменить значения по своему словарю",
+      replacementEditorHint: "Только точные совпадения. Каждую ячейку можно проверить и отметить отдельно.",
+      addReplacementRule: "＋ Добавить замену",
+      replacementColumn: "Столбец",
+      replacementFrom: "Найти точное значение",
+      replacementTo: "Заменить на",
+      replacementColumnPlaceholder: "Например: Цвет",
+      replacementFromPlaceholder: "Например: Blu",
+      replacementToPlaceholder: "Например: Blue",
+      replacementIncomplete: "Заполните столбец, исходное и новое значение или удалите пустое правило.",
+      replacementType: "Замена по словарю",
       fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
-      fixesIntro: "Можно убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.",
+      fixesIntro: "Можно убрать случайные пробелы по краям ячеек или заменить значения по точному словарю. Сначала посмотрите каждое изменение.",
       previewFixes: "Посмотреть варианты", fixesProcessing: "Ищем безопасные исправления…",
       fixPreviewTitle: "Предлагаемые изменения", fixesSummary: "Найдено изменений: {count}",
       selectAllFixes: "Выбрать все", fixesPrivacy: "Значения показаны только для локального просмотра. Исходный файл не изменяется.",
       applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
-      fixesNoneHint: "Не нашли лишних пробелов по краям ячеек.", fixesTruncated: "Показаны первые 500 предложений.",
+      fixesNoneHint: "По выбранным правилам безопасных изменений не найдено.", fixesTruncated: "Показаны первые 500 предложений.",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplying: "Создаём отдельную копию и проверяем её…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
       fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
@@ -175,6 +187,8 @@
       brandNameLabel: "Название агентства для отчёта",
       brandNamePlaceholder: "Например: Example Agency",
       accentColorLabel: "Цвет отчёта (#RRGGBB)",
+      fuzzyConfirmHint: "Есть подсказки по сходству названия — проверьте их перед запуском.",
+      fuzzyMatchTitle: "Предложение по сходству названия · уверенность {confidence}%",
       compareMappingTitle: "Сопоставление столбцов в двух файлах",
       compareMappingHint: "Проверьте, где находятся одинаковые поля в старой и новой выгрузке.",
       baselineMappingTitle: "Старая выгрузка",
@@ -344,13 +358,24 @@
       worksheetColumnOrder: "The column order differs from the original template.",
       reportAudit: "Single catalog check",
       reportCompare: "Catalog comparison", reportTemplate: "Template preflight",
+      replacementEditorTitle: "Replace values using your own dictionary",
+      replacementEditorHint: "Exact matches only. Review and select each affected cell individually.",
+      addReplacementRule: "＋ Add replacement",
+      replacementColumn: "Column",
+      replacementFrom: "Exact value to find",
+      replacementTo: "Replace with",
+      replacementColumnPlaceholder: "For example: Color",
+      replacementFromPlaceholder: "For example: Blu",
+      replacementToPlaceholder: "For example: Blue",
+      replacementIncomplete: "Complete the column, source, and new value, or remove the empty rule.",
+      replacementType: "Dictionary replacement",
       fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
-      fixesIntro: "Fluxus Lima can remove accidental spaces around text-cell values. Review every proposed change first.",
+      fixesIntro: "Fluxus Lima can trim accidental spaces or replace exact values from your dictionary. Review every proposed change first.",
       previewFixes: "Preview suggestions", fixesProcessing: "Looking for safe corrections…",
       fixPreviewTitle: "Proposed changes", fixesSummary: "Changes found: {count}",
       selectAllFixes: "Select all", fixesPrivacy: "Values are shown only for local review. The source file is not modified.",
       applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
-      fixesNoneHint: "No extra spaces around cell values were found.", fixesTruncated: "Showing the first 500 suggestions.",
+      fixesNoneHint: "No safe changes were found for the selected rules.", fixesTruncated: "Showing the first 500 suggestions.",
       fixesSelectOne: "Select at least one change.", fixesApplying: "Creating a separate copy and checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
       fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
@@ -374,6 +399,8 @@
       brandNameLabel: "Agency name shown in reports",
       brandNamePlaceholder: "For example: Example Agency",
       accentColorLabel: "Report accent color (#RRGGBB)",
+      fuzzyConfirmHint: "Some fields were suggested by name similarity — review them before running.",
+      fuzzyMatchTitle: "Suggested by name similarity · {confidence}% confidence",
       compareMappingTitle: "Map columns across both files",
       compareMappingHint: "Confirm where the same fields are located in the old and new exports.",
       baselineMappingTitle: "Older export",
@@ -806,12 +833,17 @@
     const panel = document.getElementById("compare-mapping-panel");
     const fields = document.getElementById("compare-mapping-fields");
     fields.replaceChildren();
+    const hasFuzzySuggestion = ["baseline", "candidate"].some((side) =>
+      Object.values(info[side].suggestion_details || {})
+        .some((suggestion) => suggestion.method === "similar_name")
+    );
     document.getElementById("compare-mapping-summary").textContent =
       t("compareMappingHint") + " " +
       t("mappingHeaderRows").replace(
         "{count}",
         String(info.baseline.rows_detected || 0) + " / " + String(info.candidate.rows_detected || 0)
-      );
+      ) +
+      (hasFuzzySuggestion ? " " + t("fuzzyConfirmHint") : "");
 
     compareMappingFields.forEach(([kind, labelKey]) => {
       const row = document.createElement("div");
@@ -840,6 +872,13 @@
           select.append(option);
         });
         select.value = current;
+        const suggestion = info[side].suggestion_details?.[kind];
+        if (suggestion?.method === "similar_name") {
+          select.title = t("fuzzyMatchTitle").replace(
+            "{confidence}",
+            String(Math.round(suggestion.confidence * 100))
+          );
+        }
         if (select.value !== current) {
           select.selectedIndex = 0;
           compareColumnMappings[side][kind] = "";
@@ -925,9 +964,12 @@
       option.value = header;
       columnOptions.append(option);
     });
+    const hasFuzzySuggestion = Object.values(info.suggestion_details || {})
+      .some((suggestion) => suggestion.method === "similar_name");
     document.getElementById("mapping-summary").textContent =
       t("columnsFound").replace("{count}", String(headers.length)) +
-      " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0));
+      " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0)) +
+      (hasFuzzySuggestion ? " " + t("fuzzyConfirmHint") : "");
 
     mappingFields.forEach(([kind, labelKey]) => {
       const label = document.createElement("label");
@@ -953,6 +995,13 @@
         select.append(option);
       });
       select.value = current;
+      const suggestion = info.suggestion_details?.[kind];
+      if (suggestion?.method === "similar_name") {
+        select.title = t("fuzzyMatchTitle").replace(
+          "{confidence}",
+          String(Math.round(suggestion.confidence * 100))
+        );
+      }
       if (select.value !== current) {
         select.selectedIndex = 0;
         selectedColumnMappings[kind] = "";
@@ -1107,6 +1156,67 @@
       choices.length > 0 && selected === choices.length;
   }
 
+
+  function invalidateFixPreviewForRuleChange() {
+    if (!latestFixPreview) return;
+    latestFixPreview = null;
+    latestFixReplacements = [];
+    document.getElementById("fix-preview-area").classList.add("hidden");
+    document.getElementById("fixes-empty").classList.add("hidden");
+    document.getElementById("apply-fixes").disabled = true;
+  }
+
+  function addReplacementRuleRow(initial = {}) {
+    const row = document.createElement("div");
+    row.className = "replacement-rule-row";
+    const column = addBuilderField(
+      "replacementColumn", "replacementColumnPlaceholder", "input", "replacement-column"
+    );
+    const from = addBuilderField(
+      "replacementFrom", "replacementFromPlaceholder", "input", "replacement-from"
+    );
+    const to = addBuilderField(
+      "replacementTo", "replacementToPlaceholder", "input", "replacement-to"
+    );
+    column.input.value = initial.column || "";
+    from.input.value = initial.from_value || "";
+    to.input.value = initial.to_value || "";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-rule-button";
+    remove.dataset.i18n = "removeRule";
+    remove.textContent = t("removeRule");
+    remove.addEventListener("click", () => {
+      row.remove();
+      invalidateFixPreviewForRuleChange();
+    });
+    [column.input, from.input, to.input].forEach((input) => {
+      input.addEventListener("input", invalidateFixPreviewForRuleChange);
+    });
+    row.append(column.label, from.label, to.label, remove);
+    document.getElementById("replacement-rules-list").append(row);
+    invalidateFixPreviewForRuleChange();
+  }
+
+  function collectReplacementRules() {
+    const replacements = [];
+    document.querySelectorAll(".replacement-rule-row").forEach((row) => {
+      const column = row.querySelector(".replacement-column").value.trim();
+      const fromValue = row.querySelector(".replacement-from").value;
+      const toValue = row.querySelector(".replacement-to").value;
+      if (!column && !fromValue && !toValue) return;
+      if (!column || !fromValue.trim() || !toValue.trim()) {
+        throw new Error(t("replacementIncomplete"));
+      }
+      replacements.push({
+        column,
+        from_value: fromValue,
+        to_value: toValue
+      });
+    });
+    return replacements;
+  }
+
   function renderFixPreview(preview) {
     latestFixPreview = preview;
     const area = document.getElementById("fix-preview-area");
@@ -1117,6 +1227,7 @@
     if (!preview.fixes || preview.fixes.length === 0) {
       area.classList.add("hidden");
       empty.classList.remove("hidden");
+      applyButton.disabled = true;
       return;
     }
     empty.classList.add("hidden");
@@ -1139,8 +1250,9 @@
       description.className = "fix-description";
       const meta = document.createElement("span");
       meta.className = "fix-meta";
-      meta.textContent = t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column +
-        (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
+      meta.textContent = (fix.kind === "replace" ? t("replacementType") + " · " : "")
+        + t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column
+        + (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
       const values = document.createElement("span");
       values.className = "fix-values";
       const before = document.createElement("span");
@@ -1166,10 +1278,20 @@
       showError(t("fixesUnavailable"));
       return;
     }
+    let replacements;
+    try {
+      replacements = collectReplacementRules();
+    } catch (error) {
+      showError(error.message || t("replacementIncomplete"));
+      return;
+    }
     const progressBlock = document.getElementById("fixes-progress");
     const previewArea = document.getElementById("fix-preview-area");
     const empty = document.getElementById("fixes-empty");
     const previewButton = document.getElementById("preview-fixes");
+    latestFixPreview = null;
+    document.getElementById("apply-fixes").disabled = true;
+    latestFixReplacements = replacements;
     progressBlock.classList.remove("hidden");
     progressBlock.querySelector("span[data-i18n]").textContent = t("fixesProcessing");
     previewArea.classList.add("hidden");
@@ -1178,6 +1300,7 @@
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
+    if (replacements.length) data.append("replacements", JSON.stringify(replacements));
     appendVisualSettings(data);
     try {
       const response = await fetch("/api/fixes/preview", {
@@ -1218,6 +1341,9 @@
       data.append("selected", JSON.stringify(selected));
       data.append("source_hash", latestFixPreview.source_hash);
       if (latestProfileFile) data.append("profile", latestProfileFile);
+      if (latestFixReplacements.length) {
+        data.append("replacements", JSON.stringify(latestFixReplacements));
+      }
       appendVisualSettings(data);
       const response = await fetch("/api/fixes/apply", {
         method: "POST",
@@ -1474,6 +1600,7 @@
   document.getElementById("builder-category-column").addEventListener("input", () => {
     categoryColumnManuallySet = true;
   });
+  document.getElementById("add-replacement-rule").addEventListener("click", () => addReplacementRuleRow());
   document.getElementById("preview-fixes").addEventListener("click", previewFixes);
   document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
   document.getElementById("select-all-fixes").addEventListener("change", (event) => {

@@ -8,6 +8,7 @@ import urllib.request
 
 import pytest
 
+from fluxus_lima.fixes import FixArtifact
 from fluxus_lima.webapp import (
     ProfileArtifact,
     UploadedPart,
@@ -300,8 +301,8 @@ def test_process_form_inspects_headers_without_exposing_product_cells(tmp_path):
 
     serialized = json.dumps(result, ensure_ascii=False)
     assert result["columns"] == ["Product Ref", "Retail Amount"]
-    assert result["suggested_mappings"]["sku"] == ""
-    assert result["suggested_mappings"]["price"] == ""
+    assert result["suggested_mappings"]["sku"] == "Product Ref"
+    assert result["suggested_mappings"]["price"] == "Retail Amount"
     assert result["rows_detected"] == 1
     assert "PRIVATE-SKU" not in serialized
     assert "bad-price" not in serialized
@@ -637,3 +638,67 @@ def test_process_form_compares_two_files_with_per_side_column_mappings(tmp_path)
     assert "A-1" not in serialized
     assert "100" not in serialized
     assert "40" not in serialized
+
+
+
+def test_process_form_previews_and_applies_explicit_dictionary_replacements(tmp_path):
+    source = UploadedPart(
+        "file",
+        "catalog.csv",
+        b"SKU;Color\nA-1;Blu\nA-2;Red\n",
+    )
+    replacements = json.dumps([
+        {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+    ])
+    preview = _process_form(
+        "/api/fixes/preview",
+        {"file": source, "replacements": replacements},
+        tmp_path,
+    )
+
+    assert preview["total_fixes"] == 1
+    assert preview["fixes"][0]["kind"] == "replace"
+    assert preview["fixes"][0]["before"] == "Blu"
+    assert preview["fixes"][0]["after"] == "Blue"
+
+    artifact = _process_form(
+        "/api/fixes/apply",
+        {
+            "file": source,
+            "replacements": replacements,
+            "selected": json.dumps([preview["fixes"][0]["fix_id"]]),
+            "source_hash": preview["source_hash"],
+        },
+        tmp_path,
+    )
+
+    assert isinstance(artifact, FixArtifact)
+    assert artifact.applied_count == 1
+    assert b"A-1;Blue" in artifact.content
+    assert b"A-2;Red" in artifact.content
+    assert source.content == b"SKU;Color\nA-1;Blu\nA-2;Red\n"
+
+
+def test_process_form_rejects_malformed_replacement_rules(tmp_path):
+    with pytest.raises(ValueError, match="could not be read"):
+        _process_form(
+            "/api/fixes/preview",
+            {
+                "file": UploadedPart("file", "catalog.csv", b"SKU;Color\nA-1;Blu\n"),
+                "replacements": "{",
+            },
+            tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="can only be replaced once"):
+        _process_form(
+            "/api/fixes/preview",
+            {
+                "file": UploadedPart("file", "catalog.csv", b"SKU;Color\nA-1;Blu\n"),
+                "replacements": json.dumps([
+                    {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+                    {"column": " color ", "from_value": "blu", "to_value": "Azure"},
+                ]),
+            },
+            tmp_path,
+        )
