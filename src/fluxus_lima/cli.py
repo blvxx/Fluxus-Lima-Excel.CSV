@@ -410,6 +410,8 @@ def main(argv: list[str] | None = None) -> int:
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
                 allowed_values=allowed_values,
+                category_column=category_column,
+                category_rules=category_rules,
             )
             if args.format == "json":
                 content = render_json(report)
