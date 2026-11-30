@@ -189,6 +189,18 @@ def test_workspace_name_is_validated(cloud):
     assert response.status_code == 400
 
 
+def test_invitation_rejects_non_string_roles_with_a_client_error(cloud):
+    client = cloud.client
+    workspace_id = create_workspace(client)
+    response = client.post(
+        f"/v1/workspaces/{workspace_id}/invitations",
+        json={"email": "new@example.com", "role": []},
+        headers=auth(),
+    )
+    assert response.status_code == 400
+    assert "Invitation role" in response.json()["detail"]
+
+
 def test_invitation_stores_only_hash_and_is_one_time(cloud):
     client = cloud.client
     workspace_id = create_workspace(client)
