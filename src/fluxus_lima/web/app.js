@@ -522,13 +522,11 @@
     const previewArea = document.getElementById("fix-preview-area");
     const empty = document.getElementById("fixes-empty");
     const previewButton = document.getElementById("preview-fixes");
-    previewBlock();
-    function previewBlock() {
-      progressBlock.classList.remove("hidden");
-      previewArea.classList.add("hidden");
-      empty.classList.add("hidden");
-      previewButton.disabled = true;
-    }
+    progressBlock.classList.remove("hidden");
+    progressBlock.querySelector("span[data-i18n]").textContent = t("fixesProcessing");
+    previewArea.classList.add("hidden");
+    empty.classList.add("hidden");
+    previewButton.disabled = true;
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
