@@ -16,6 +16,7 @@ class TeamSettings:
     oidc_jwks_url: str
     oidc_issuer: str
     oidc_audience: str
+    file_fingerprint_secret: str
     report_retention_days: int = 30
     max_upload_bytes: int = MAX_CATALOG_UPLOAD_BYTES
     bind_host: str = "127.0.0.1"
@@ -36,6 +37,7 @@ class TeamSettings:
             "TEAM_OIDC_JWKS_URL",
             "TEAM_OIDC_ISSUER",
             "TEAM_OIDC_AUDIENCE",
+            "TEAM_FILE_FINGERPRINT_SECRET",
         )
         missing = [key for key in required if not os.environ.get(key, "").strip()]
         if missing:
@@ -67,6 +69,7 @@ class TeamSettings:
             oidc_jwks_url=jwks_url,
             oidc_issuer=issuer,
             oidc_audience=os.environ["TEAM_OIDC_AUDIENCE"].strip(),
+            file_fingerprint_secret=os.environ["TEAM_FILE_FINGERPRINT_SECRET"].strip(),
             report_retention_days=int(os.environ.get("TEAM_REPORT_RETENTION_DAYS", "30")),
             max_upload_bytes=int(
                 os.environ.get("TEAM_MAX_UPLOAD_BYTES", str(MAX_CATALOG_UPLOAD_BYTES))
@@ -77,6 +80,8 @@ class TeamSettings:
         )
 
     def validate(self) -> None:
+        if len(self.file_fingerprint_secret.encode("utf-8")) < 32:
+            raise ValueError("TEAM_FILE_FINGERPRINT_SECRET must contain at least 32 bytes.")
         if self.report_retention_days < 1 or self.report_retention_days > 365:
             raise ValueError("Report retention must be between 1 and 365 days.")
         if self.max_upload_bytes < 1024 or self.max_upload_bytes > MAX_CATALOG_UPLOAD_BYTES:
