@@ -30,7 +30,7 @@ from .fixes import (
     apply_whitespace_fixes,
     preview_whitespace_fixes,
 )
-from .profile_builder import build_profile_toml
+from .profile_builder import build_profile_toml, profile_to_editor_settings
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 MAX_REQUEST_SIZE = 2 * MAX_UPLOAD_SIZE + 1024 * 1024
@@ -156,6 +156,11 @@ def _process_form(
         max_size=MAX_PROFILE_SIZE,
         required=False,
     )
+    if route == "/api/profile/import":
+        if profile is None:
+            raise ValueError("Choose a TOML profile to import.")
+        return {"settings": profile_to_editor_settings(profile)}
+
     rules_text = fields.get("rules")
     if rules_text is not None:
         if profile is not None:
