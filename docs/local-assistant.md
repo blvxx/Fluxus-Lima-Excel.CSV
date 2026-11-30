@@ -26,7 +26,7 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 
 ### Header inspection and guided mapping
 
-POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. The workflow parses the local file to determine its row count, but its response contains no product cell values; the mapping interface displays column headings only. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
+POST /api/inspect accepts one CSV/XLSX file and an optional TOML profile. It returns column names, a row count, and suggested mappings for SKU, barcode, price, stock, and category. Known aliases are preferred; a conservative similarity fallback may suggest a typo-tolerant match only when confidence is at least 0.86 and clearly exceeds the second candidate. Ambiguous suggestions remain unselected. The response includes the suggestion method and confidence but no product cell values; the mapping interface displays column headings only. The user can override any mapping from a dropdown; selected names are sent only for the current audit run and do not rewrite the profile.
 
 ### Catalog audit
 
@@ -34,7 +34,7 @@ POST /api/audit accepts one CSV/XLSX file, an optional TOML profile, and optiona
 
 ### Snapshot comparison
 
-POST /api/inspect-compare accepts a baseline and candidate CSV/XLSX pair and returns separate suggested semantic mappings for each file. The mapping screen can select different physical header names for the same field on each side.
+POST /api/inspect-compare accepts a baseline and candidate CSV/XLSX pair and returns separate suggested semantic mappings for each file. The mapping screen can select different physical header names for the same field on each side. The same conservative synonym/similarity rules are used independently for each file.
 
 POST /api/compare accepts the same pair plus independent baseline/candidate mappings for SKU, barcode, price, stock, and category. The service calls compare_files() with include_values=False, so SKUs and before/after cell values are omitted. Explicit mappings are used to match differently named identifier columns, calculate price/stock risk flags, validate candidate barcodes/categories, and report renamed semantic columns.
 
@@ -50,9 +50,9 @@ The visual editor is optional. Leaving it empty keeps the standard automatic che
 
 ### Safe correction preview
 
-POST /api/fixes/preview accepts one CSV/XLSX catalog and returns up to 500 deterministic proposals to trim surrounding whitespace from text cells. Formula cells and text cells longer than 500 characters are skipped. Before/after values are intentionally returned for local review only.
+POST /api/fixes/preview accepts one CSV/XLSX catalog and returns up to 500 deterministic proposals to trim surrounding whitespace from text cells. It also accepts up to 100 user-defined exact replacement rules (column, source value, new value) and creates a per-cell proposal for each literal match. Dictionary replacements are exact and case-sensitive; fuzzy value replacement is intentionally not supported. Formula cells and values longer than 500 characters are skipped. Before/after values are intentionally returned for local review only.
 
-POST /api/fixes/apply accepts the same file, a source SHA-256 fingerprint, and the selected proposal IDs. It verifies the source has not changed, applies only the selected cells, returns a separate corrected copy, and enforces the 25 MiB output limit. The browser automatically runs the catalog audit again on the corrected copy. The source file is never overwritten.
+POST /api/fixes/apply accepts the same file, the same replacement rules, a source SHA-256 fingerprint, and the selected proposal IDs. It revalidates the hash and exact before-value for each selected cell. It verifies the source has not changed, applies only the selected cells, returns a separate corrected copy, and enforces the 25 MiB output limit. The browser automatically runs the catalog audit again on the corrected copy. The source file is never overwritten.
 
 ## Local security and file lifecycle
 
