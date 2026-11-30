@@ -5,9 +5,6 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from alembic import command
-from alembic.config import Config
-
 from .cloud.settings import TeamSettings
 
 
@@ -21,6 +18,17 @@ def main(argv: list[str] | None = None) -> int:
     settings = TeamSettings.from_env()
     settings.validate()
 
+    try:
+        from alembic import command
+        from alembic.config import Config
+        import uvicorn
+    except ImportError as exc:
+        parser.error(
+            "Install the optional service dependencies with "
+            "'python -m pip install fluxus-lima[cloud]'."
+        )
+        raise exc
+
     migration_dir = Path(__file__).parent / "cloud" / "migrations"
     alembic_config = Config()
     alembic_config.set_main_option("script_location", str(migration_dir))
@@ -29,15 +37,6 @@ def main(argv: list[str] | None = None) -> int:
         settings.database_url.replace("%", "%%"),
     )
     command.upgrade(alembic_config, "head")
-
-    try:
-        import uvicorn
-    except ImportError as exc:
-        parser.error(
-            "Install the optional service dependencies with "
-            "'python -m pip install fluxus-lima[cloud]'."
-        )
-        raise exc
 
     uvicorn.run(
         "fluxus_lima.cloud_api:create_app",
