@@ -5,7 +5,7 @@
 Fluxus Lima is built around one Python validation core and several possible shells:
 
 - **Local web app (first implementation):** opens in the user's default browser but binds only to 127.0.0.1.
-- **Desktop app (implemented wrapper; packaging in progress):** a thin Windows/macOS pywebview shell around the same local server and frontend.
+- **Desktop app (implemented wrapper and tag-triggered Windows/macOS release pipeline):** a thin pywebview shell around the same local server and frontend; packaged builds remain unsigned and not notarized.
 - **Optional team/cloud edition (architecture defined; not deployed):** a separately deployed service layer with explicit authentication, retention controls, and per-tenant isolation. It is not part of the current application and must never silently receive local files.
 
 All shells reuse the same application workflows. File parsing, audit rules, comparison semantics, and report privacy stay in the Python core; the frontend does not reimplement validation.
@@ -36,8 +36,9 @@ Install the desktop extras and launch:
 Build scripts:
 - Windows: `scripts/build-desktop-windows.ps1`
 - macOS: `scripts/build-desktop-macos.sh`
+- Release workflow: `.github/workflows/desktop-release.yml` (runs for `desktop-v*` tags)
 
-The first build format is PyInstaller onedir. It deliberately avoids one-file extraction on each launch. macOS uses the windowed app-bundle output. Desktop bundles are currently unsigned and not notarized. Windows users need the WebView2 Runtime; macOS uses the system WebKit backend through pywebview. Signing, notarization, installer UX, auto-update, and supported OS-version policy remain release gates. See [Team/cloud separation](team-cloud-architecture.md) for the separate future service boundary.
+The first build format is PyInstaller onedir. It deliberately avoids one-file extraction on each launch. macOS uses the windowed app-bundle output. A tag-triggered workflow packages both platforms and attaches the archives to [GitHub Releases](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/releases); see [desktop distribution](desktop-distribution.md) for user and maintainer instructions. Desktop bundles are currently unsigned and not notarized. Windows users need the WebView2 Runtime; macOS uses the system WebKit backend through pywebview. Signing, notarization, installer UX, auto-update, and supported OS-version policy remain release gates. See [Team/cloud separation](team-cloud-architecture.md) for the separate future service boundary.
 
 ### Team and cloud boundary
 
@@ -105,7 +106,7 @@ The console remains available:
 2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
 3. **Local profile manager:** visual editing and TOML import/export are implemented for the current version-1 profile schema. Future work: richer rule authoring and guided, clearly labelled marketplace-specific starter profiles.
 4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
-5. **Desktop distribution:** native pywebview entry point and Windows/macOS onedir build scripts are implemented. Remaining work: smoke-test and inspect real bundles on both operating systems, create signed/notarized installers, define OS support, and add update delivery.
+5. **Desktop distribution:** native pywebview entry point, Windows/macOS onedir build scripts, CI bundle checks, and tag-triggered GitHub Release automation are implemented. Remaining work: smoke-test the archives on target operating systems, sign/notarize builds, define OS support, improve installer UX, and add update delivery.
 6. **Optional Team edition:** the provider-neutral architecture is documented. Implementation remains blocked on a threat model, security review, provider/region, identity provider, retention policy, DPA, and pilot authorization. It must remain a separate deployment from the local edition.
 
 ## API conventions
