@@ -119,7 +119,7 @@ The current API is intentionally small:
 - POST /api/profile/import validates and converts a TOML profile into editable visual settings.
 - POST /api/profile/export validates visual-editor settings and downloads a reusable TOML profile.
 - POST /api/audit, POST /api/compare, and POST /api/template handle the three catalog workflows.
-- POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace correction for a separate output copy.
+- POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace and explicit exact-value dictionary corrections for a separate output copy.
 
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 
