@@ -47,6 +47,7 @@ Compare an older snapshot with a newer export:
 - Preserve empty header slots so inserted columns are not silently missed.
 - Recognize common Wildberries-style (`Товары`) and Ozon-style (`Шаблон Поставщика`) sheet names, or select a custom sheet with `--sheet`.
 - Produce JSON, Markdown, or standalone offline HTML reports without copying product cell values into the report.
+- Optionally combine structural preflight with the existing SKU, barcode, price, stock, and required-column audit in one run.
 
 Comparison thresholds are review heuristics, not proof of an error. Promotions, returns, supplier updates, planned stock movements, and marketplace-specific rules may explain changes.
 
@@ -104,6 +105,13 @@ Generate a safe synthetic workbook pair and try template preflight:
 Compare a filled workbook against a freshly downloaded marketplace template:
 
     fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx
+
+Run structural preflight and catalog data-quality checks in one report:
+
+    fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx --audit-catalog
+    fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx --audit-catalog --required-column "Category" --format json --output preflight-and-audit.json
+
+For custom workbooks, `--audit-catalog` uses the selected `--sheet` and detected or explicit `--header-row`. SKU/barcode/price/stock mappings, required columns, and GTIN validation are applied to this audit. These options require `--audit-catalog` in template mode.
     fluxus-lima filled-catalog.xlsx --template fresh-template.xlsx --format html --brand-name "Your Agency" --output preflight.html
 
 For a custom data worksheet, select it and its header row explicitly with `--sheet "Data Export" --header-row 4`. See the [marketplace template preflight guide](docs/marketplace-template-preflight.md).
@@ -157,7 +165,7 @@ The CLI also works as a module:
 - Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
 - SKU matching is trimmed and case-insensitive.
 - Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
-- Template preflight checks workbook structure and product headers against a supplied original XLSX. It does not validate category-specific required attributes, allowed dictionary values, or all cell-level marketplace constraints.
+- Template preflight checks workbook structure and product headers against a supplied original XLSX. With `--audit-catalog`, it also runs the generic catalog checks (SKU, barcode, price, stock, selected required columns, and optional GTIN check digits) against the chosen worksheet. This still does not validate category-specific required attributes, allowed dictionary values, or all cell-level marketplace constraints.
 - GTIN/EAN check-digit validation is opt-in with `--validate-gtin`. Non-numeric or unsupported barcode formats are warnings because some sellers use internal codes.
 - Risk thresholds are generic heuristics and must be adjusted to the client's workflow.
 
