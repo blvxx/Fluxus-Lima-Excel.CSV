@@ -3,17 +3,15 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-import threading
 import time
 from contextlib import contextmanager
 from io import BytesIO
 from types import SimpleNamespace
 
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -26,7 +24,6 @@ from fluxus_lima.cloud.auth import (
 from fluxus_lima.cloud.models import (
     Workspace,
     WorkspaceInvitation,
-    WorkspaceMember,
     WorkspaceRun,
 )
 from fluxus_lima.cloud.retention import purge_expired_records
@@ -114,7 +111,6 @@ def invite_and_accept(
     *,
     email: str,
     role: str,
-    token: str,
     token_header: str,
 ) -> dict:
     response = client.post(
@@ -201,7 +197,6 @@ def test_invitation_stores_only_hash_and_is_one_time(cloud):
         workspace_id,
         email=MEMBER.email,
         role="member",
-        token="ignored",
         token_header="member-token",
     )
     raw_token = invitation["invitation_token"]
@@ -253,7 +248,6 @@ def test_only_owner_and_admin_can_create_invitations(cloud):
         workspace_id,
         email=MEMBER.email,
         role="member",
-        token="",
         token_header="member-token",
     )
     response = client.post(
