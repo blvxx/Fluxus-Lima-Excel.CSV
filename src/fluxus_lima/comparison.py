@@ -7,15 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from .audit import (
-    ALIASES,
-    MAX_FILE_SIZE,
-    _find_column,
-    _load_csv,
-    _load_xlsx,
-    _number,
-    normalize_header,
-)
+from .audit import ALIASES, _find_column, _number, normalize_header, read_table, validate_headers
 
 
 @dataclass(frozen=True)
@@ -110,33 +102,6 @@ class ComparisonReport:
         }
 
 
-def _read_catalog(filename: str | Path) -> tuple[Path, list[str], list[list[Any]], str | None]:
-    path = Path(filename)
-    if not path.is_file():
-        raise FileNotFoundError(f"Input file does not exist: {path}")
-    if path.stat().st_size > MAX_FILE_SIZE:
-        raise ValueError(f"Input file exceeds the {MAX_FILE_SIZE // (1024 * 1024)} MiB limit")
-
-    suffix = path.suffix.casefold()
-    if suffix == ".csv":
-        headers, rows, sheet = _load_csv(path)
-    elif suffix == ".xlsx":
-        headers, rows, sheet = _load_xlsx(path)
-    else:
-        raise ValueError(f"Unsupported file type for {path.name}. Use .csv or .xlsx")
-
-    if not headers:
-        raise ValueError(f"{path.name} has no header row")
-
-    normalized = [normalize_header(value) for value in headers]
-    if any(not value for value in normalized):
-        raise ValueError(f"{path.name} contains an empty column name")
-    if len(set(normalized)) != len(normalized):
-        raise ValueError(f"{path.name} contains duplicate column names")
-
-    return path, headers, rows, sheet
-
-
 def _index_rows(
     headers: list[str],
     rows: list[list[Any]],
@@ -148,28 +113,31 @@ def _index_rows(
         sku = str(sku_value or "").strip()
         if not sku:
             continue
-        values = {header: row[index] if index < len(row) else None
-                  for index, header in enumerate(headers)}
+        values = {
+            header: row[index] if index < len(row) else None
+            for index, header in enumerate(headers)
+        }
         grouped.setdefault(sku.casefold(), []).append((row_number, values))
 
     ambiguous = {key for key, entries in grouped.items() if len(entries) > 1}
-    unique = {
-        key: entries[0]
-        for key, entries in grouped.items()
-        if len(entries) == 1
-    }
+    unique = {key: entries[0] for key, entries in grouped.items() if len(entries) == 1}
     return unique, ambiguous
 
 
 def _normalized_value(value: Any, column: str) -> str:
     if value is None:
         return ""
-    text = str(value).strip()
-    if normalize_header(column) in (*ALIASES["price"], *ALIASES["stock"]):
+    normalized_column = normalize_header(column)
+    numeric_columns = {
+        normalize_header(alias)
+        for kind in ("price", "stock")
+        for alias in ALIASES[kind]
+    }
+    if normalized_column in numeric_columns:
         number = _number(value)
         if number is not None:
             return format(number.normalize(), "f")
-    return text
+    return str(value).strip()
 
 
 def _value_text(value: Any) -> str:
@@ -193,18 +161,6 @@ def _changed_values(
     ]
 
 
-def _numeric_pair(
-    old_values: dict[str, Any],
-    new_values: dict[str, Any],
-    column_index: int | None,
-    headers: list[str],
-) -> tuple[Decimal | None, Decimal | None]:
-    if column_index is None:
-        return None, None
-    name = headers[column_index]
-    return _number(old_values.get(name)), _number(new_values.get(name))
-
-
 def compare_files(
     baseline_file: str | Path,
     candidate_file: str | Path,
@@ -223,8 +179,14 @@ def compare_files(
     if not 0 < stock_drop_threshold <= 100:
         raise ValueError("Stock drop threshold must be greater than 0 and at most 100")
 
-    base_path, base_headers, base_rows, _ = _read_catalog(baseline_file)
-    new_path, new_headers, new_rows, _ = _read_catalog(candidate_file)
+    base_path, base_headers, base_rows, _ = read_table(baseline_file)
+    new_path, new_headers, new_rows, _ = read_table(candidate_file)
+
+    base_header_issues = validate_headers(base_headers, base_path.name)
+    new_header_issues = validate_headers(new_headers, new_path.name)
+    if base_header_issues or new_header_issues:
+        names = [issue.code for issue in base_header_issues + new_header_issues]
+        raise ValueError("Catalog headers are ambiguous: " + ", ".join(names))
 
     sku_index_base = _find_column(base_headers, sku_column, "sku")
     sku_index_new = _find_column(new_headers, sku_column, "sku")
@@ -239,21 +201,16 @@ def compare_files(
     base_columns = {normalize_header(column): column for column in base_headers}
     new_columns = {normalize_header(column): column for column in new_headers}
     shared_keys = base_columns.keys() & new_columns.keys()
-    # Keep baseline header spelling and order, then append newly introduced columns.
     all_columns = list(base_headers) + [
         column for column in new_headers if normalize_header(column) not in base_columns
     ]
     added_columns = [
-        new_columns[key] for key in new_columns.keys() - base_columns.keys()
+        column for column in new_headers if normalize_header(column) not in base_columns
     ]
     removed_columns = [
-        base_columns[key] for key in base_columns.keys() - new_columns.keys()
+        column for column in base_headers if normalize_header(column) not in new_columns
     ]
 
-    # Translate candidate values to baseline column names where normalized headers match.
-    new_name_by_base = {
-        base_columns[key]: new_columns[key] for key in shared_keys
-    }
     new_price_idx = _find_column(new_headers, None, "price")
     new_stock_idx = _find_column(new_headers, None, "stock")
     base_price_idx = _find_column(base_headers, None, "price")
@@ -301,18 +258,28 @@ def compare_files(
     for key in sorted(common_keys):
         base_row_number, old_values = base_map[key]
         new_row_number, new_values_raw = new_map[key]
-        new_values = {
-            base_column: new_values_raw.get(new_column)
-            for base_column, new_column in new_name_by_base.items()
-        }
+        new_values = {}
+        for column in all_columns:
+            normalized = normalize_header(column)
+            candidate_column = new_columns.get(normalized)
+            new_values[column] = (
+                new_values_raw.get(candidate_column) if candidate_column is not None else None
+            )
+
         changed_columns = _changed_values(old_values, new_values, all_columns)
         if not changed_columns:
             unchanged += 1
             continue
 
         row_flags: list[str] = []
-        old_price = _number(old_values.get(base_headers[base_price_idx])) if base_price_idx is not None else None
-        new_price = _number(new_values_raw.get(new_headers[new_price_idx])) if new_price_idx is not None else None
+        old_price = (
+            _number(old_values.get(base_headers[base_price_idx]))
+            if base_price_idx is not None else None
+        )
+        new_price = (
+            _number(new_values_raw.get(new_headers[new_price_idx]))
+            if new_price_idx is not None else None
+        )
         if old_price is not None and new_price is not None and old_price > 0:
             drop = (old_price - new_price) / old_price * Decimal("100")
             if new_price == 0:
@@ -320,8 +287,14 @@ def compare_files(
             elif drop >= Decimal(str(price_drop_threshold)):
                 add_flag("large_price_drop", row_flags)
 
-        old_stock = _number(old_values.get(base_headers[base_stock_idx])) if base_stock_idx is not None else None
-        new_stock = _number(new_values_raw.get(new_headers[new_stock_idx])) if new_stock_idx is not None else None
+        old_stock = (
+            _number(old_values.get(base_headers[base_stock_idx]))
+            if base_stock_idx is not None else None
+        )
+        new_stock = (
+            _number(new_values_raw.get(new_headers[new_stock_idx]))
+            if new_stock_idx is not None else None
+        )
         if old_stock is not None and new_stock is not None and old_stock > 0:
             drop = (old_stock - new_stock) / old_stock * Decimal("100")
             if new_stock == 0:
@@ -330,10 +303,7 @@ def compare_files(
                 add_flag("large_stock_drop", row_flags)
 
         before = {column: _value_text(old_values.get(column)) for column in changed_columns}
-        after = {
-            column: _value_text(new_values.get(column))
-            for column in changed_columns
-        }
+        after = {column: _value_text(new_values.get(column)) for column in changed_columns}
         updated.append(RowChange(
             sku=str(old_values.get(base_headers[sku_index_base]) or ""),
             baseline_row=base_row_number,
@@ -346,6 +316,14 @@ def compare_files(
 
     if base_rows and len(removed) >= 5 and len(removed) / len(base_rows) >= 0.10:
         flags["mass_product_removal"] = 1
+
+    # A renamed or removed price/stock column affects interpretation of every product.
+    for index, headers, label in (
+        (base_price_idx, base_headers, "price"),
+        (base_stock_idx, base_headers, "stock"),
+    ):
+        if index is not None and normalize_header(headers[index]) not in new_columns:
+            flags[f"{label}_column_removed"] = 1
 
     return ComparisonReport(
         baseline=base_path.name,
