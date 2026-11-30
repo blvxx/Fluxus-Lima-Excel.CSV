@@ -262,3 +262,19 @@ def test_csv_reads_windows_1251_and_utf16_exports(tmp_path):
     assert cp1251_report.error_count == 0
     assert utf16_report.rows_checked == 1
     assert utf16_report.error_count == 0
+
+
+
+def test_csv_reads_utf16_big_endian_and_bomless_utf16(tmp_path):
+    utf16_be = tmp_path / "utf16-be.csv"
+    utf16_be.write_bytes("SKU;Price\nBE-1;100\n".encode("utf-16-be"))
+    utf16_le_no_bom = tmp_path / "utf16-le-no-bom.csv"
+    utf16_le_no_bom.write_bytes("SKU;Price\nLE-1;200\n".encode("utf-16-le"))
+
+    be_report = audit_file(utf16_be)
+    le_report = audit_file(utf16_le_no_bom)
+
+    assert be_report.rows_checked == 1
+    assert be_report.error_count == 0
+    assert le_report.rows_checked == 1
+    assert le_report.error_count == 0
