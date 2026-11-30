@@ -112,7 +112,10 @@ def trim_whitespace_copy(
                     writer = csv.writer(output_stream, writer_dialect)
                 else:
                     writer = csv.writer(output_stream, delimiter=delimiter)
-                for row in reader:
+                for row_number, row in enumerate(reader, start=1):
+                    if row_number == 1:
+                        writer.writerow(row)
+                        continue
                     cleaned_row = []
                     for value in row:
                         cleaned = value.strip()
@@ -136,7 +139,9 @@ def trim_whitespace_copy(
             else:
                 worksheet = workbook.worksheets[0]
 
-            for row in worksheet.iter_rows():
+            for row_number, row in enumerate(worksheet.iter_rows(), start=1):
+                if row_number == 1:
+                    continue
                 for cell in row:
                     value = cell.value
                     if isinstance(value, str) and cell.data_type != "f":
