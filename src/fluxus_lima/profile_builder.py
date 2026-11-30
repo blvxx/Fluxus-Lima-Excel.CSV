@@ -74,11 +74,11 @@ def build_profile_toml(settings: Any) -> str:
         raise TypeError("Column mappings must be an object.")
     if set(raw_columns) - {"sku", "barcode", "price", "stock"}:
         raise ValueError("One or more column mappings are not supported.")
-    columns = {
-        key: _text(value, f"The {key} column", optional=True)
-        for key, value in raw_columns.items()
-        if value is not None and value != ""
-    }
+    columns: dict[str, str] = {}
+    for key, value in raw_columns.items():
+        normalized = _text(value, f"The {key} column", optional=True)
+        if normalized:
+            columns[key] = normalized
 
     required = _string_list(
         settings.get("required_columns", []),
