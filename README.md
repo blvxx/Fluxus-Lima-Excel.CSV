@@ -64,7 +64,7 @@ Install the package and start the interface:
 
 The application binds only to the loopback interface (`127.0.0.1), uses a temporary session token, checks the request origin, and limits upload sizes. Uploaded files are processed in a temporary directory and removed after the report is generated. The default UI and reports do not include product cell values or SKUs.
 
-The interface is bilingual (Russian/English). An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI.
+The interface is bilingual (Russian/English). An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI. See the [local assistant architecture and security notes](docs/local-assistant.md).
 
 This is the first local UI milestone. Guided and automatic correction previews, persistent local profiles/history, and packaged desktop installers are planned next. No cloud upload or account connection is required.
 
