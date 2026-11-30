@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
@@ -18,6 +18,9 @@ MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000
 MAX_COLUMNS = 512
 MAX_DATA_CELLS = 5_000_000
+MAX_XLSX_ZIP_MEMBERS = 4_096
+MAX_XLSX_UNCOMPRESSED_SIZE = 128 * 1024 * 1024
+MAX_XLSX_ENTRY_SIZE = 64 * 1024 * 1024
 
 ALIASES = {
     "sku": ("sku", "артикул", "артикул продавца", "vendorcode", "vendor_code"),
@@ -178,10 +181,38 @@ def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     return [str(item).strip() for item in headers], rows, None
 
 
+def _validate_xlsx_container(path: Path) -> None:
+    """Reject malformed or excessively large XLSX ZIP containers before parsing."""
+    try:
+        with ZipFile(path) as archive:
+            members = archive.infolist()
+            if len(members) > MAX_XLSX_ZIP_MEMBERS:
+                raise ValueError(
+                    f"XLSX archive exceeds the {MAX_XLSX_ZIP_MEMBERS:,}-member limit"
+                )
+            total_uncompressed = 0
+            for member in members:
+                if member.file_size > MAX_XLSX_ENTRY_SIZE:
+                    raise ValueError(
+                        f"XLSX archive entry exceeds the "
+                        f"{MAX_XLSX_ENTRY_SIZE // (1024 * 1024)} MiB limit"
+                    )
+                total_uncompressed += member.file_size
+                if total_uncompressed > MAX_XLSX_UNCOMPRESSED_SIZE:
+                    raise ValueError(
+                        "XLSX archive exceeds the "
+                        f"{MAX_XLSX_UNCOMPRESSED_SIZE // (1024 * 1024)} MiB "
+                        "total uncompressed-size limit"
+                    )
+    except BadZipFile as exc:
+        raise ValueError(f"Unable to read XLSX ZIP container: {exc}") from exc
+
+
 def _load_xlsx(
     path: Path,
     sheet_name: str | None = None,
 ) -> tuple[list[str], list[list[Any]], str]:
+    _validate_xlsx_container(path)
     try:
         workbook = load_workbook(path, read_only=True, data_only=True)
     except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
