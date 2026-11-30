@@ -10,8 +10,10 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+from zipfile import BadZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from . import __version__
 from .audit import MAX_COLUMNS, MAX_FILE_SIZE, MAX_XLSX_ZIP_MEMBERS, _validate_xlsx_container
@@ -197,7 +199,7 @@ def _inspect_workbook(
     _validate_xlsx_container(path)
     try:
         workbook = load_workbook(path, read_only=True, data_only=True, keep_links=False)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError) as exc:
         raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
 
     try:
@@ -270,11 +272,11 @@ def compare_template_files(
     issues: list[TemplateIssue] = []
     template_names = [sheet.name for sheet in template_sheets]
     candidate_names = [sheet.name for sheet in candidate_sheets]
-    template_by_name = {sheet.name.casefold(): sheet for sheet in template_sheets}
-    candidate_by_name = {sheet.name.casefold(): sheet for sheet in candidate_sheets}
+    template_by_name = {sheet.name: sheet for sheet in template_sheets}
+    candidate_by_name = {sheet.name: sheet for sheet in candidate_sheets}
 
     for name in template_names:
-        if name.casefold() not in candidate_by_name:
+        if name not in candidate_by_name:
             issues.append(
                 TemplateIssue(
                     "missing_worksheet",
@@ -284,7 +286,7 @@ def compare_template_files(
                 )
             )
     for name in candidate_names:
-        if name.casefold() not in template_by_name:
+        if name not in template_by_name:
             issues.append(
                 TemplateIssue(
                     "unexpected_worksheet",
@@ -296,8 +298,7 @@ def compare_template_files(
 
     if (
         len(template_names) == len(candidate_names)
-        and [name.casefold() for name in template_names]
-        != [name.casefold() for name in candidate_names]
+        and template_names != candidate_names
     ):
         issues.append(
             TemplateIssue(
@@ -337,7 +338,7 @@ def compare_template_files(
             )
 
     for expected_sheet in template_data_sheets:
-        actual_sheet = candidate_by_name.get(expected_sheet.name.casefold())
+        actual_sheet = candidate_by_name.get(expected_sheet.name)
         if actual_sheet is None:
             continue
         if expected_sheet.header_row is None:
