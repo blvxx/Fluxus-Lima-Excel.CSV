@@ -31,7 +31,11 @@ Please answer approximately; do not send real customer exports, seller tokens, p
 6. How do you detect those errors today, and how much time does a typical check take?
 7. Do you compare catalog snapshots before mass updates? If so, how?
 8. Which two checks would make a local tool worth using weekly?
-9. Would you be open to a short pilot using synthetic or properly anonymized data?
+9. Do you upload through marketplace XLSX templates, an API integration, or both?
+10. If you use XLSX templates, how often do you download a fresh version and how do you check that the filled workbook still matches it?
+11. Have renamed/reordered columns, removed worksheets, or outdated templates caused upload errors?
+12. Would a local preflight against the original blank template be useful before a bulk upload?
+13. Would you be open to a short pilot using a synthetic or properly anonymized workbook pair?
 
 ## Pilot success criteria
 
@@ -45,7 +49,7 @@ We want to learn:
 
 ## Safe pilot data
 
-Start with the included synthetic examples. If a real example is needed later, remove customer names, addresses, phone numbers, emails, tokens, supplier pricing, and all confidential fields before sharing. Do not upload sensitive examples to a public GitHub issue. A private exchange should be agreed separately.
+Start with the included synthetic examples. For template preflight, the useful pair is the untouched blank template downloaded from the seller account and a synthetic or properly anonymized filled copy. Do not send customer names, addresses, phone numbers, emails, tokens, supplier pricing, or confidential fields. Do not upload sensitive examples to a public GitHub issue. A private exchange should be agreed separately. You can also run the preflight locally and share only its report.
 
 Project: https://github.com/blvxx/Fluxus-Lima-Excel.CSV
 Comparison guide: docs/catalog-comparison.md
