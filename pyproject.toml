@@ -16,9 +16,23 @@ dependencies = ["openpyxl>=3.1,<4"]
 [project.scripts]
 fluxus-lima = "fluxus_lima.cli:main"
 fluxus-lima-app = "fluxus_lima.webapp:main"
+fluxus-lima-desktop = "fluxus_lima.desktop:main"
+fluxus-lima-team = "fluxus_lima.cloud_main:main"
+fluxus-lima-team-cleanup = "fluxus_lima.cloud_cleanup:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6", "build>=1.2", "twine>=5"]
+dev = ["pytest>=8.0", "ruff>=0.6", "build>=1.2", "twine>=5", "httpx>=0.27,<1"]
+cloud = [
+  "alembic>=1.14,<2",
+  "fastapi>=0.115,<1",
+  "psycopg[binary]>=3.2,<4",
+  "PyJWT[crypto]>=2.10,<3",
+  "python-multipart>=0.0.20,<1",
+  "SQLAlchemy>=2.0,<3",
+  "uvicorn[standard]>=0.34,<1",
+]
+desktop = ["pywebview>=6.2.1,<7"]
+desktop-build = ["pyinstaller>=6.22.3,<7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -31,4 +45,12 @@ target-version = "py311"
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-fluxus_lima = ["web/*.html", "web/*.css", "web/*.js"]
+fluxus_lima = [
+  "web/*.html",
+  "web/*.css",
+  "web/*.js",
+  "cloud/migrations/script.py.mako",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/fluxus_lima/cloud_api.py" = ["B008"]

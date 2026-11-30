@@ -1,0 +1,19 @@
+# Separate, optional Team API image. Local CLI/browser/desktop do not use this image.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN groupadd --system fluxus && useradd --system --gid fluxus --home-dir /app fluxus
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+COPY migrations ./migrations
+COPY alembic.ini ./
+RUN python -m pip install --no-cache-dir ".[cloud]"
+
+USER fluxus
+EXPOSE 8080
+CMD ["fluxus-lima-team"]

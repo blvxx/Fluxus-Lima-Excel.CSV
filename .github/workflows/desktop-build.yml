@@ -1,0 +1,77 @@
+name: Desktop bundles
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/desktop-build.yml"
+      - ".github/workflows/desktop-release.yml"
+      - "pyproject.toml"
+      - "src/fluxus_lima/desktop.py"
+      - "src/fluxus_lima/webapp.py"
+      - "src/fluxus_lima/web/**"
+      - "scripts/desktop_entry.py"
+      - "scripts/build-desktop-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: ${{ matrix.os }} desktop bundle
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Build Windows desktop bundle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/build-desktop-windows.ps1
+      - name: Build macOS desktop app
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash scripts/build-desktop-macos.sh
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          $archive = "release/FluxusLima-windows-x64.zip"
+          Compress-Archive -Path dist/FluxusLima -DestinationPath $archive -CompressionLevel Optimal
+          $checkDirectory = Join-Path $env:RUNNER_TEMP "fluxus-lima-archive-check"
+          Expand-Archive -Path $archive -DestinationPath $checkDirectory -Force
+          if (-not (Test-Path (Join-Path $checkDirectory "FluxusLima/FluxusLima.exe"))) {
+            throw "The Windows archive does not contain FluxusLima.exe."
+          }
+
+      - name: Package macOS archive
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          archive="release/FluxusLima-macos.zip"
+          ditto -c -k --sequesterRsrc --keepParent dist/FluxusLima.app "$archive"
+          unzip -tq "$archive"
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/MacOS/FluxusLima"
+
+      - name: Upload desktop archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fluxus-lima-${{ runner.os }}
+          path: release/*.zip
+          if-no-files-found: error
+          retention-days: 7

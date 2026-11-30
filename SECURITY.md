@@ -20,3 +20,18 @@ Please do not publish secrets, private catalog files, or exploit details in a pu
 - Before/after cell values appear only in the explicitly requested local correction preview. The corrected file is a separate download; the original is never overwritten.
 
 Please use synthetic or fully anonymized examples for bug reports.
+
+
+## Optional Team / cloud service
+
+The Team API is a separate, opt-in deployment. It does not change the local CLI, browser app, or desktop shell.
+
+- Team deployments require an HTTPS OIDC issuer/JWKS endpoint and RS256 bearer-token validation. User passwords are not stored by Fluxus Lima.
+- PostgreSQL is the supported deployment database. SQLite is enabled only for isolated tests.
+- Workspaces are tenant boundaries. Every run, invitation, membership, and read/delete action is scoped to the workspace membership check.
+- File uploads are streamed into a short-lived temporary directory, bounded per file, and deleted at the end of the request. Original files are never written to object storage or PostgreSQL.
+- The database stores sanitized source filenames, deployment-keyed HMAC fingerprints, privacy-safe summaries/findings, and timestamps. It does not store raw cell values, SKU lists, uploaded files, or TOML profile contents.
+- Invitations are one-time opaque tokens; only token hashes are persisted. The API returns a new token once for a trusted invitation-delivery process. Do not copy tokens into public tickets or logs.
+- Report metadata expires after the configured 1–365 day retention period. Operators must schedule the Team cleanup CLI and back up/delete the PostgreSQL volume according to their policy.
+- The Docker Compose example publishes the API only on host loopback. Public access requires a separately managed HTTPS reverse proxy, rate limiting, firewalling, OIDC client configuration, and exact TEAM_ALLOWED_HOSTS. Do not expose port 8080 directly to the internet.
+- The first Team API is a backend pilot. It does not yet include a hosted frontend, transactional email sender, signed desktop binaries, or an automated billing/tenant provisioning system.
