@@ -206,6 +206,10 @@ def load_profile(filename: str | Path) -> CatalogProfile:
                 normalized_fields.append(field_name)
         category_rules.append((category_name, tuple(normalized_fields)))
 
+    category_column = _optional_string(columns, "category", "[columns]")
+    if category_column and not category_rules:
+        raise ValueError("columns.category requires validation.category_rules")
+
     accent_color = validate_accent_color(report.get("accent_color", DEFAULT_ACCENT_COLOR))
 
     return CatalogProfile(
@@ -215,7 +219,7 @@ def load_profile(filename: str | Path) -> CatalogProfile:
         stock_column=_optional_string(columns, "stock", "[columns]"),
         required_columns=required_columns,
         allowed_values=tuple(allowed_values),
-        category_column=_optional_string(columns, "category", "[columns]"),
+        category_column=category_column,
         category_rules=tuple(category_rules),
         validate_gtin=validate_gtin,
         price_drop_threshold=_threshold(comparison, "price_drop_threshold", 50.0),
