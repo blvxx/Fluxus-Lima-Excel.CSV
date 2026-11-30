@@ -325,5 +325,5 @@ def render_template_comparison_html(
         "Marketplace template preflight",
         brand_name,
         accent_color,
-        "\\n".join(body),
+        "\n".join(body),
     )
