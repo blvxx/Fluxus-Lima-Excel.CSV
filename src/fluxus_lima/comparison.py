@@ -251,8 +251,10 @@ def compare_files(
     ]
     renamed_columns = [
         f"{base_columns[key]} -> {new_columns[key]}"
-        for key in sorted(base_columns.keys() & new_columns.keys())
-        if normalize_header(base_columns[key]) != normalize_header(new_columns[key])
+        for column in base_headers
+        for key in [canonical_header_key(column)]
+        if key in new_columns
+        and normalize_header(column) != normalize_header(new_columns[key])
     ]
 
     new_price_idx = _find_column(new_headers, price_column, "price")
