@@ -66,7 +66,9 @@ The application binds only to the loopback interface (`127.0.0.1), uses a tempor
 
 The interface is bilingual (Russian/English). An optional TOML profile can be uploaded in the advanced section to reuse custom mappings, dictionaries, and category rules. The existing `fluxus-lima` CLI remains available for scripts and CI. See the [local assistant architecture and security notes](docs/local-assistant.md).
 
-This is the first local UI milestone. Guided and automatic correction previews, persistent local profiles/history, and packaged desktop installers are planned next. No cloud upload or account connection is required.
+The interface also offers a first safe automatic correction: trimming accidental leading/trailing whitespace from text cells. Every change is previewed before application; the user selects which cells to update. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again. The source is never overwritten. Cell values shown in this correction preview stay in the local browser and are not added to the ordinary audit report.
+
+This is the first local UI milestone. More correction types, persistent local profiles/history, and packaged desktop installers will be added separately. No cloud upload or account connection is required.
 
 ## Install
 
