@@ -26,6 +26,8 @@ Compare an older snapshot with a newer export:
 
 - Find added, removed, and updated products by SKU.
 - Match columns even when their order changes.
+- Recognize common Russian/English aliases such as SKU/Артикул продавца, Price/Цена, and Name/Название.
+- Report semantic header renames separately from added or removed fields.
 - Detect added and removed columns.
 - Flag prices changed to zero and large price drops.
 - Flag stock changed to zero and large stock drops.
