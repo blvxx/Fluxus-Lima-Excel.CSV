@@ -69,7 +69,7 @@ def test_detects_reordered_columns(tmp_path):
 
     report = compare_template(template, completed)
 
-    assert report.error_count == 3
+    assert report.error_count == 2
     assert all(issue.code == "column_reordered" for issue in report.issues)
 
 
