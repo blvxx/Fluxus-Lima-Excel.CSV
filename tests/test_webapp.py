@@ -804,7 +804,7 @@ def test_local_history_api_is_authenticated_opt_in_and_never_stores_filenames_or
         cleared = post_multipart(
             "/api/history/clear",
             "history-clear-boundary",
-            [],
+            [("clear_history", None, b"true")],
         )
         assert cleared == {"deleted": 1, "enabled": False, "records_count": 0}
     finally:
