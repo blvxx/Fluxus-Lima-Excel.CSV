@@ -453,7 +453,7 @@ def test_audit_requires_only_fields_for_the_matching_product_category(tmp_path):
         "A-1;Furniture;Wood;;;\n"
         "A-2;electronics;;;12V;AC\n"
         "A-3;Other;;;;\n"
-        "A-4;FURNITURE;Metal;Black;;;\n",
+        "A-4;FURNITURE;Metal;Black;;\n",
         encoding="utf-8",
     )
 
