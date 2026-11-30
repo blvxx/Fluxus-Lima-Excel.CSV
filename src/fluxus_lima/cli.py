@@ -33,6 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="CANDIDATE",
         help="Compare INPUT baseline with this newer CSV/XLSX catalog",
     )
+    parser.add_argument(
+        "--sheet",
+        help="Worksheet name to inspect in XLSX files (default: first worksheet)",
+    )
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
     parser.add_argument("--output", type=Path, help="Write the report atomically to this path")
     parser.add_argument("--sku-column", help="Explicit SKU column name")
@@ -126,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
                 price_drop_threshold=args.price_drop_threshold,
                 stock_drop_threshold=args.stock_drop_threshold,
                 required_columns=args.required_column,
+                sheet_name=args.sheet,
             )
             content = (
                 render_comparison_json(report, include_values=args.include_values)
@@ -151,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
                 price_column=args.price_column,
                 stock_column=args.stock_column,
                 required_columns=args.required_column,
+                sheet_name=args.sheet,
             )
             content = render_json(report) if args.format == "json" else render_markdown(report)
             inputs = [args.input]
