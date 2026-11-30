@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from . import __version__
-from .audit import audit_file
+from .audit import AuditReport, Issue, audit_file
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile, validate_accent_color
 from .html_reports import (
@@ -254,25 +254,56 @@ def main(argv: list[str] | None = None) -> int:
                     ),
                     None,
                 )
-                audit_header_row = args.header_row or (
-                    candidate_sheet.header_row if candidate_sheet is not None else None
-                )
-                if audit_header_row is None:
-                    raise ValueError(
-                        "Catalog audit could not detect the data header row; select it with --header-row"
+                if candidate_sheet is None:
+                    catalog_report = AuditReport(
+                        source=args.input.name,
+                        sheet=audit_sheet,
+                        rows_checked=0,
+                        columns=[],
+                        issues=[
+                            Issue(
+                                1,
+                                audit_sheet,
+                                "audit_worksheet_missing",
+                                "error",
+                                "Catalog audit could not run because the selected worksheet is missing",
+                            )
+                        ],
                     )
-
-                catalog_report = audit_file(
-                    args.input,
-                    sku_column=sku_column,
-                    barcode_column=barcode_column,
-                    price_column=price_column,
-                    stock_column=stock_column,
-                    required_columns=required_columns,
-                    sheet_name=audit_sheet,
-                    validate_gtin=validate_gtin,
-                    header_row=audit_header_row,
-                )
+                else:
+                    audit_header_row = (
+                        args.header_row
+                        if args.header_row is not None
+                        else candidate_sheet.header_row
+                    )
+                    if audit_header_row is None:
+                        catalog_report = AuditReport(
+                            source=args.input.name,
+                            sheet=candidate_sheet.name,
+                            rows_checked=0,
+                            columns=[],
+                            issues=[
+                                Issue(
+                                    1,
+                                    "",
+                                    "audit_header_not_detected",
+                                    "error",
+                                    "Catalog audit could not run because the data header row was not detected",
+                                )
+                            ],
+                        )
+                    else:
+                        catalog_report = audit_file(
+                            args.input,
+                            sku_column=sku_column,
+                            barcode_column=barcode_column,
+                            price_column=price_column,
+                            stock_column=stock_column,
+                            required_columns=required_columns,
+                            sheet_name=candidate_sheet.name,
+                            validate_gtin=validate_gtin,
+                            header_row=audit_header_row,
+                        )
                 if args.format == "json":
                     content = render_template_audit_json(report, catalog_report)
                 elif args.format == "html":
