@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add TOML `[validation.category_rules]` to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
+
 - Add per-column allowed-value dictionaries to TOML profiles. Apply case-insensitive checks to catalog audits, candidate quality checks in snapshot comparisons, and combined XLSX template preflight; unexpected cell values are not copied into reports.
 
 - Add opt-in `--audit-catalog` to combine marketplace XLSX template structure checks with SKU, barcode, price, stock, required-column, and optional GTIN validation in one JSON/Markdown/offline HTML report.
