@@ -75,7 +75,7 @@ The interface is bilingual (Russian/English). Fluxus Lima detects common column 
 
 The interface offers preview-first corrections: trimming accidental leading/trailing whitespace and exact dictionary replacements supplied by the user (for example, `Blu → Blue` in a Color column). Replacements require literal, case-sensitive matches, skip formulas, and show each affected cell before the user selects what to apply. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again with the same visual rules or uploaded profile. The source is never overwritten. Cell values shown in this correction preview are used only for explicit local review and are not added to ordinary audit reports.
 
-The optional desktop launcher hosts the same local interface in a native Windows/macOS window; it does not change the local-only data flow. Build/test bundles can be produced with the desktop packaging workflow. Initial bundles are unsigned and not notarized. Broader correction types and optional local profile/history storage will be added separately. No cloud upload or account connection is required.
+The optional desktop launcher hosts the same local interface in a native Windows/macOS window; it does not change the local-only data flow. Build/test bundles can be produced with the desktop packaging workflow. Initial bundles are unsigned and have not completed Apple notarization. Broader correction types and optional local profile/history storage will be added separately. No cloud upload or account connection is required.
 
 ## Install
 
