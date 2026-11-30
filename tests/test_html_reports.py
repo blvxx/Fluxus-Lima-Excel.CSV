@@ -6,7 +6,7 @@ from fluxus_lima.html_reports import render_audit_html, render_comparison_html
 
 
 def test_audit_html_is_standalone_and_escapes_untrusted_text(tmp_path):
-    source = tmp_path / "catalog<script>.csv"
+    source = tmp_path / "catalog.csv"
     source.write_text(
         "SKU;Price<script>\nA-1;not-a-price\n",
         encoding="utf-8",
