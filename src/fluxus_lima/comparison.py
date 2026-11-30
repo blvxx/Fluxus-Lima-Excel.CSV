@@ -11,6 +11,7 @@ from . import __version__
 from .audit import (
     ALIASES,
     AuditReport,
+    _barcode_key,
     _find_column,
     _number,
     audit_table,
@@ -267,6 +268,10 @@ def compare_files(
     new_stock_idx = _find_column(new_headers, stock_column, "stock")
     base_price_idx = _find_column(base_headers, price_column, "price")
     base_stock_idx = _find_column(base_headers, stock_column, "stock")
+    new_barcode_idx = _find_column(new_headers, barcode_column, "barcode")
+    base_barcode_idx = _find_column(base_headers, barcode_column, "barcode")
+    new_name_idx = _find_column(new_headers, None, "name")
+    base_name_idx = _find_column(base_headers, None, "name")
     numeric_columns = {
         normalize_header(headers[index])
         for headers, index in (
@@ -367,6 +372,26 @@ def compare_files(
                 add_flag("stock_zeroed", row_flags)
             elif drop >= Decimal(str(stock_drop_threshold)):
                 add_flag("large_stock_drop", row_flags)
+
+        if base_barcode_idx is not None and new_barcode_idx is not None:
+            old_barcode_value = old_values.get(base_headers[base_barcode_idx])
+            new_barcode_value = new_values_raw.get(new_headers[new_barcode_idx])
+            old_barcode = "" if old_barcode_value is None else str(old_barcode_value).strip()
+            new_barcode = "" if new_barcode_value is None else str(new_barcode_value).strip()
+            if old_barcode and new_barcode and _barcode_key(old_barcode) != _barcode_key(new_barcode):
+                add_flag("barcode_changed", row_flags)
+            elif old_barcode and not new_barcode:
+                add_flag("barcode_removed", row_flags)
+            elif new_barcode and not old_barcode:
+                add_flag("barcode_added", row_flags)
+
+        if base_name_idx is not None and new_name_idx is not None:
+            old_name_value = old_values.get(base_headers[base_name_idx])
+            new_name_value = new_values_raw.get(new_headers[new_name_idx])
+            old_name = "" if old_name_value is None else str(old_name_value).strip()
+            new_name = "" if new_name_value is None else str(new_name_value).strip()
+            if old_name and not new_name:
+                add_flag("product_name_cleared", row_flags)
 
         before = {column: _value_text(old_values.get(column)) for column in changed_columns}
         after = {column: _value_text(new_values.get(column)) for column in changed_columns}
