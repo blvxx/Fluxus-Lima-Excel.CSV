@@ -301,7 +301,7 @@
   async function quickRepair() {
     if(!window.confirm(t("confirmQuick")))return;
     try{
-      if(!preview){const p=await request("/api/repairs/preview",repairForm());preview=p.preview;if(!preview.total_changes){$("repairMessage").textContent=t("noTrim");return;}}
+      if(!preview || !preview.total_changes){const p=await request("/api/repairs/preview",repairForm());preview=p.preview;if(!preview.total_changes){$("repairMessage").textContent=t("noTrim");return;}}
       await applyRepair(true);
       if($("repairMessage").textContent===t("downloaded")+" "+t("manually"))$("repairMessage").textContent=t("quickDone");
     }catch(e){$("repairMessage").textContent=e.message||t("failure");}
