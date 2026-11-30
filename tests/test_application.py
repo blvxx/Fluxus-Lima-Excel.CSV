@@ -115,8 +115,8 @@ def test_inspect_catalog_columns_returns_headers_and_suggestions_without_cell_va
     assert result["suggested_mappings"] == {
         "sku": "",
         "barcode": "",
-        "price": "",
-        "stock": "",
+        "price": "Retail Amount",
+        "stock": "Warehouse Qty",
         "category": "",
     }
     assert result["rows_detected"] == 1
@@ -158,8 +158,8 @@ def test_inspect_catalog_pair_suggests_mappings_independently_without_cell_value
     result = inspect_catalog_pair(baseline, candidate)
     serialized = json.dumps(result, ensure_ascii=False)
 
-    assert result["baseline"]["suggested_mappings"]["sku"] == ""
-    assert result["candidate"]["suggested_mappings"]["sku"] == ""
+    assert result["baseline"]["suggested_mappings"]["sku"] == "Internal SKU"
+    assert result["candidate"]["suggested_mappings"]["sku"] == "Product Ref"
     assert result["baseline"]["columns"] == ["Internal SKU", "Legacy Price"]
     assert result["candidate"]["columns"] == ["Product Ref", "Retail Amount"]
     assert "PRIVATE-SKU-001" not in serialized
