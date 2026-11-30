@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .audit import _find_column, audit_file, read_table, suggest_column
+from .audit import audit_file, read_table, suggest_column
 from .comparison import compare_files
 from .config import CatalogProfile, load_profile
 from .template_preflight import compare_template_files
