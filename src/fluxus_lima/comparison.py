@@ -205,6 +205,7 @@ def compare_files(
     required_columns: list[str] | None = None,
     sheet_name: str | None = None,
     validate_gtin: bool = False,
+    allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
 ) -> ComparisonReport:
     """Compare two snapshots by unique SKU and flag potentially risky changes.
 
@@ -247,6 +248,7 @@ def compare_files(
         stock_column=stock_column,
         required_columns=required_columns,
         validate_gtin=validate_gtin,
+        allowed_values=allowed_values,
     )
 
     base_columns = {canonical_header_key(column): column for column in base_headers}
