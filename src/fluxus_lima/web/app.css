@@ -197,3 +197,10 @@ button { cursor: pointer; }
 
 
 .error-banner { margin-top: 13px; padding: 11px 13px; border: 1px solid #f1caca; border-radius: 8px; background: #fff5f4; color: #a53d3d; font-size: 10px; line-height: 1.5; }
+
+
+button:focus-visible, .advanced-profile summary:focus-visible,
+.upload-zone:focus-within, .profile-input:focus-within {
+  outline: 2px solid #477fc4;
+  outline-offset: 3px;
+}
