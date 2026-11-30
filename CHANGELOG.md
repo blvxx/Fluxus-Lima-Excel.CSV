@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add local XLSX template-compatibility checks for worksheet structure/order, header-row location, column additions/removals/renames/reordering, and hidden empty columns. Reports exclude cell values and seller SKUs.
+
 - Add local CSV and XLSX catalog audits, including automatic detection of UTF-8, UTF-16, and Windows-1251 CSV input.
 - Detect empty/duplicate SKU values, duplicate barcodes, malformed row widths, invalid/negative prices and stock, fractional stock, and optional required-field omissions.
 - Recover CSV delimiter detection for inconsistent row widths so malformed records can be reported instead of silently parsed as a single column.
