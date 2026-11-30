@@ -366,7 +366,7 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(400, {"ok": False, "error": "Upload is empty"})
                 return
             if length > MAX_REQUEST_BYTES:
-                self._send_json(413, {"ok": False, "error": "Request exceeds the local upload limit"})
+                self._send_json(413, {"ok": False, "error_code": "uploadLimit"})
                 return
 
             try:
@@ -383,9 +383,9 @@ def _make_handler(state: LocalAppState) -> type[BaseHTTPRequestHandler]:
                     )
                 self._send_json(status, payload)
             except LocalAppError as exc:
-                self._send_json(400, {"ok": False, "error": str(exc)})
+                self._send_json(400, {"ok": False, "error_code": "invalidUpload", "error": str(exc)})
             except (OSError, TypeError, ValueError, RuntimeError) as exc:
-                self._send_json(400, {"ok": False, "error": str(exc)})
+                self._send_json(400, {"ok": False, "error_code": "processingFailed", "error": str(exc)})
             except Exception:
                 self._send_json(500, {
                     "ok": False,
