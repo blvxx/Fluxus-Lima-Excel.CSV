@@ -9,7 +9,8 @@ from pathlib import Path
 
 from .audit import audit_file
 from .comparison import compare_files
-from .config import CatalogProfile, load_profile
+from .config import CatalogProfile, load_profile, validate_accent_color
+from .html_reports import render_audit_html, render_comparison_html
 from .reports import (
     render_comparison_json,
     render_comparison_markdown,
@@ -43,7 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--sheet",
         help="Worksheet name to inspect in XLSX files (overrides the profile)",
     )
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
+    parser.add_argument("--brand-name", help="Brand name for HTML reports (overrides the profile)")
+    parser.add_argument("--accent-color", help="HTML report accent color in #RRGGBB format")
     parser.add_argument("--output", type=Path, help="Write the report atomically to this path")
     parser.add_argument("--sku-column", help="Explicit SKU column name (overrides the profile)")
     parser.add_argument("--barcode-column", help="Explicit barcode column name (overrides the profile)")
@@ -152,6 +155,12 @@ def main(argv: list[str] | None = None) -> int:
         validate_gtin = (
             args.validate_gtin if args.validate_gtin is not None else profile.validate_gtin
         )
+        brand_name = args.brand_name or profile.brand_name or "Fluxus Lima"
+        accent_color = (
+            validate_accent_color(args.accent_color)
+            if args.accent_color is not None
+            else profile.accent_color
+        )
 
         if args.compare:
             price_threshold = (
@@ -177,11 +186,17 @@ def main(argv: list[str] | None = None) -> int:
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
             )
-            content = (
-                render_comparison_json(report, include_values=args.include_values)
-                if args.format == "json"
-                else render_comparison_markdown(report, include_values=args.include_values)
-            )
+            if args.format == "json":
+                content = render_comparison_json(report, include_values=args.include_values)
+            elif args.format == "html":
+                content = render_comparison_html(
+                    report,
+                    include_values=args.include_values,
+                    brand_name=brand_name,
+                    accent_color=accent_color,
+                )
+            else:
+                content = render_comparison_markdown(report, include_values=args.include_values)
             inputs = [args.input, args.compare]
             exit_code = _exit_code(
                 args.fail_on,
@@ -207,7 +222,16 @@ def main(argv: list[str] | None = None) -> int:
                 sheet_name=sheet_name,
                 validate_gtin=validate_gtin,
             )
-            content = render_json(report) if args.format == "json" else render_markdown(report)
+            if args.format == "json":
+                content = render_json(report)
+            elif args.format == "html":
+                content = render_audit_html(
+                    report,
+                    brand_name=brand_name,
+                    accent_color=accent_color,
+                )
+            else:
+                content = render_markdown(report)
             inputs = [args.input]
             exit_code = _exit_code(
                 args.fail_on,
