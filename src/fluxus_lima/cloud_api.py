@@ -8,6 +8,7 @@ persisted. Only privacy-safe summaries and metadata are stored per workspace.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import re
 import tempfile
@@ -45,7 +46,6 @@ _WRITER_ROLES = {"owner", "admin", "member"}
 _INVITER_ROLES = {"owner", "admin"}
 _ALLOWED_MAPPING_KEYS = {"sku", "barcode", "price", "stock", "category"}
 _ALLOWED_WORKFLOWS = {"audit", "comparison", "template"}
-_MAX_NAME_LENGTH = 180
 _CHUNK_SIZE = 1024 * 1024
 
 
@@ -146,6 +146,15 @@ def _safe_report(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _keyed_fingerprint(secret: str, digest: str) -> str:
+    """Avoid storing a reusable plain digest of a potentially guessable customer file."""
+    return hmac.new(
+        secret.encode("utf-8"),
+        digest.encode("ascii"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
 def _run_summary(run: WorkspaceRun) -> dict[str, Any]:
     return {
         "id": run.id,
@@ -201,6 +210,11 @@ def create_app(
     async def enforce_request_limits(request: Request, call_next):
         if request.method == "POST" and request.url.path.startswith("/v1/"):
             raw_length = request.headers.get("content-length")
+            if request.headers.get("content-type", "").casefold().startswith("multipart/form-data") and raw_length is None:
+                return JSONResponse(
+                    status_code=411,
+                    content={"detail": "Content-Length is required for file uploads."},
+                )
             if raw_length is not None:
                 try:
                     request_length = int(raw_length)
@@ -607,7 +621,7 @@ def create_app(
                 principal=principal,
                 workflow="audit",
                 source_names=[name],
-                source_hashes=[digest],
+                source_hashes=[_keyed_fingerprint(config.file_fingerprint_secret, digest)],
                 result=result,
             )
 
@@ -652,7 +666,10 @@ def create_app(
                 principal=principal,
                 workflow="comparison",
                 source_names=[before_name, after_name],
-                source_hashes=[before_hash, after_hash],
+                source_hashes=[
+                    _keyed_fingerprint(config.file_fingerprint_secret, before_hash),
+                    _keyed_fingerprint(config.file_fingerprint_secret, after_hash),
+                ],
                 result=result,
             )
 
@@ -701,7 +718,10 @@ def create_app(
                 principal=principal,
                 workflow="template",
                 source_names=[template_name, candidate_name],
-                source_hashes=[template_hash, candidate_hash],
+                source_hashes=[
+                    _keyed_fingerprint(config.file_fingerprint_secret, template_hash),
+                    _keyed_fingerprint(config.file_fingerprint_secret, candidate_hash),
+                ],
                 result=result,
             )
 
@@ -716,27 +736,5 @@ def create_app(
         db.delete(workspace)
         db.commit()
         return JSONResponse(status_code=204, content=None)
-
-    @app.post("/internal/retention/purge", include_in_schema=False)
-    def purge_expired_records(
-        principal: Principal = Depends(get_principal),
-        db: Session = Depends(get_db),
-    ):
-        # Deployment operators should protect this endpoint at the network layer too.
-        # It is kept out of the public API schema and requires an owner subject.
-        if principal.subject != config.oidc_audience:
-            raise HTTPException(403, "This token is not authorized for retention maintenance.")
-        now = int(time.time())
-        removed_runs = db.execute(
-            delete(WorkspaceRun).where(WorkspaceRun.expires_at <= now)
-        ).rowcount or 0
-        removed_invitations = db.execute(
-            delete(WorkspaceInvitation).where(
-                WorkspaceInvitation.expires_at <= now
-                | WorkspaceInvitation.accepted_at.is_not(None)
-            )
-        ).rowcount or 0
-        db.commit()
-        return {"removed_runs": removed_runs, "removed_invitations": removed_invitations}
 
     return app
