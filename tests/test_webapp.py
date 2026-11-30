@@ -218,3 +218,66 @@ def test_process_form_previews_and_applies_only_selected_fixes(tmp_path):
     assert b"  Table  " not in artifact.content
     assert b"Table" in artifact.content
     assert original == b"SKU;Name\nA-1;  Table  \n"
+
+
+
+def test_loopback_server_returns_corrected_file_as_attachment():
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    boundary = "fluxus-fix-boundary"
+    original = b"SKU;Name\nA-1;  Table  \n"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+        token = match.group(1)
+
+        preview_body = _multipart(
+            boundary,
+            [("file", "catalog.csv", original)],
+        )
+        preview_request = urllib.request.Request(
+            base_url + "/api/fixes/preview",
+            data=preview_body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "X-Fluxus-Token": token,
+                "Origin": base_url,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(preview_request, timeout=5) as response:
+            preview = json.loads(response.read().decode("utf-8"))["result"]
+
+        apply_boundary = "fluxus-apply-boundary"
+        apply_body = _multipart(
+            apply_boundary,
+            [
+                ("file", "catalog.csv", original),
+                ("selected", None, json.dumps([preview["fixes"][0]["fix_id"]]).encode()),
+                ("source_hash", None, preview["source_hash"].encode()),
+            ],
+        )
+        apply_request = urllib.request.Request(
+            base_url + "/api/fixes/apply",
+            data=apply_body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={apply_boundary}",
+                "X-Fluxus-Token": token,
+                "Origin": base_url,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(apply_request, timeout=5) as response:
+            corrected = response.read()
+            assert response.headers["Content-Disposition"] == 'attachment; filename="fluxus-lima-corrected.csv"'
+        assert b"  Table  " not in corrected
+        assert b"Table" in corrected
+        assert original == b"SKU;Name\nA-1;  Table  \n"
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
