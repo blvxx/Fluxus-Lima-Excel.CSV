@@ -9,6 +9,7 @@ import urllib.request
 import pytest
 
 from fluxus_lima.webapp import (
+    ProfileArtifact,
     UploadedPart,
     _process_form,
     _save_upload,
