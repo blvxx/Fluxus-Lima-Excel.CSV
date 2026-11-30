@@ -21,6 +21,7 @@
   let latestRulesJson = null;
   let categoryColumnManuallySet = false;
   let latestFixPreview = null;
+  let latestFixReplacements = [];
   let latestColumnInspection = null;
   let selectedColumnMappings = {};
   let importedProfileColumns = {};
@@ -145,6 +146,17 @@
       worksheetColumnOrder: "Порядок столбцов отличается от оригинального шаблона.",
       reportAudit: "Проверка одного каталога", reportCompare: "Сравнение двух выгрузок",
       reportTemplate: "Проверка заполненного шаблона",
+      replacementEditorTitle: "Заменить значения по своему словарю",
+      replacementEditorHint: "Только точные совпадения. Каждую ячейку можно проверить и отметить отдельно.",
+      addReplacementRule: "＋ Добавить замену",
+      replacementColumn: "Столбец",
+      replacementFrom: "Найти точное значение",
+      replacementTo: "Заменить на",
+      replacementColumnPlaceholder: "Например: Цвет",
+      replacementFromPlaceholder: "Например: Blu",
+      replacementToPlaceholder: "Например: Blue",
+      replacementIncomplete: "Заполните столбец, исходное и новое значение или удалите пустое правило.",
+      replacementType: "Замена по словарю",
       fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
       fixesIntro: "Можно убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.",
       previewFixes: "Посмотреть варианты", fixesProcessing: "Ищем безопасные исправления…",
@@ -346,6 +358,17 @@
       worksheetColumnOrder: "The column order differs from the original template.",
       reportAudit: "Single catalog check",
       reportCompare: "Catalog comparison", reportTemplate: "Template preflight",
+      replacementEditorTitle: "Replace values using your own dictionary",
+      replacementEditorHint: "Exact matches only. Review and select each affected cell individually.",
+      addReplacementRule: "＋ Add replacement",
+      replacementColumn: "Column",
+      replacementFrom: "Exact value to find",
+      replacementTo: "Replace with",
+      replacementColumnPlaceholder: "For example: Color",
+      replacementFromPlaceholder: "For example: Blu",
+      replacementToPlaceholder: "For example: Blue",
+      replacementIncomplete: "Complete the column, source, and new value, or remove the empty rule.",
+      replacementType: "Dictionary replacement",
       fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
       fixesIntro: "Fluxus Lima can remove accidental spaces around text-cell values. Review every proposed change first.",
       previewFixes: "Preview suggestions", fixesProcessing: "Looking for safe corrections…",
@@ -1133,6 +1156,51 @@
       choices.length > 0 && selected === choices.length;
   }
 
+
+  function addReplacementRuleRow(initial = {}) {
+    const row = document.createElement("div");
+    row.className = "replacement-rule-row";
+    const column = addBuilderField(
+      "replacementColumn", "replacementColumnPlaceholder", "input", "replacement-column"
+    );
+    const from = addBuilderField(
+      "replacementFrom", "replacementFromPlaceholder", "input", "replacement-from"
+    );
+    const to = addBuilderField(
+      "replacementTo", "replacementToPlaceholder", "input", "replacement-to"
+    );
+    column.input.value = initial.column || "";
+    from.input.value = initial.from_value || "";
+    to.input.value = initial.to_value || "";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-rule-button";
+    remove.dataset.i18n = "removeRule";
+    remove.textContent = t("removeRule");
+    remove.addEventListener("click", () => row.remove());
+    row.append(column.label, from.label, to.label, remove);
+    document.getElementById("replacement-rules-list").append(row);
+  }
+
+  function collectReplacementRules() {
+    const replacements = [];
+    document.querySelectorAll(".replacement-rule-row").forEach((row) => {
+      const column = row.querySelector(".replacement-column").value.trim();
+      const fromValue = row.querySelector(".replacement-from").value;
+      const toValue = row.querySelector(".replacement-to").value;
+      if (!column && !fromValue && !toValue) return;
+      if (!column || !fromValue.trim() || !toValue.trim()) {
+        throw new Error(t("replacementIncomplete"));
+      }
+      replacements.push({
+        column,
+        from_value: fromValue,
+        to_value: toValue
+      });
+    });
+    return replacements;
+  }
+
   function renderFixPreview(preview) {
     latestFixPreview = preview;
     const area = document.getElementById("fix-preview-area");
@@ -1165,8 +1233,9 @@
       description.className = "fix-description";
       const meta = document.createElement("span");
       meta.className = "fix-meta";
-      meta.textContent = t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column +
-        (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
+      meta.textContent = (fix.kind === "replace" ? t("replacementType") + " · " : "")
+        + t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column
+        + (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
       const values = document.createElement("span");
       values.className = "fix-values";
       const before = document.createElement("span");
@@ -1201,9 +1270,18 @@
     previewArea.classList.add("hidden");
     empty.classList.add("hidden");
     previewButton.disabled = true;
+    let replacements;
+    try {
+      replacements = collectReplacementRules();
+    } catch (error) {
+      showError(error.message || t("replacementIncomplete"));
+      return;
+    }
+    latestFixReplacements = replacements;
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
+    if (replacements.length) data.append("replacements", JSON.stringify(replacements));
     appendVisualSettings(data);
     try {
       const response = await fetch("/api/fixes/preview", {
@@ -1244,6 +1322,9 @@
       data.append("selected", JSON.stringify(selected));
       data.append("source_hash", latestFixPreview.source_hash);
       if (latestProfileFile) data.append("profile", latestProfileFile);
+      if (latestFixReplacements.length) {
+        data.append("replacements", JSON.stringify(latestFixReplacements));
+      }
       appendVisualSettings(data);
       const response = await fetch("/api/fixes/apply", {
         method: "POST",
@@ -1500,6 +1581,7 @@
   document.getElementById("builder-category-column").addEventListener("input", () => {
     categoryColumnManuallySet = true;
   });
+  document.getElementById("add-replacement-rule").addEventListener("click", () => addReplacementRuleRow());
   document.getElementById("preview-fixes").addEventListener("click", previewFixes);
   document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
   document.getElementById("select-all-fixes").addEventListener("change", (event) => {
