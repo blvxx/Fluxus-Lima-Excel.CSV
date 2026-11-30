@@ -714,6 +714,12 @@
     if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
     if (pendingFixPreview) renderFixPreview(pendingFixPreview);
     renderHistory();
+    const historyStatus = document.getElementById("history-status");
+    if (historyStatus) {
+      historyStatus.textContent = historyEnabled
+        ? t("historyEnabledStatus")
+        : historyRecordCount > 0 ? t("historyDisabledWithRecords") : t("historyDisabledStatus");
+    }
   }
 
   function setMode(next) {
