@@ -175,6 +175,8 @@
       brandNameLabel: "Название агентства для отчёта",
       brandNamePlaceholder: "Например: Example Agency",
       accentColorLabel: "Цвет отчёта (#RRGGBB)",
+      fuzzyConfirmHint: "Есть подсказки по сходству названия — проверьте их перед запуском.",
+      fuzzyMatchTitle: "Предложение по сходству названия · уверенность {confidence}%",
       compareMappingTitle: "Сопоставление столбцов в двух файлах",
       compareMappingHint: "Проверьте, где находятся одинаковые поля в старой и новой выгрузке.",
       baselineMappingTitle: "Старая выгрузка",
@@ -374,6 +376,8 @@
       brandNameLabel: "Agency name shown in reports",
       brandNamePlaceholder: "For example: Example Agency",
       accentColorLabel: "Report accent color (#RRGGBB)",
+      fuzzyConfirmHint: "Some fields were suggested by name similarity — review them before running.",
+      fuzzyMatchTitle: "Suggested by name similarity · {confidence}% confidence",
       compareMappingTitle: "Map columns across both files",
       compareMappingHint: "Confirm where the same fields are located in the old and new exports.",
       baselineMappingTitle: "Older export",
@@ -806,12 +810,17 @@
     const panel = document.getElementById("compare-mapping-panel");
     const fields = document.getElementById("compare-mapping-fields");
     fields.replaceChildren();
+    const hasFuzzySuggestion = ["baseline", "candidate"].some((side) =>
+      Object.values(info[side].suggestion_details || {})
+        .some((suggestion) => suggestion.method === "similar_name")
+    );
     document.getElementById("compare-mapping-summary").textContent =
       t("compareMappingHint") + " " +
       t("mappingHeaderRows").replace(
         "{count}",
         String(info.baseline.rows_detected || 0) + " / " + String(info.candidate.rows_detected || 0)
-      );
+      ) +
+      (hasFuzzySuggestion ? " " + t("fuzzyConfirmHint") : "");
 
     compareMappingFields.forEach(([kind, labelKey]) => {
       const row = document.createElement("div");
@@ -840,6 +849,13 @@
           select.append(option);
         });
         select.value = current;
+        const suggestion = info[side].suggestion_details?.[kind];
+        if (suggestion?.method === "similar_name") {
+          select.title = t("fuzzyMatchTitle").replace(
+            "{confidence}",
+            String(Math.round(suggestion.confidence * 100))
+          );
+        }
         if (select.value !== current) {
           select.selectedIndex = 0;
           compareColumnMappings[side][kind] = "";
@@ -925,9 +941,12 @@
       option.value = header;
       columnOptions.append(option);
     });
+    const hasFuzzySuggestion = Object.values(info.suggestion_details || {})
+      .some((suggestion) => suggestion.method === "similar_name");
     document.getElementById("mapping-summary").textContent =
       t("columnsFound").replace("{count}", String(headers.length)) +
-      " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0));
+      " " + t("mappingHeaderRows").replace("{count}", String(info.rows_detected || 0)) +
+      (hasFuzzySuggestion ? " " + t("fuzzyConfirmHint") : "");
 
     mappingFields.forEach(([kind, labelKey]) => {
       const label = document.createElement("label");
@@ -953,6 +972,13 @@
         select.append(option);
       });
       select.value = current;
+      const suggestion = info.suggestion_details?.[kind];
+      if (suggestion?.method === "similar_name") {
+        select.title = t("fuzzyMatchTitle").replace(
+          "{confidence}",
+          String(Math.round(suggestion.confidence * 100))
+        );
+      }
       if (select.value !== current) {
         select.selectedIndex = 0;
         selectedColumnMappings[kind] = "";
