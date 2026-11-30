@@ -105,11 +105,11 @@ def render_comparison_markdown(
         f"- **Removed:** {len(report.removed)}",
         f"- **Updated:** {len(report.updated)}",
         f"- **Unchanged:** {report.unchanged_rows}",
-        f"- **Ambiguous SKU groups:** baseline {report.ambiguous_baseline_skus}, "
-        f"candidate {report.ambiguous_candidate_skus}",
+        (f"- **Ambiguous SKU groups:** baseline {report.ambiguous_baseline_skus}, "
+         f"candidate {report.ambiguous_candidate_skus}"),
         f"- **Blank SKU rows in baseline:** {report.baseline_blank_sku_rows}",
-        f"- **Candidate quality findings:** {report.candidate_quality.error_count} errors, "
-        f"{report.candidate_quality.warning_count} warnings",
+        (f"- **Candidate quality findings:** {report.candidate_quality.error_count} errors, "
+         f"{report.candidate_quality.warning_count} warnings"),
         "",
         "## Potentially risky changes",
         "",
@@ -151,8 +151,8 @@ def render_comparison_markdown(
     summary.extend(_render_changes("Removed products", report.removed, include_values=include_values))
     summary.extend(_render_changes("Updated products", report.updated, include_values=include_values))
     summary.extend([
-        "> Review flags are heuristics, not proof of an error. Validate changes against promotions, "
-        "supplier updates, planned stock movements, and your marketplace workflow.",
+        ("> Review flags are heuristics, not proof of an error. Validate changes against promotions, "
+         "supplier updates, planned stock movements, and your marketplace workflow."),
         "",
     ])
     if not include_values:
