@@ -39,7 +39,7 @@ def test_parse_multipart_extracts_files_and_text_fields():
         boundary,
         [
             ("file", "catalog.csv", b"SKU;Price\nA-1;10\n"),
-            ("audit_data", "", b"true"),
+            ("audit_data", None, b"true"),
         ],
     )
 
