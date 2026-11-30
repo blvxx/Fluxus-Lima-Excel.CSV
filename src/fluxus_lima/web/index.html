@@ -129,6 +129,57 @@
             </div>
           </div>
 
+          <details id="visual-rules" class="visual-rules">
+            <summary>
+              <span class="rules-summary-icon" aria-hidden="true">＋</span>
+              <span>
+                <strong data-i18n="visualRulesTitle">Настроить свои правила</strong>
+                <small data-i18n="visualRulesSubtitle">Без кода и файлов настроек — только простые поля</small>
+              </span>
+              <span class="optional" data-i18n="optional">необязательно</span>
+            </summary>
+            <div class="visual-rules-body">
+              <p class="rules-intro" data-i18n="visualRulesIntro">Можно оставить всё пустым: Fluxus Lima выполнит базовую проверку автоматически.</p>
+              <label class="builder-field">
+                <span data-i18n="requiredColumnsLabel">Какие столбцы всегда должны быть заполнены?</span>
+                <textarea id="builder-required-columns" rows="3" data-i18n-placeholder="requiredColumnsPlaceholder" placeholder="Например: Название товара&#10;Производитель"></textarea>
+                <small data-i18n="oneColumnPerLine">Укажите название каждого столбца с новой строки.</small>
+              </label>
+
+              <div class="builder-section">
+                <div class="builder-section-heading">
+                  <div>
+                    <h3 data-i18n="allowedValuesTitle">Списки допустимых значений</h3>
+                    <p data-i18n="allowedValuesHint">Например, для цвета, статуса или категории.</p>
+                  </div>
+                  <button id="add-allowed-rule" class="small-secondary-button" type="button" data-i18n="addRule">＋ Добавить</button>
+                </div>
+                <div id="allowed-rules-list" class="builder-rules-list"></div>
+              </div>
+
+              <div class="builder-section">
+                <div class="builder-section-heading">
+                  <div>
+                    <h3 data-i18n="categoryRulesTitle">Обязательные поля по категориям</h3>
+                    <p data-i18n="categoryRulesHint">Например, для мебели обязательны материал и цвет.</p>
+                  </div>
+                  <button id="add-category-rule" class="small-secondary-button" type="button" data-i18n="addCategoryRule">＋ Добавить категорию</button>
+                </div>
+                <label class="builder-field category-column-field">
+                  <span data-i18n="categoryColumnLabel">В каком столбце указана категория?</span>
+                  <input id="builder-category-column" type="text" list="builder-column-options" data-i18n-placeholder="categoryColumnPlaceholder" placeholder="Например: Категория">
+                  <datalist id="builder-column-options"></datalist>
+                </label>
+                <div id="category-rules-list" class="builder-rules-list"></div>
+              </div>
+
+              <div class="rules-footer">
+                <span data-i18n="rulesLocalNote">Правила применяются только к этой проверке, пока вы не сохраните профиль.</span>
+                <button id="download-profile" class="secondary-button" type="button"><span>↓</span><span data-i18n="downloadProfile">Скачать профиль для повторного использования</span></button>
+              </div>
+            </div>
+          </details>
+
           <details class="advanced-profile">
             <summary><span data-i18n="advanced">Дополнительные правила (необязательно)</span><span class="optional" data-i18n="optional">необязательно</span></summary>
             <p data-i18n="profileHint">Загрузите TOML-профиль, если у вас уже настроены свои столбцы, справочники и правила по категориям. Для обычной проверки это не требуется.</p>
