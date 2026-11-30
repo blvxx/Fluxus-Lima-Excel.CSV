@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import json
+import re
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+from fluxus_lima.webapp import (
+    UploadedPart,
+    _process_form,
+    _save_upload,
+    create_server,
+    parse_multipart,
+)
+
+
+def _multipart(boundary: str, fields: list[tuple[str, str, bytes]]) -> bytes:
+    chunks: list[bytes] = []
+    for name, filename, content in fields:
+        chunks.extend([
+            f"--{boundary}\r\n".encode(),
+            (
+                f'Content-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+                "Content-Type: application/octet-stream\r\n\r\n"
+            ).encode(),
+            content,
+            b"\r\n",
+        ])
+    chunks.append(f"--{boundary}--\r\n".encode())
+    return b"".join(chunks)
+
+
+def test_parse_multipart_extracts_files_and_text_fields():
+    boundary = "fluxus-test-boundary"
+    body = _multipart(
+        boundary,
+        [
+            ("file", "catalog.csv", b"SKU;Price\nA-1;10\n"),
+            ("audit_data", "", b"true"),
+        ],
+    )
+
+    fields = parse_multipart(
+        f"multipart/form-data; boundary={boundary}",
+        body,
+    )
+
+    assert isinstance(fields["file"], UploadedPart)
+    assert fields["file"].filename == "catalog.csv"
+    assert fields["file"].content.startswith(b"SKU;Price")
+    assert fields["audit_data"] == "true"
+
+
+def test_parse_multipart_rejects_duplicate_field_names():
+    boundary = "duplicate-boundary"
+    body = _multipart(
+        boundary,
+        [
+            ("file", "first.csv", b"SKU\nA\n"),
+            ("file", "second.csv", b"SKU\nB\n"),
+        ],
+    )
+
+    with pytest.raises(ValueError, match="duplicate field"):
+        parse_multipart(f"multipart/form-data; boundary={boundary}", body)
+
+
+def test_upload_saves_only_supported_bounded_file_types(tmp_path):
+    part = UploadedPart("file", r"C:\Users\person\catalog.csv", b"SKU\nA\n")
+    saved = _save_upload(
+        {"file": part},
+        "file",
+        tmp_path,
+        suffixes={".csv", ".xlsx"},
+    )
+
+    assert saved is not None
+    assert saved.name == "file.csv"
+    assert saved.read_bytes() == b"SKU\nA\n"
+
+    with pytest.raises(ValueError, match="unsupported file type"):
+        _save_upload(
+            {"file": UploadedPart("file", "catalog.exe", b"no")},
+            "file",
+            tmp_path,
+            suffixes={".csv"},
+        )
+
+
+def test_local_server_rejects_non_loopback_bind_addresses():
+    with pytest.raises(ValueError, match="only run on this computer"):
+        create_server(host="0.0.0.0")
+
+
+def test_process_form_audits_upload_without_returning_cell_values(tmp_path):
+    result = _process_form(
+        "/api/audit",
+        {
+            "file": UploadedPart(
+                "file",
+                "catalog.csv",
+                b"SKU;Price\nPRIVATE-SKU;bad-price\n",
+            )
+        },
+        tmp_path,
+    )
+
+    serialized = json.dumps(result, ensure_ascii=False)
+    assert result["mode"] == "audit"
+    assert result["summary"]["errors"] == 1
+    assert "PRIVATE-SKU" not in serialized
+
+
+def test_loopback_server_uses_session_token_for_file_processing():
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(
+            r'<meta name="fluxus-token" content="([^"]+)"',
+            page,
+        )
+        assert match is not None
+        token = match.group(1)
+
+        boundary = "fluxus-http-boundary"
+        body = _multipart(
+            boundary,
+            [
+                (
+                    "file",
+                    "catalog.csv",
+                    b"SKU;Price\nPRIVATE-SKU;bad-price\n",
+                )
+            ],
+        )
+        request = urllib.request.Request(
+            base_url + "/api/audit",
+            data=body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "X-Fluxus-Token": token,
+                "Origin": base_url,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+
+        assert payload["ok"] is True
+        assert payload["result"]["summary"]["errors"] == 1
+        assert "PRIVATE-SKU" not in json.dumps(payload, ensure_ascii=False)
+
+        missing_token = urllib.request.Request(
+            base_url + "/api/audit",
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(missing_token, timeout=5)
+        assert error.value.code == 403
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
