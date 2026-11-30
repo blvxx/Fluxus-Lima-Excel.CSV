@@ -246,3 +246,19 @@ def test_rejects_multiple_columns_for_same_semantic_field(tmp_path):
 
     assert report.error_count == 1
     assert report.issues[0].code == "ambiguous_semantic_header"
+
+
+
+def test_csv_reads_windows_1251_and_utf16_exports(tmp_path):
+    cp1251 = tmp_path / "windows-1251.csv"
+    cp1251.write_bytes("Артикул;Цена\nA-1;100\n".encode("cp1251"))
+    utf16 = tmp_path / "utf16.csv"
+    utf16.write_text("SKU;Price\nA-2;200\n", encoding="utf-16")
+
+    cp1251_report = audit_file(cp1251)
+    utf16_report = audit_file(utf16)
+
+    assert cp1251_report.rows_checked == 1
+    assert cp1251_report.error_count == 0
+    assert utf16_report.rows_checked == 1
+    assert utf16_report.error_count == 0
