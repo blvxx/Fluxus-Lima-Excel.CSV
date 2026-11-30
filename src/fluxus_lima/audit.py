@@ -116,9 +116,28 @@ def validate_headers(headers: list[str], filename: str) -> list[Issue]:
                 semantic_seen[semantic_key] = index
     return issues
 
+def _detect_csv_encoding(path: Path) -> str:
+    """Detect common spreadsheet encodings without decoding the full file."""
+    with path.open("rb") as stream:
+        sample = stream.read(8192)
+
+    if sample.startswith((b"\\xff\\xfe\\x00\\x00", b"\\x00\\x00\\xfe\\xff")):
+        return "utf-32"
+    if sample.startswith((b"\\xff\\xfe", b"\\xfe\\xff")):
+        return "utf-16"
+    if sample.startswith(b"\\xef\\xbb\\xbf"):
+        return "utf-8-sig"
+
+    try:
+        sample.decode("utf-8")
+    except UnicodeDecodeError:
+        return "cp1251"
+    return "utf-8-sig"
+
+
 def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     try:
-        with path.open("r", encoding="utf-8-sig", newline="") as stream:
+        with path.open("r", encoding=_detect_csv_encoding(path), newline="") as stream:
             sample = stream.read(8192)
             stream.seek(0)
             try:
