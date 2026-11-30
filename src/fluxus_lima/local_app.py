@@ -408,25 +408,19 @@ def run_local_app(
         raise ValueError("Port must be between 0 and 65535")
 
     token = secrets.token_urlsafe(32)
-    server = ThreadingHTTPServer((host, port), _make_handler(
-        LocalAppState(
-            token=token,
-            origin=f"http://{host}:{port}",
-            download_dir=Path("."),
-            downloads={},
-        )
-    ))
+    state = LocalAppState(
+        token=token,
+        origin=f"http://{host}:{port}",
+        download_dir=Path("."),
+        downloads={},
+    )
+    server = ThreadingHTTPServer((host, port), _make_handler(state))
     actual_port = server.server_address[1]
     origin = f"http://{host}:{actual_port}"
 
     with tempfile.TemporaryDirectory(prefix="fluxus-lima-downloads-") as download_dir:
-        state = LocalAppState(
-            token=token,
-            origin=origin,
-            download_dir=Path(download_dir),
-            downloads={},
-        )
-        server.RequestHandlerClass = _make_handler(state)
+        state.origin = origin
+        state.download_dir = Path(download_dir)
         print(f"Fluxus Lima is running locally: {origin}")
         print("Your files stay on this computer. Press Ctrl+C to stop.")
         if open_browser:
