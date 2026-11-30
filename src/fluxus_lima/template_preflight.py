@@ -141,16 +141,16 @@ def _header_row(worksheet: Any) -> tuple[int | None, list[str]]:
         ),
         start=1,
     ):
-        headers = [
-            str(value).strip()
-            for value in values
-            if value is not None and str(value).strip()
-        ]
+        headers = ["" if value is None else str(value).strip() for value in values]
+        while headers and not headers[-1]:
+            headers.pop()
+        non_empty_count = sum(bool(value) for value in headers)
         # A row needs at least two labels to distinguish a header from a title.
-        if len(headers) > best_score:
+        # Keep blank cells between labels so inserting a column is detectable.
+        if non_empty_count > best_score:
             best_row = row_number
             best_headers = headers
-            best_score = len(headers)
+            best_score = non_empty_count
 
     return best_row, best_headers
 
@@ -285,7 +285,6 @@ def compare_template_files(
             )
     else:
         template_data_sheets = [sheet for sheet in template_sheets if sheet.role == "products"]
-        candidate_data_sheets = [sheet for sheet in candidate_sheets if sheet.role == "products"]
         if not template_data_sheets:
             issues.append(
                 TemplateIssue(
