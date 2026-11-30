@@ -133,7 +133,7 @@ def invite_and_accept(
 def workbook_bytes(rows: list[list[str]]) -> bytes:
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Products"
+    sheet.title = "Товары"
     for row in rows:
         sheet.append(row)
     workbook.create_sheet("Instructions")
@@ -266,7 +266,6 @@ def test_viewer_can_read_members_but_cannot_upload_catalogs(cloud):
         workspace_id,
         email=VIEWER.email,
         role="viewer",
-        token="",
         token_header="viewer-token",
     )
 
