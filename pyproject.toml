@@ -28,3 +28,6 @@ target-version = "py311"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+fluxus_lima = ["web/*.html", "web/*.css", "web/*.js"]
