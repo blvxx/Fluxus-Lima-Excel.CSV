@@ -135,3 +135,22 @@ def test_comparison_markdown_is_compact_and_redacts_values_by_default(tmp_path):
     assert "SECRET-1" not in markdown
     assert "large_price_drop" in markdown
     assert "hidden" in markdown
+
+
+
+def test_comparison_reports_blank_skus_and_candidate_quality_errors(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Price\nA;100\n;50\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Price\nA;-10\n;0\n",
+    )
+
+    report = compare_files(baseline, candidate)
+
+    assert report.baseline_blank_sku_rows == 1
+    assert report.candidate_quality.error_count == 2
+    assert report.error_count == 3
+    assert report.candidate_quality.to_dict()["summary"]["errors"] == 2
