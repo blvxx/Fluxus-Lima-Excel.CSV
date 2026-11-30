@@ -4,6 +4,10 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add opt-in `--audit-catalog` to combine marketplace XLSX template structure checks with SKU, barcode, price, stock, required-column, and optional GTIN validation in one JSON/Markdown/offline HTML report.
+- Support explicit XLSX header-row offsets in the catalog audit, preserving actual worksheet row numbers in findings.
+- Reject catalog validation options in template-only mode instead of silently ignoring them.
+
 - Compare filled XLSX workbooks with original marketplace templates: worksheet presence/order, product header row, blank header slots, and column names/order.
 - Add JSON, Markdown, and offline white-label HTML reports for template preflight; product cell values are excluded.
 - Detect common Wildberries/Ozon workbook layouts by worksheet names and allow explicit data-sheet/header-row selection for custom templates.
