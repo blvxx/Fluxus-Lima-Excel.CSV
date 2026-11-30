@@ -16,6 +16,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000
+MAX_COLUMNS = 512
 
 ALIASES = {
     "sku": ("sku", "артикул", "артикул продавца", "vendorcode", "vendor_code"),
@@ -113,7 +114,10 @@ def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
     return [str(item).strip() for item in headers], rows, None
 
 
-def _load_xlsx(path: Path) -> tuple[list[str], list[list[Any]], str]:
+def _load_xlsx(
+    path: Path,
+    sheet_name: str | None = None,
+) -> tuple[list[str], list[list[Any]], str]:
     try:
         workbook = load_workbook(path, read_only=True, data_only=True)
     except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
@@ -122,7 +126,14 @@ def _load_xlsx(path: Path) -> tuple[list[str], list[list[Any]], str]:
     try:
         if not workbook.worksheets:
             return [], [], ""
-        sheet = workbook.worksheets[0]
+        if sheet_name:
+            if sheet_name not in workbook.sheetnames:
+                raise ValueError(f"Worksheet not found in {path.name}: {sheet_name}")
+            sheet = workbook[sheet_name]
+        else:
+            sheet = workbook.worksheets[0]
+        if sheet.max_column and sheet.max_column > MAX_COLUMNS:
+            raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
         iterator = sheet.iter_rows(values_only=True)
         try:
             raw_headers = next(iterator)
@@ -178,7 +189,11 @@ def _number(value: Any) -> Decimal | None:
     return number if number.is_finite() else None
 
 
-def read_table(filename: str | Path) -> tuple[Path, list[str], list[list[Any]], str | None]:
+def read_table(
+    filename: str | Path,
+    *,
+    sheet_name: str | None = None,
+) -> tuple[Path, list[str], list[list[Any]], str | None]:
     """Read a supported catalog with shared file and row limits."""
     path = Path(filename)
     if not path.is_file():
@@ -188,11 +203,19 @@ def read_table(filename: str | Path) -> tuple[Path, list[str], list[list[Any]], 
 
     suffix = path.suffix.casefold()
     if suffix == ".csv":
+        if sheet_name:
+            raise ValueError("--sheet can only be used with XLSX files")
         headers, rows, sheet = _load_csv(path)
     elif suffix == ".xlsx":
-        headers, rows, sheet = _load_xlsx(path)
+        headers, rows, sheet = _load_xlsx(path, sheet_name)
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
+
+    if len(headers) > MAX_COLUMNS:
+        raise ValueError(f"Catalog exceeds the {MAX_COLUMNS}-column limit")
+    for row_number, row in enumerate(rows, start=2):
+        if len(row) > MAX_COLUMNS:
+            raise ValueError(f"Row {row_number} exceeds the {MAX_COLUMNS}-column limit")
     return path, headers, rows, sheet
 
 
@@ -204,8 +227,9 @@ def audit_file(
     price_column: str | None = None,
     stock_column: str | None = None,
     required_columns: list[str] | None = None,
+    sheet_name: str | None = None,
 ) -> AuditReport:
-    path, headers, rows, sheet = read_table(filename)
+    path, headers, rows, sheet = read_table(filename, sheet_name=sheet_name)
     return audit_table(
         path,
         headers,
