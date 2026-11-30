@@ -23,13 +23,13 @@ class CatalogProfile:
     price_column: str | None = None
     stock_column: str | None = None
     required_columns: tuple[str, ...] = ()
-    allowed_values: tuple[tuple[str, tuple[str, ...]], ...] = ()
     validate_gtin: bool = False
     price_drop_threshold: float = 50.0
     stock_drop_threshold: float = 80.0
     sheet_name: str | None = None
     brand_name: str | None = None
     accent_color: str = DEFAULT_ACCENT_COLOR
+    allowed_values: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def _table(data: dict[str, Any], key: str) -> dict[str, Any]:
