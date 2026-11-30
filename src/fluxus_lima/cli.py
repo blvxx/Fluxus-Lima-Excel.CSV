@@ -40,6 +40,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--price-column", help="Explicit price column name")
     parser.add_argument("--stock-column", help="Explicit stock column name")
     parser.add_argument(
+        "--required-column",
+        action="append",
+        default=[],
+        metavar="COLUMN",
+        help="Require a non-empty value in this column; may be supplied more than once",
+    )
+    parser.add_argument(
         "--price-drop-threshold",
         type=float,
         default=50.0,
@@ -139,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
                 barcode_column=args.barcode_column,
                 price_column=args.price_column,
                 stock_column=args.stock_column,
+                required_columns=args.required_column,
             )
             content = render_json(report) if args.format == "json" else render_markdown(report)
             inputs = [args.input]
