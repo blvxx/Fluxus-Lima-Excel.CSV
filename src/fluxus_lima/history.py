@@ -18,11 +18,17 @@ _ALLOWED_FILE_TYPES = {".csv", ".xlsx"}
 def default_history_path() -> Path:
     """Return a per-user data path without adding a third-party dependency."""
     if os.name == "nt":
-        root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        configured_root = os.environ.get("LOCALAPPDATA")
+        root = Path(configured_root).expanduser() if configured_root else (
+            Path.home() / "AppData" / "Local"
+        )
     elif sys.platform == "darwin":
         root = Path.home() / "Library" / "Application Support"
     else:
-        root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+        configured_root = os.environ.get("XDG_DATA_HOME")
+        root = Path(configured_root).expanduser() if configured_root else (
+            Path.home() / ".local" / "share"
+        )
     return root / "FluxusLima" / "history.sqlite3"
 
 
