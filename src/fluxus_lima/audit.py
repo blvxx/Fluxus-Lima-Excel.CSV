@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import csv
 import re
-from difflib import SequenceMatcher
 from collections import defaultdict
+from difflib import SequenceMatcher
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
