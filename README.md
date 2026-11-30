@@ -1,23 +1,39 @@
 # Fluxus Lima
 
-**Local-first quality checks for Excel and CSV product catalogs.**
+**Local-first quality checks and change detection for Excel/CSV product catalogs.**
 
-Fluxus Lima helps marketplace operators, e-commerce teams, and catalog managers catch common data issues before bulk uploads or catalog updates.
+Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 1C integrators catch data-quality problems before bulk uploads and identify risky changes between catalog exports.
 
-The first alpha focuses on deterministic checks that can be run locally. It does not connect to seller accounts, upload files, or change source data.
+The alpha runs locally. It does not connect to seller accounts, upload source files, or modify catalogs.
 
-## Current alpha scope
+## What it does today
+
+### Catalog audit
 
 - Read CSV and XLSX files (first worksheet for XLSX).
 - Detect empty and duplicate SKU values.
 - Detect duplicate barcodes.
-- Validate numeric prices and stock quantities.
+- Validate numeric prices and stock quantities, including common Russian decimal formats.
 - Flag negative prices/stock and fractional stock values.
+- Require non-empty values in user-selected columns.
 - Produce JSON or Markdown reports.
-- Return a non-zero exit code for CI and scripting.
-- Keep raw cell values out of generated reports.
+- Return CI-friendly exit codes.
+- Keep raw cell values out of audit reports.
 
-Marketplace-specific acceptance rules are not yet implemented. Findings are data-quality signals, not legal or marketplace compliance conclusions.
+### Catalog comparison
+
+Compare an older snapshot with a newer export:
+
+- Find added, removed, and updated products by SKU.
+- Match columns even when their order changes.
+- Detect added and removed columns.
+- Flag prices changed to zero and large price drops.
+- Flag stock changed to zero and large stock drops.
+- Warn about mass product removal.
+- Run quality checks against the candidate catalog.
+- Skip duplicate SKU groups rather than guessing which rows match.
+
+Comparison thresholds are review heuristics, not proof of an error. Promotions, returns, supplier updates, planned stock movements, and marketplace-specific rules may explain changes.
 
 ## Install
 
@@ -31,54 +47,87 @@ For development:
 
 ## Usage
 
+Audit a catalog:
+
     fluxus-lima catalog.xlsx
     fluxus-lima catalog.csv --format json --output report.json
-    fluxus-lima catalog.xlsx --sku-column "Артикул продавца" --price-column "Цена"
+
+Require non-empty values in selected columns:
+
+    fluxus-lima catalog.xlsx --required-column "Название" --required-column "Категория"
+
+Explicitly map non-standard columns:
+
+    fluxus-lima catalog.csv --sku-column "Код товара" --price-column "Розничная стоимость"
+
+Compare two catalog snapshots (old file first, new file second):
+
+    fluxus-lima catalog-before.csv --compare catalog-after.csv
+    fluxus-lima catalog-before.csv --compare catalog-after.csv --format json --output diff.json
+
+Tune review thresholds:
+
+    fluxus-lima before.csv --compare after.csv --price-drop-threshold 35 --stock-drop-threshold 70
+
+Include raw SKU identifiers and changed values only when the report will be handled as confidential data:
+
+    fluxus-lima before.csv --compare after.csv --include-values --format json
+
+Try the demo:
+
+    fluxus-lima examples/sample_catalog.csv
+    fluxus-lima examples/catalog_before.csv --compare examples/catalog_after.csv
 
 The CLI also works as a module:
 
-    python -m fluxus_lima catalog.csv --format markdown
+    python -m fluxus_lima catalog.csv
 
-Try the demo catalog:
+## Exit codes
 
-    fluxus-lima examples/sample_catalog.csv --format markdown
+- `0`: no errors reached the selected failure threshold.
+- `1`: errors were found, or warnings/changes when `--fail-on warning` is selected.
+- `2`: input, configuration, or execution error.
 
-Exit codes:
-
-- 0: no findings at the selected failure threshold.
-- 1: findings reached the selected failure threshold.
-- 2: input or execution error.
-
-Use --fail-on warning to fail on warnings too, or --fail-on never to always return success after a completed audit.
+`--fail-on error` is the default. In comparison mode, ambiguous keys and candidate quality errors fail by default. Heuristic warnings and ordinary changes fail only with `--fail-on warning`. Use `--fail-on never` to always return success after a completed run.
 
 ## Privacy and safety
 
-- Files are processed locally.
+- Files are processed locally; there are no network calls.
 - Source files are never modified.
-- No network calls or marketplace credentials are used.
-- Reports do not include raw cell values.
+- No marketplace credentials or seller-account access are requested.
+- Audit reports do not contain raw cell values.
+- Comparison reports hide SKU identifiers and raw values by default.
+- `--include-values` is an explicit opt-in and should only be used for confidential reports.
+- Report output is written atomically and cannot overwrite either input catalog.
 - Input files are limited to 25 MiB and 200,000 data rows.
 
 ## Current limitations
 
-- XLSX: only the first worksheet is checked.
-- CSV: delimiter detection supports comma, semicolon, tab, and pipe.
-- Column detection uses common Russian and English aliases; explicit column names can be supplied.
+- XLSX: only the first worksheet is checked. Formula cells use cached values saved in the workbook; Fluxus Lima does not recalculate formulas.
+- CSV: delimiter detection supports comma, semicolon, tab, and pipe; input encoding is UTF-8/UTF-8 BOM.
+- Header matching uses common Russian and English aliases; custom column names can be passed explicitly.
+- SKU matching is trimmed and case-insensitive.
+- Empty SKU rows and duplicate SKU groups cannot be matched reliably in comparison mode and are reported as data-quality problems.
 - Category-specific attributes and official marketplace templates are not checked yet.
-- Barcode validation currently checks duplicates, not GTIN check digits.
+- Barcode checks find duplicates but do not validate GTIN/EAN check digits.
+- Risk thresholds are generic heuristics and must be adjusted to the client's workflow.
 
 ## Pilot feedback
 
-We are looking for marketplace agencies, catalog managers, and 1C/e-commerce integrators to help validate the problem and prioritize checks.
+We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-See the [pilot discovery questionnaire](docs/pilot-feedback.md). Please do not attach customer exports or confidential data to public GitHub issues. Synthetic examples are preferred.
+See [pilot discovery questions](docs/pilot-feedback.md) and [catalog comparison guide](docs/catalog-comparison.md).
+
+Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
 
 ## Development
 
     python -m pip install -e ".[dev]"
     ruff check .
     pytest -q
+    python -m build --sdist --wheel
+    python -m twine check dist/*
 
 ## License
 
-MIT. See LICENSE.
+MIT. See [LICENSE](LICENSE).
