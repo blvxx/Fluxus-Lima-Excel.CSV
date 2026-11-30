@@ -235,3 +235,14 @@ def test_total_cell_limit_is_enforced_during_csv_read(tmp_path, monkeypatch):
         assert "3-cell limit" in str(exc)
     else:
         raise AssertionError("Expected total cell limit to fail")
+
+
+
+def test_rejects_multiple_columns_for_same_semantic_field(tmp_path):
+    path = tmp_path / "ambiguous.csv"
+    path.write_text("SKU;Артикул продавца;Цена\nA-1;A-1;100\n", encoding="utf-8")
+
+    report = audit_file(path)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == "ambiguous_semantic_header"
