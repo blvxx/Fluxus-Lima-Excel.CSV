@@ -1227,6 +1227,7 @@
     if (!preview.fixes || preview.fixes.length === 0) {
       area.classList.add("hidden");
       empty.classList.remove("hidden");
+      applyButton.disabled = true;
       return;
     }
     empty.classList.add("hidden");
@@ -1281,6 +1282,8 @@
     const previewArea = document.getElementById("fix-preview-area");
     const empty = document.getElementById("fixes-empty");
     const previewButton = document.getElementById("preview-fixes");
+    latestFixPreview = null;
+    document.getElementById("apply-fixes").disabled = true;
     progressBlock.classList.remove("hidden");
     progressBlock.querySelector("span[data-i18n]").textContent = t("fixesProcessing");
     previewArea.classList.add("hidden");
