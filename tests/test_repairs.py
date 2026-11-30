@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.styles import PatternFill
 import pytest
 
 from fluxus_lima.repairs import preview_whitespace_trim, trim_whitespace_copy
@@ -42,6 +43,7 @@ def test_xlsx_cleanup_only_changes_data_cells_in_selected_sheet(tmp_path):
     products.append([" SKU ", " Product name "])
     products.append([" A-1 ", "  Desk lamp  "])
     products["A3"] = "=1+1"
+    products["B2"].fill = PatternFill(fill_type="solid", fgColor="FFFF0000")
     guide = workbook.create_sheet("Instructions")
     guide["A1"] = "  Keep these spaces  "
     workbook.save(source)
@@ -61,6 +63,7 @@ def test_xlsx_cleanup_only_changes_data_cells_in_selected_sheet(tmp_path):
     assert cleaned["Products"]["A2"].value == "A-1"
     assert cleaned["Products"]["B2"].value == "Desk lamp"
     assert cleaned["Products"]["A3"].value == "=1+1"
+    assert cleaned["Products"]["B2"].fill.fgColor.rgb == "FFFF0000"
     assert cleaned["Instructions"]["A1"].value == "  Keep these spaces  "
     cleaned.close()
 
