@@ -18,6 +18,8 @@
   let latestReport = null;
   let latestAuditFile = null;
   let latestProfileFile = null;
+  let latestRulesJson = null;
+  let categoryColumnManuallySet = false;
   let latestFixPreview = null;
   let latestColumnInspection = null;
   let selectedColumnMappings = {};
@@ -434,6 +436,9 @@
       if (value.includes("<br>")) element.innerHTML = value;
       else element.textContent = value;
     });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+      element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
     languageButtons.forEach((button) => {
       const selected = button.dataset.language === language;
       button.classList.toggle("selected", selected);
@@ -475,6 +480,161 @@
     ["stock", "mappingStock"],
     ["category", "mappingCategory"]
   ];
+
+
+  function addBuilderField(labelKey, placeholderKey, type, className) {
+    const label = document.createElement("label");
+    label.className = "builder-rule-field";
+    const caption = document.createElement("span");
+    caption.dataset.i18n = labelKey;
+    caption.textContent = t(labelKey);
+    const input = document.createElement(type);
+    input.className = className;
+    input.dataset.i18nPlaceholder = placeholderKey;
+    input.placeholder = t(placeholderKey);
+    label.append(caption, input);
+    return { label, input };
+  }
+
+  function addAllowedRuleRow(initial = {}) {
+    const row = document.createElement("div");
+    row.className = "builder-rule-row allowed-rule-row";
+    const column = addBuilderField(
+      "ruleColumnLabel", "ruleColumnPlaceholder", "input", "builder-rule-column"
+    );
+    const values = addBuilderField(
+      "ruleValuesLabel", "ruleValuesPlaceholder", "textarea", "builder-rule-values"
+    );
+    column.input.value = initial.column || "";
+    values.input.value = (initial.values || []).join("\n");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-rule-button";
+    remove.dataset.i18n = "removeRule";
+    remove.textContent = t("removeRule");
+    remove.addEventListener("click", () => row.remove());
+    row.append(column.label, values.label, remove);
+    document.getElementById("allowed-rules-list").append(row);
+  }
+
+  function addCategoryRuleRow(initial = {}) {
+    const row = document.createElement("div");
+    row.className = "builder-rule-row category-rule category-rule-row";
+    const category = addBuilderField(
+      "ruleCategoryLabel", "ruleCategoryPlaceholder", "input", "builder-rule-category"
+    );
+    const fields = addBuilderField(
+      "ruleFieldsLabel", "ruleFieldsPlaceholder", "textarea", "builder-rule-fields"
+    );
+    category.input.value = initial.category || "";
+    fields.input.value = (initial.required_fields || []).join("\n");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-rule-button";
+    remove.dataset.i18n = "removeRule";
+    remove.textContent = t("removeRule");
+    remove.addEventListener("click", () => row.remove());
+    row.append(category.label, fields.label, remove);
+    document.getElementById("category-rules-list").append(row);
+  }
+
+  function splitBuilderLines(value) {
+    return value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+  }
+
+  function collectVisualSettings() {
+    const columns = {};
+    ["sku", "barcode", "price", "stock"].forEach((kind) => {
+      const selected = document.querySelector('select[name="' + kind + '_column"]')?.value
+        || selectedColumnMappings[kind]
+        || "";
+      if (selected.trim()) columns[kind] = selected.trim();
+    });
+
+    const requiredColumns = splitBuilderLines(
+      document.getElementById("builder-required-columns").value
+    );
+    const allowedValues = [];
+    document.querySelectorAll(".allowed-rule-row").forEach((row) => {
+      const column = row.querySelector(".builder-rule-column").value.trim();
+      const values = splitBuilderLines(row.querySelector(".builder-rule-values").value);
+      if (!column && values.length === 0) return;
+      if (!column || values.length === 0) throw new Error(t("incompleteRule"));
+      allowedValues.push({ column, values });
+    });
+
+    const categoryRules = [];
+    document.querySelectorAll(".category-rule-row").forEach((row) => {
+      const category = row.querySelector(".builder-rule-category").value.trim();
+      const fields = splitBuilderLines(row.querySelector(".builder-rule-fields").value);
+      if (!category && fields.length === 0) return;
+      if (!category || fields.length === 0) throw new Error(t("incompleteRule"));
+      categoryRules.push({ category, required_fields: fields });
+    });
+
+    const categoryColumn = document.getElementById("builder-category-column").value.trim()
+      || document.querySelector('select[name="category_column"]')?.value
+      || selectedColumnMappings.category
+      || "";
+    if (categoryRules.length && !categoryColumn) throw new Error(t("chooseCategoryColumn"));
+
+    return {
+      columns,
+      required_columns: requiredColumns,
+      allowed_values: allowedValues,
+      category_column: categoryRules.length ? categoryColumn : "",
+      category_rules: categoryRules
+    };
+  }
+
+  function hasVisualCustomRules(settings) {
+    return settings.required_columns.length > 0
+      || settings.allowed_values.length > 0
+      || settings.category_rules.length > 0;
+  }
+
+  function hasVisualProfileSettings(settings) {
+    return hasVisualCustomRules(settings) || Object.keys(settings.columns).length > 0;
+  }
+
+  function appendVisualSettings(data, settingsJson = latestRulesJson) {
+    if (settingsJson) data.append("rules", settingsJson);
+  }
+
+  async function downloadVisualProfile() {
+    const status = document.getElementById("profile-export-status");
+    status.textContent = "";
+    try {
+      if (document.getElementById("profile-file").files?.[0]) {
+        throw new Error(t("visualProfileConflict"));
+      }
+      const settings = collectVisualSettings();
+      if (!hasVisualProfileSettings(settings)) throw new Error(t("profileEmpty"));
+      const data = new FormData();
+      data.append("rules", JSON.stringify(settings));
+      const response = await fetch("/api/profile/export", {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token },
+        body: data
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || t("profileExportFailed"));
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "fluxus-lima-profile.toml";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = t("profileDownloaded");
+    } catch (error) {
+      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileExportFailed")));
+    }
+  }
 
   function renderColumnMappings(info) {
     const panel = document.getElementById("mapping-panel");
