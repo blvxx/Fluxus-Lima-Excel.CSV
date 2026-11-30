@@ -11,8 +11,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from openpyxl.styles import Font, PatternFill
 from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
 
 
 HEADERS = ["Артикул WB", "Баркод", "Цена", "Остаток", "Название"]
