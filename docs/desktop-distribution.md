@@ -6,6 +6,7 @@ Pushing a version tag in the form `desktop-vMAJOR.MINOR.PATCH` starts the deskto
 
 - `FluxusLima-windows-x64.zip` contains the complete Windows onedir folder.
 - `FluxusLima-macos.zip` contains the macOS `.app` bundle built on the macOS hosted runner.
+- `SHA256SUMS.txt` contains SHA-256 checksums for both archives.
 
 Tags ending in an alpha, beta, or release-candidate suffix (for example, `desktop-v0.1.0a1`) are published as prereleases. A plain version tag is published as a regular release.
 
@@ -17,6 +18,7 @@ Downloads are published at [GitHub Releases](https://github.com/blvxx/Fluxus-Lim
 2. Download the archive for your operating system.
 3. On Windows, extract the entire ZIP folder and start `FluxusLima.exe` from inside `FluxusLima/`. Do not move the executable out of its folder. The WebView2 Runtime is required.
 4. On macOS, extract the ZIP and move `FluxusLima.app` to Applications.
+5. Verify the archive checksum against `SHA256SUMS.txt`. On macOS or Linux, run `shasum -a 256 -c SHA256SUMS.txt` or `sha256sum -c SHA256SUMS.txt`; on Windows, compare the SHA-256 value from `Get-FileHash .\\FluxusLima-windows-x64.zip -Algorithm SHA256` with the Windows entry in the checksum file.
 
 The application continues to process files locally through its loopback-only server. Publishing a desktop archive does not enable accounts, telemetry, cloud upload, or synchronization.
 
