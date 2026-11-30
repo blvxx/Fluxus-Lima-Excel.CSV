@@ -791,3 +791,40 @@ def test_cli_category_column_option_overrides_profile_mapping(tmp_path):
     ])
 
     assert exit_code == 0
+
+
+
+def test_cli_applies_category_rules_to_candidate_during_comparison(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    profile = tmp_path / "profile.toml"
+    output = tmp_path / "comparison.json"
+    baseline.write_text(
+        "SKU;Category;Material;Color\nA-1;Furniture;Wood;White\n",
+        encoding="utf-8",
+    )
+    candidate.write_text(
+        "SKU;Category;Material;Color\nA-1;Furniture;Wood;\n",
+        encoding="utf-8",
+    )
+    profile.write_text(
+        'version = 1\n'
+        '[columns]\n'
+        'category = "Category"\n'
+        '[validation.category_rules]\n'
+        '"Furniture" = ["Material", "Color"]\n',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        str(baseline),
+        "--compare", str(candidate),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(output),
+    ])
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert exit_code == 1
+    assert payload["candidate_quality"]["issues"][0]["code"] == "missing_category_required_value"
+    assert payload["candidate_quality"]["issues"][0]["column"] == "Color"
