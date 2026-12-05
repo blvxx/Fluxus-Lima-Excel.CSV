@@ -1,5 +1,9 @@
 # Fluxus Lima
 
+<!-- PROFILE_CARD_START -->
+<!-- Shared personal card will be added after the final image is supplied. Planned path: assets/profile-card.png -->
+<!-- PROFILE_CARD_END -->
+
 Русская версия: [README.ru.md](README.ru.md).
 
 **Local-first quality checks and change detection for Excel/CSV product catalogs.**
