@@ -4,6 +4,10 @@
 
 Fluxus Lima помогает агентствам маркетплейсов, менеджерам каталогов, e-commerce-командам и интеграторам находить ошибки в товарных выгрузках до массовой загрузки или обновления карточек.
 
+<!-- PROFILE_CARD_START -->
+<!-- Approved original 400x400 visual card. Add at assets/profile-card.webp without cropping or resizing. -->
+<!-- PROFILE_CARD_END -->
+
 Alpha-версия работает локально: файлы не отправляются в облако, программа не подключается к кабинетам продавцов и не изменяет исходные таблицы.
 
 [English version](README.md).
