@@ -1,14 +1,14 @@
 # Fluxus Lima
 
-<!-- PROFILE_CARD_START -->
-<!-- Approved original 400x400 visual card. Add at assets/profile-card.webp without cropping or resizing. -->
-<!-- PROFILE_CARD_END -->
-
 Русская версия: [README.ru.md](README.ru.md).
 
 **Local-first quality checks and change detection for Excel/CSV product catalogs.**
 
 Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 1C integrators catch data-quality problems before bulk uploads and identify risky changes between catalog exports.
+
+<!-- PROFILE_CARD_START -->
+<!-- Approved original 400x400 visual card. Add at assets/profile-card.webp without cropping or resizing. -->
+<!-- PROFILE_CARD_END -->
 
 The alpha runs locally. It does not connect to seller accounts, upload source files, or modify catalogs.
 
