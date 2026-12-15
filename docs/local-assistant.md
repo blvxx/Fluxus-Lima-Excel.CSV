@@ -80,14 +80,18 @@ The console remains available:
     fluxus-lima examples/sample_catalog.csv
     fluxus-lima before.csv --compare after.csv
 
-## Next implementation milestones
+## Roadmap
 
-1. **Broader correction engine:** expand beyond whitespace trimming only after each transformation has a deterministic preview, rollback-safe output, and regression tests (for example, carefully normalized numeric formats and explicit dictionary replacements).
-2. **Guided setup:** detect columns and ask only when the mapping is ambiguous; explain profile rules in plain language; provide a no-profile quick-start path.
-3. **Local profile manager:** visual editing and TOML import/export are implemented for the current version-1 profile schema. Future work: richer rule authoring and guided, clearly labelled marketplace-specific starter profiles.
-4. **Local history:** opt-in SQLite metadata (timestamps, filenames, counts, profile name, report path); no source cells or uploaded files persisted by default.
-5. **Desktop installers:** wrap the local server with a Windows/macOS webview and package the Python runtime/assets. The browser UI remains available as a fallback.
-6. **Optional team edition:** only after security review; add explicit account/workspace boundaries and configurable retention. It must remain a separate deployment from the offline/local edition.
+The first local UI milestone is implemented: guided column mapping, profile import/export, visual rule editing, and preview-first whitespace and exact dictionary corrections are available. The next work should be driven by pilot evidence rather than adding speculative features.
+
+1. **Pilot readiness:** validate the three workflows with synthetic or properly anonymized files; record setup friction, useful findings, false positives, and completion time. See [the pilot runbook](pilot-runbook.ru.md) and [discovery questions](pilot-feedback.ru.md).
+2. **Reliability fixes:** reproduce pilot failures as regression cases, clarify findings that users misinterpret, and publish supported file and size limits. Keep the existing privacy defaults.
+3. **Evidence-based rules:** add checks only when multiple pilot teams report the same problem and the rule can be explained, configured, and tested without claiming marketplace approval.
+4. **Packaging:** after workflows stabilize, build and test a Windows installer or portable package. Keep the browser launcher available as a fallback.
+5. **Opt-in local history:** consider metadata-only SQLite history after user research, with explicit enablement, retention, and deletion controls. Do not retain source files or cell values by default.
+6. **Separate team edition:** consider only after a dedicated threat model and security review. Keep authentication, tenant isolation, and retention controls in a separate deployment from the local edition.
+
+Do not prioritize a cloud service or broad correction engine until pilot use demonstrates a concrete need and the additional data-handling or correctness risks can be addressed.
 
 ## API conventions
 
@@ -100,7 +104,7 @@ The current API is intentionally small:
 - POST /api/profile/import validates and converts a TOML profile into editable visual settings.
 - POST /api/profile/export validates visual-editor settings and downloads a reusable TOML profile.
 - POST /api/audit, POST /api/compare, and POST /api/template handle the three catalog workflows.
-- POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace correction for a separate output copy.
+- POST /api/fixes/preview and POST /api/fixes/apply provide bounded, fingerprint-checked whitespace trimming and exact dictionary replacements for a separate output copy.
 
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 
