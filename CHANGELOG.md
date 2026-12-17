@@ -11,6 +11,7 @@ All notable changes to Fluxus Lima are documented here.
 
 - Add a bilingual local web assistant with guided catalog audit, snapshot comparison, XLSX template preflight, privacy-safe JSON report downloads, and a loopback-only authenticated server.
 - Add preview-first whitespace corrections for CSV/XLSX text cells: inspect before/after values, select individual fixes, download a separate copy, and automatically re-audit it without modifying the source.
+- Reject stale correction previews across CSV and XLSX, including source changes during corrected-copy generation; regression tests verify that no artifact is returned for changed source content.
 - Add an application service layer shared by the local web UI and future desktop wrapper; package static UI assets and expose the fluxus-lima-app launcher.
 
 - Add TOML `[validation.category_rules]` to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
