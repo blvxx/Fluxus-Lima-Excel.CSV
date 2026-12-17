@@ -6,6 +6,7 @@ import io
 import pytest
 from openpyxl import Workbook, load_workbook
 
+import fluxus_lima.fixes as fixes_module
 from fluxus_lima.fixes import apply_whitespace_fixes, preview_whitespace_fixes
 
 
@@ -60,6 +61,116 @@ def test_csv_fix_rejects_stale_preview_and_unknown_cells(tmp_path):
             ["2:2"],
             expected_source_hash=preview["source_hash"],
         )
+
+
+@pytest.mark.parametrize("extension", ["csv", "xlsx"])
+def test_fix_rejects_stale_preview_for_csv_and_xlsx(tmp_path, extension):
+    source = tmp_path / f"catalog.{extension}"
+    sheet_name = None
+    if extension == "csv":
+        source.write_text(
+            "SKU;Name;Color\nA-1; Name ;White\nA-2;Chair;Black\n",
+            encoding="utf-8",
+        )
+    else:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Products"
+        sheet.append(["SKU", "Name", "Color"])
+        sheet.append(["A-1", " Name ", "White"])
+        sheet.append(["A-2", "Chair", "Black"])
+        workbook.save(source)
+        workbook.close()
+        sheet_name = "Products"
+
+    preview = preview_whitespace_fixes(source, sheet_name=sheet_name)
+
+    if extension == "csv":
+        source.write_text(
+            "SKU;Name;Color\nA-1;Changed;White\nA-2;Chair;Black\n",
+            encoding="utf-8",
+        )
+    else:
+        workbook = load_workbook(source)
+        workbook[sheet_name]["B2"] = "Changed"
+        workbook.save(source)
+        workbook.close()
+    externally_changed_bytes = source.read_bytes()
+
+    with pytest.raises(ValueError, match="source file changed after preview"):
+        apply_whitespace_fixes(
+            source,
+            ["2:2"],
+            expected_source_hash=preview["source_hash"],
+            sheet_name=sheet_name,
+        )
+
+    assert source.read_bytes() == externally_changed_bytes
+
+
+@pytest.mark.parametrize("extension", ["csv", "xlsx"])
+def test_fix_rejects_source_mutation_during_corrected_copy_generation(
+    tmp_path, monkeypatch, extension
+):
+    source = tmp_path / f"catalog.{extension}"
+    sheet_name = None
+    if extension == "csv":
+        source.write_text(
+            "SKU;Name;Color\nA-1; Name ;White\nA-2;Chair;Black\n",
+            encoding="utf-8",
+        )
+    else:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Products"
+        sheet.append(["SKU", "Name", "Color"])
+        sheet.append(["A-1", " Name ", "White"])
+        sheet.append(["A-2", "Chair", "Black"])
+        workbook.save(source)
+        workbook.close()
+        sheet_name = "Products"
+
+    preview = preview_whitespace_fixes(source, sheet_name=sheet_name)
+    original_preview = fixes_module.preview_whitespace_fixes
+
+    def preview_then_mutate(filename, **kwargs):
+        result = original_preview(filename, **kwargs)
+        # Change a different cell after the internal preview has finished. The
+        # selected cell still matches, so the final source fingerprint is the
+        # guard that must prevent returning a copy of the changed workbook.
+        if extension == "csv":
+            source.write_text(
+                "SKU;Name;Color\nA-1; Name ;White\nA-2;Chair;Graphite\n",
+                encoding="utf-8",
+            )
+        else:
+            workbook = load_workbook(source)
+            workbook[sheet_name]["C3"] = "Graphite"
+            workbook.save(source)
+            workbook.close()
+        return result
+
+    monkeypatch.setattr(fixes_module, "preview_whitespace_fixes", preview_then_mutate)
+
+    with pytest.raises(
+        ValueError,
+        match="source file changed while the corrected copy was being prepared",
+    ):
+        fixes_module.apply_whitespace_fixes(
+            source,
+            ["2:2"],
+            expected_source_hash=preview["source_hash"],
+            sheet_name=sheet_name,
+        )
+
+    if extension == "csv":
+        assert "Graphite" in source.read_text(encoding="utf-8")
+    else:
+        workbook = load_workbook(source, data_only=False)
+        try:
+            assert workbook[sheet_name]["C3"].value == "Graphite"
+        finally:
+            workbook.close()
 
 
 def test_fix_requires_explicit_selection_and_rejects_unknown_fix_ids(tmp_path):
