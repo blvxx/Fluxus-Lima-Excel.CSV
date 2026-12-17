@@ -36,3 +36,8 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 ## Immediate focus
 
 Publish a documented CSV/XLSX compatibility matrix, expand synthetic workbook edge-case fixtures, and validate first-run recovery/accessibility. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
+
+
+## Optional Team API and desktop (separate deployment boundary)
+
+The repository now includes a separately configured OIDC/PostgreSQL Team API and a thin Windows/macOS pywebview shell. The Team API does not change local CLI/browser/desktop data flow. Uploads are bounded and temporary; the database stores sanitized source names, keyed fingerprints and a privacy-safe report summary. The service has workspace scoping, role checks and one-time invitation tokens. Remaining pilot limitations: no hosted frontend, no transactional email delivery, no built-in application rate limiter, cleanup must be scheduled by the operator, and TLS/rate limiting/firewalling are delegated to a reverse proxy. Desktop binaries are unsigned and macOS notarization is not complete.

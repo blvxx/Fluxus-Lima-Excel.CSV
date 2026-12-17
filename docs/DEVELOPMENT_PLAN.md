@@ -39,3 +39,13 @@
 ## Definition of done
 
 CSV and XLSX changes both have deterministic regression tests; ordinary reports stay privacy-safe; source files remain unchanged; CI and package smoke tests pass. Public alpha/release readiness additionally requires the release checklist, user testing and verified distribution artifacts.
+
+
+## Separate optional Team API and desktop track
+
+- [x] Add an OIDC/PostgreSQL Team API as an explicitly separate backend pilot; local workflows remain local-only.
+- [x] Add a thin pywebview desktop shell over the existing authenticated loopback server.
+- [ ] Add a hosted operator frontend and transactional invitation email only after a separate product/security review.
+- [ ] Add reverse-proxy deployment examples with documented TLS, rate limiting, allowed hosts, firewall, retention scheduling and backup drills.
+- [ ] Sign Windows desktop binaries and complete Apple notarization before describing desktop artifacts as public-ready.
+- [ ] Rebase and run the complete CI matrix on the current main line before merging the Team/desktop work.

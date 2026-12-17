@@ -66,3 +66,10 @@ If you cannot run a check, state why and include the checks you did run. CI runs
 ## Rule design
 
 Marketplace behavior varies by category, account, and template version. Prefer configurable checks with clear assumptions. Describe heuristic findings as review signals, not proof of an error or official marketplace rejection.
+
+
+## Optional components
+
+- Local desktop shell: install `.[desktop]`, then run `fluxus-lima-desktop`.
+- Team API development: install `.[dev,cloud]`, configure `.env.team.example`, run database migrations, and use only synthetic data. See `docs/team-edition.md` and `docs/team-cloud-architecture.md`.
+- Desktop packaging: install `.[desktop,desktop-build]` and follow `docs/desktop-distribution.md`. Initial binaries are unsigned/unnotarized and are not production installers.

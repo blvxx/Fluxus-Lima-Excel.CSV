@@ -65,3 +65,11 @@ The checked-in examples are intentionally small and synthetic. The template demo
 - The original input remains untouched and privacy defaults are preserved.
 - User-visible assumptions, limits, and error messages are documented.
 - Relevant local checks pass, or any unavailable check is explained in the pull request.
+
+
+## Optional Team and desktop modules
+
+- `src/fluxus_lima/cloud/` contains Team settings, OIDC verification, PostgreSQL models, Alembic migrations and retention helpers.
+- `src/fluxus_lima/cloud_api.py` contains workspace-scoped Team API routes and bounded temporary upload processing.
+- `src/fluxus_lima/desktop.py` wraps the existing authenticated loopback web server in a native pywebview window.
+- `docs/team-cloud-architecture.md`, `docs/team-edition.md` and `docs/desktop-distribution.md` define deployment and distribution boundaries. Team and desktop dependencies are optional extras; the core CLI remains lightweight.

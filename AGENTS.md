@@ -8,7 +8,7 @@
 
 ## Project invariants
 
-- Fluxus Lima processes catalogs locally. Do not add telemetry, network calls, remote services, marketplace credentials, or automatic file uploads.
+- The local CLI, browser assistant, and desktop shell process catalogs locally. They must not send files to the Team API or any remote service automatically. The optional Team API is a separate, explicitly deployed backend with its own security and privacy rules; keep its code under `cloud/` and `cloud_api.py`.
 - Source catalogs are read-only. Any correction must be opt-in, previewed, revalidated against the source fingerprint and exact before-value, and written to a separate copy.
 - Do not put product cell values or SKU identifiers into ordinary audit, comparison, or template reports. Comparison's explicit `include_values` option is CLI-only; never expose it through the local web UI.
 - Keep the web server bound to loopback. Preserve session-token, same-origin, Host/Origin, request-size, file-size, and temporary-file cleanup checks.
@@ -61,3 +61,15 @@ Keep business rules in the Python core. The CLI and web UI should call the same 
 - [Pilot runbook](docs/pilot-runbook.ru.md)
 - [Release checklist](docs/release-checklist.md)
 - [Security policy](SECURITY.md)
+
+
+## Optional Team API and desktop boundaries
+
+- Team API is opt-in and separate from the local edition. Never wire local CLI/browser/desktop uploads or telemetry to it.
+- Require HTTPS OIDC issuer/JWKS URLs, RS256 validation, exact issuer/audience checks, verified email on invitation acceptance, and PostgreSQL outside tests.
+- Every run, membership, invitation and delete operation must remain workspace-scoped and role-checked. Add cross-tenant regression tests for new endpoints.
+- Uploaded CSV/XLSX/profile files must stay in bounded temporary directories and be deleted after processing. Do not persist source rows, raw files, SKU lists or profile contents.
+- Persist only privacy-safe reports and keyed HMAC fingerprints. Keep tokens out of logs and store only invitation-token hashes.
+- Team deployment requires an HTTPS reverse proxy, exact allowed-host configuration, rate limiting, firewalling, scheduled retention cleanup and managed database backups. Do not expose port 8080 directly.
+- Desktop shell must use the authenticated loopback server and keep debug tooling disabled by default. Do not add a Python bridge exposed to page JavaScript.
+- Unsigned/unnotarized desktop bundles are pilot artifacts only, not a finished public installer.

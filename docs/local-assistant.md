@@ -109,3 +109,12 @@ The current API is intentionally small:
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 
 The API is a local implementation detail for the desktop shell to reuse. It is not a stable public or remote API contract yet.
+
+
+## Optional desktop shell
+
+Install `fluxus-lima[desktop]` and run `fluxus-lima-desktop`. The native pywebview window uses the same authenticated server bound to `127.0.0.1`; it does not add a Python bridge or automatic remote upload. Debug tooling is disabled by default. Initial bundles are unsigned and not notarized; they remain pilot/testing artifacts. See [desktop distribution](desktop-distribution.md).
+
+## Optional Team backend boundary
+
+The Team API is a separate OIDC/PostgreSQL deployment. It is not called by the local CLI, browser assistant or desktop shell. Users must explicitly deploy and configure the service. See [Team edition](team-edition.md) and [architecture](team-cloud-architecture.md).

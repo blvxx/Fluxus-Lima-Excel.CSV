@@ -47,3 +47,18 @@ Do not call the project release-ready while any of these remain true:
 - Release notes or package versions disagree.
 
 For a source-only alpha, a desktop installer and local history are not release prerequisites unless they are advertised. User research and platform acceptance remain out of scope for automated tests.
+
+
+## Optional Team API pilot gate
+
+- [ ] Deploy behind HTTPS reverse proxy; set exact allowed hosts and an explicit rate limit.
+- [ ] Schedule retention cleanup and verify PostgreSQL backup/restore.
+- [ ] Confirm OIDC issuer/audience/JWKS configuration with the identity provider.
+- [ ] Verify tenant isolation and invitation delivery workflow with test workspaces.
+- [ ] Do not use real customer catalogs until the operator privacy and retention policy is approved.
+
+## Desktop distribution gate
+
+- [ ] Test the Windows WebView2 runtime requirement and macOS WKWebView behavior.
+- [ ] Sign Windows artifacts and complete Apple notarization before public release.
+- [ ] Publish SHA-256 checksums and test clean-machine install/upgrade/uninstall flows.

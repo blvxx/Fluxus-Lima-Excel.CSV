@@ -10,3 +10,6 @@ Key requirements:
 - Add synthetic regression tests for behavior changes and update [report contracts](../docs/report-contracts.md) if a serialized report shape or privacy behavior changes.
 - Keep the web server loopback-only, uploads bounded and temporary, and render untrusted values as text.
 - Do not claim a heuristic predicts marketplace acceptance.
+
+- Treat the optional Team API as a separate deployment boundary. Never route local-edition files automatically to it; preserve OIDC, workspace scoping, temporary-upload cleanup, retention and report-redaction invariants.
+- Keep desktop as a thin local pywebview shell over the authenticated loopback server; no remote upload or Python-JavaScript bridge.

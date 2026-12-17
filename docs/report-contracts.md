@@ -39,3 +39,8 @@ Combined template preflight and catalog audit has `mode: "template_preflight_and
 - For comparison, separately test the default redacted output and the explicit CLI opt-in behavior.
 - Keep JSON, Markdown, HTML, and web presentation aligned without assuming every renderer exposes identical detail.
 - Update the relevant sample/documentation when a deliberate contract change affects CLI consumers.
+
+
+## Optional Team run history
+
+The Team service stores only an explicit allow-list of summary fields and issue metadata. It must not persist source cell values, SKU lists, uploaded files or TOML profile contents. Comparison reports are serialized with values excluded. Keep source filenames sanitized and source fingerprints keyed with the deployment secret (HMAC); do not replace them with plain hashes of potentially guessable catalogs. Any report schema change requires workspace-isolation and privacy regression tests.

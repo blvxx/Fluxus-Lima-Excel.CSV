@@ -10,7 +10,7 @@ Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 
 <!-- Approved original 400x400 visual card. Add at assets/profile-card.webp without cropping or resizing. -->
 <!-- PROFILE_CARD_END -->
 
-The alpha runs locally. It does not connect to seller accounts, upload source files, or modify catalogs.
+The local edition runs locally. It does not connect to seller accounts, upload source files to a service, or modify catalogs. The optional Team API is a separate deployment and is never used automatically by local CLI/browser/desktop workflows.
 
 ## What it does today
 
@@ -67,6 +67,11 @@ Fluxus Lima includes an optional local web interface for people who do not want 
 
     python -m pip install .
     fluxus-lima-app
+
+For an optional native desktop window on Windows or macOS:
+
+    python -m pip install 'fluxus-lima[desktop]'
+    fluxus-lima-desktop
 
 The application binds only to the loopback interface (`127.0.0.1`), uses a temporary session token, checks the request origin, and limits upload sizes. Uploaded files are processed in a temporary directory and removed after the workflow finishes. Ordinary audit reports do not include product cell values or SKUs.
 
@@ -215,3 +220,10 @@ See [Contributing](CONTRIBUTING.md) for environment setup and [the developer gui
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Optional Team API
+
+The Team edition is a separate, opt-in OIDC-authenticated backend using PostgreSQL workspace isolation. It supports bounded CSV/XLSX/profile uploads, temporary processing, privacy-safe run history, member roles and one-time invitations. It does not change the local CLI, browser assistant or desktop shell, and files are never sent to it automatically. Deployment requires an HTTPS reverse proxy, exact allowed-host configuration, rate limiting, retention cleanup and managed database backups. The first release is a backend pilot without a hosted frontend or built-in invitation email delivery. See [Team edition](docs/team-edition.md) and [Team architecture](docs/team-cloud-architecture.md).
+
+The first desktop bundles are unsigned and not notarized; use them for pilot/testing only. See [desktop distribution](docs/desktop-distribution.md).
