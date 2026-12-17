@@ -1,0 +1,38 @@
+# Fluxus Lima — development plan
+
+**Plan date:** 2026-12-17  
+**Product boundary:** local-first catalog inspection. No cloud account, seller API or automated marketplace upload is part of the current alpha.
+
+## P0 — finish safe corrections
+
+- [ ] Complete CI and review the formula-like whitespace correction fix (current PR #20).
+- [ ] Add regression cases for formula prefixes, leading whitespace, CSV formula-like text and XLSX formula cells.
+- [ ] Test stale source fingerprints and changed files between preview/apply.
+- [ ] Verify corrected CSV/XLSX artifacts can be reopened and re-audited with the same profile.
+- [ ] Keep correction reports explicit about skipped formulas and unchanged cells.
+
+## P1 — workbook and CSV compatibility
+
+- [ ] Publish a supported-input matrix (encoding, delimiter, sheet selection, formulas, merged cells, hidden sheets and workbook protection).
+- [ ] Add fixtures for merged cells, empty header slots, duplicate headers and ragged rows.
+- [ ] Add XLSX ZIP-bomb/resource boundary fixtures and ensure predictable error messages.
+- [ ] Test formulas/cached values without recalculating or altering unsupported workbook metadata.
+- [ ] Add realistic but synthetic marketplace-export fixtures and keep source license/provenance notes.
+
+## P2 — operator experience
+
+- [ ] Improve first-run onboarding and workflow-specific recovery messages.
+- [ ] Add keyboard/screen-reader acceptance and narrow-screen browser checks.
+- [ ] Improve profile comparison/export and document profile schema migration policy.
+- [ ] Add optional, privacy-safe local history only after an explicit retention design; never persist source cells by default.
+
+## P3 — distribution and validation
+
+- [ ] Build/test signed or otherwise trusted desktop distribution only after OS packaging and license checks.
+- [ ] Gather pilot feedback using synthetic or anonymized exports with explicit consent.
+- [ ] Measure useful outcomes (errors caught, false-positive rate, time-to-review) before broadening rule sets.
+- [ ] Keep marketplace API connectors and uploads out of scope unless separately reviewed and explicitly authorized.
+
+## Definition of done
+
+CSV and XLSX changes both have deterministic regression tests; ordinary reports stay privacy-safe; source files remain unchanged; CI and package smoke tests pass.
