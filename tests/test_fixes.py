@@ -264,7 +264,7 @@ def test_whitespace_trim_skips_formula_like_values(tmp_path, extension, value):
     source = tmp_path / f"formula-like.{extension}"
     if extension == "csv":
         source.write_text(
-            "SKU;Value\\nA-1;" + value + "\\n",
+            chr(10).join(["SKU;Value", "A-1;" + value, ""]),
             encoding="utf-8",
         )
     else:
