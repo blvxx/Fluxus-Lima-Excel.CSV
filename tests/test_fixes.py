@@ -248,3 +248,35 @@ def test_explicit_replacements_reject_formula_like_targets(target):
         validate_replacement_rules([
             {"column": "Value", "from_value": "legacy", "to_value": target},
         ])
+
+
+@pytest.mark.parametrize("extension", ["csv", "xlsx"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        " =1+1",
+        " +SUM(1,2)",
+        " -1+2",
+        " @SUM(1,2)",
+    ],
+)
+def test_whitespace_trim_skips_formula_like_values(tmp_path, extension, value):
+    source = tmp_path / f"formula-like.{extension}"
+    if extension == "csv":
+        source.write_text(
+            chr(10).join(["SKU;Value", "A-1;" + value, ""]),
+            encoding="utf-8",
+        )
+    else:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["SKU", "Value"])
+        sheet.append(["A-1", value])
+        workbook.save(source)
+        workbook.close()
+
+    preview = preview_whitespace_fixes(source)
+
+    assert preview["total_fixes"] == 0
+    assert preview["fixes"] == []
+
