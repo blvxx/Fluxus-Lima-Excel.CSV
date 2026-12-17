@@ -74,7 +74,7 @@ The interface is bilingual (Russian/English). Fluxus Lima detects common column 
 
 The interface offers preview-first corrections: trimming accidental leading/trailing whitespace and exact dictionary replacements supplied by the user (for example, `Blu → Blue` in a Color column). Trimming skips values whose first non-whitespace character is `=`, `+`, `-`, or `@`, so whitespace removal cannot turn text into a spreadsheet formula. Replacement targets with those prefixes are rejected. Corrections require literal, case-sensitive matches and show each affected cell before the user selects what to apply. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again with the same visual rules or uploaded profile. The source is never overwritten. Cell values shown in this correction preview are used only for explicit local review and are not added to ordinary audit reports.
 
-This is the first local UI milestone. Broader correction types, optional local profile/history storage, and packaged desktop installers will be added separately. No cloud upload or account connection is required.
+The local UI includes guided mapping, visual profile editing, and preview-first whitespace and exact dictionary corrections. Installer packaging and optional local history remain future work. No cloud upload or account connection is required.
 
 ## Install
 
@@ -198,11 +198,13 @@ The CLI also works as a module:
 
 We are looking for three pilot partners among marketplace agencies, catalog managers, sellers with sizable assortments, and 1C/e-commerce integrators.
 
-See [pilot discovery questions](docs/pilot-feedback.md), [catalog comparison guide](docs/catalog-comparison.md), [marketplace template preflight guide](docs/marketplace-template-preflight.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
+See [pilot discovery questions](docs/pilot-feedback.md), the [Russian pilot runbook and scorecard](docs/pilot-runbook.ru.md), [catalog comparison guide](docs/catalog-comparison.md), [marketplace template preflight guide](docs/marketplace-template-preflight.md), [TOML profile guide](docs/profiles.md), and [HTML report guide](docs/reports.md).
 
 Please do not publish customer exports, personal data, tokens, or confidential commercial information in public issues. Synthetic examples are preferred.
 
 ## Development
+
+See [Contributing](CONTRIBUTING.md) for environment setup and [the developer guide](docs/development.md) for the module map and recipes for adding checks, workflows, and corrections.
 
     python -m pip install -e ".[dev]"
     ruff check .

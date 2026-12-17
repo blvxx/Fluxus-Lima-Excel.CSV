@@ -1,0 +1,41 @@
+# Report contracts
+
+This document records compatibility expectations for machine-readable reports. The implementation is the source of truth; update this document and focused tests when a serialized shape intentionally changes.
+
+## Shared conventions
+
+- JSON uses UTF-8-compatible Unicode output and includes `tool: "Fluxus Lima"` and the package `version`.
+- `summary.errors`, `summary.warnings`, and `summary.total_issues` count findings, not unique rows or products.
+- Each issue has a stable machine-readable `code`, `severity` (`error` or `warning`), a row number where applicable, a column/sheet where applicable, and a human-readable `message`.
+- Do not include raw cell contents or identifiers in ordinary audit or template findings. Use row/column references and issue codes to point users to source data.
+- Treat additions to report keys as generally compatible; renames, removals, type changes, and privacy behavior changes require explicit review and regression tests.
+
+## Catalog audit
+
+Produced by `AuditReport.to_dict()` and `render_json()` in `audit.py` / `reports.py`.
+
+Top-level fields: `tool`, `version`, `source`, `sheet`, `rows_checked`, `columns`, `summary`, `issues`. An issue contains `row`, `column`, `code`, `severity`, and `message`.
+
+## Snapshot comparison
+
+Produced by `ComparisonReport.to_dict()` and `render_comparison_json()`.
+
+Top-level fields include `mode: "comparison"`, baseline/candidate names, `summary`, `columns`, `review_flags`, `candidate_quality`, added/removed/updated product change arrays, and `privacy`. By default, serialized changes omit SKU, `before`, and `after`. `include_values=True` is a CLI opt-in for confidential reports; never pass it from the web API.
+
+The comparison `summary` has workflow-specific counts (added, removed, updated, unchanged, ambiguous identifiers, candidate quality findings, errors and warnings). Do not assume its `total_issues` matches the audit schema.
+
+## Template preflight
+
+Produced by `TemplateComparisonReport.to_dict()` and template renderers.
+
+Top-level fields include `mode: "template_preflight"`, `marketplace_hint`, `summary`, workbook structures, `issues`, and `privacy`. The marketplace hint is inferred from worksheet names only and does not authenticate a template. Product cell values are excluded.
+
+Combined template preflight and catalog audit has `mode: "template_preflight_and_catalog_audit"`, separate `template_preflight` and `catalog_audit` objects, and aggregate counts. Preserve each nested report's semantics.
+
+## Regression test checklist for report changes
+
+- Assert required top-level keys, finding codes, types, and counts.
+- Assert that ordinary reports do not contain a synthetic secret cell value or SKU.
+- For comparison, separately test the default redacted output and the explicit CLI opt-in behavior.
+- Keep JSON, Markdown, HTML, and web presentation aligned without assuming every renderer exposes identical detail.
+- Update the relevant sample/documentation when a deliberate contract change affects CLI consumers.

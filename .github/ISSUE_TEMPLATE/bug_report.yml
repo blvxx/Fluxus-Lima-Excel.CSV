@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem using synthetic or anonymized data.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Never attach customer catalogs, personal data, seller tokens, or confidential exports.
+        Use invented values and a minimal reproduction instead.
+  - type: input
+    id: version
+    attributes:
+      label: Fluxus Lima version
+      placeholder: 0.1.0a1
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Workflow
+      options:
+        - Catalog audit
+        - Snapshot comparison
+        - XLSX template preflight
+        - Local web assistant
+        - Installation or packaging
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include synthetic headers/rows or a small invented example. Do not upload real files.
+      placeholder: |
+        1. Run ...
+        2. Use synthetic input ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version
+      placeholder: Windows 11, Python 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or relevant log
+      description: Remove paths, identifiers, and any sensitive values before posting.

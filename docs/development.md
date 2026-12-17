@@ -1,0 +1,67 @@
+# Developer guide
+
+This guide explains where a change belongs and the shortest path to validate it. Coding agents should first read the repository-root [AGENTS.md](../AGENTS.md). For environment setup, see [Contributing](../CONTRIBUTING.md). Serialized output expectations are in [Report contracts](report-contracts.md); release gates are in the [release checklist](release-checklist.md).
+
+## Project map
+
+| Path | Responsibility |
+|---|---|
+| `src/fluxus_lima/audit.py` | CSV/XLSX reading, header detection, catalog validation and column suggestions |
+| `src/fluxus_lima/comparison.py` | Snapshot matching and change/risk flags |
+| `src/fluxus_lima/template_preflight.py` | XLSX workbook and template structure comparison |
+| `src/fluxus_lima/config.py` | TOML profile parsing and validation |
+| `src/fluxus_lima/application.py` | Reusable workflows shared by CLI and local UI |
+| `src/fluxus_lima/cli.py` | Command-line arguments, workflow dispatch and exit codes |
+| `src/fluxus_lima/webapp.py` | Loopback HTTP server, upload validation and API routes |
+| `src/fluxus_lima/web/` | Browser interface assets (HTML, CSS, JavaScript) |
+| `src/fluxus_lima/reports.py`, `html_reports.py`, `template_reports.py` | Privacy-aware JSON, Markdown and HTML rendering |
+| `src/fluxus_lima/fixes.py` | Preview-first, selected cell fixes to a separate output copy |
+| `src/fluxus_lima/profile_builder.py` | Validation and export for visual profile settings |
+| `tests/` | Unit and workflow regression tests, grouped by module |
+| `examples/` | Small synthetic catalogs and demo generation scripts |
+
+Keep business rules in the Python core. CLI and web UI should call the same application/core functions instead of reimplementing validation.
+
+## Add or change a catalog check
+
+1. Write down a synthetic input, expected finding, and important non-finding case.
+2. Implement the check in `audit.py` or a focused domain module. Use a stable issue code and avoid placing the bad cell value in the report.
+3. Add a focused test in the matching `tests/test_*.py` file. Include boundary cases such as blank cells, numeric zero, malformed input, and duplicate identifiers where relevant.
+4. Confirm the result appears consistently in the structured report and existing renderers. Update a renderer only if the schema needs a new presentation detail.
+5. Update the CLI/profile/UI only when the check needs explicit options or user configuration.
+6. Document assumptions and whether the result is an error or a review heuristic.
+
+## Add a workflow or option
+
+- Put reusable orchestration in `application.py`.
+- Add CLI parsing and dispatch in `cli.py`; preserve documented exit-code behavior.
+- For a web workflow, validate request fields in `webapp.py`, call the application service, and render user-provided text as text (never HTML).
+- Keep uploads bounded and temporary. Use generated temporary filenames, reject path-like user filenames, and clean up on both success and failure.
+- Add tests at the service/core level and an endpoint test in `test_webapp.py` when the route contract changes.
+- Update the relevant README command, API notes, and security/data-handling docs.
+
+## Add a correction
+
+Corrections must remain opt-in and preview-first. Generate deterministic proposal IDs, bind apply requests to the source fingerprint and exact before-value, validate the selected proposal again, and return a separate file. Never silently normalize a whole column or overwrite the source. Add tests for preview, selected-only apply, stale source rejection, formula safety, and unchanged original bytes.
+
+## Tests and useful commands
+
+Run the relevant test file while iterating, then the full CI-equivalent checks before review:
+
+```sh
+pytest -q tests/test_audit.py
+ruff check .
+pytest -q
+node --check src/fluxus_lima/web/app.js
+python -m build --sdist --wheel
+python -m twine check dist/*
+```
+
+The checked-in examples are intentionally small and synthetic. The template demo generator creates local workbooks ignored by Git; do not commit generated customer data.
+
+## Pull request ready means
+
+- The change solves a concrete workflow problem and has a regression test.
+- The original input remains untouched and privacy defaults are preserved.
+- User-visible assumptions, limits, and error messages are documented.
+- Relevant local checks pass, or any unavailable check is explained in the pull request.
