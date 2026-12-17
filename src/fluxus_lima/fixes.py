@@ -70,7 +70,7 @@ def _is_trim_candidate(value: Any) -> bool:
         and bool(value)
         and len(value) <= MAX_FIX_VALUE_LENGTH
         and value != value.strip()
-        and not value.lstrip().startswith("=")
+        and not value.lstrip().startswith(("=", "+", "-", "@"))
     )
 
 
