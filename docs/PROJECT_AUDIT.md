@@ -32,6 +32,8 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 - Explicit replacement targets with formula-like prefixes are rejected.
 - Explicit replacement proposals now skip formula-like source values for all protected spreadsheet prefixes (`=`, `+`, `-`, `@`), matching the trim guard; targets remain rejected.
 - CSV and XLSX regression tests cover stale previews and source mutation during corrected-copy generation.
+- XLSX correction now scans every worksheet part and refuses to save if formula cells are present, including on hidden or unselected sheets; this prevents silent loss of cached formula results.
+- A compatibility matrix records formula-read behavior, correction boundaries, file/resource limits and workbook features that are not guaranteed.
 - Agent instructions, development guide, report contracts, pilot runbook and release checklist are documented in the alpha-readiness PR.
 
 ## Immediate focus
