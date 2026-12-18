@@ -1,6 +1,6 @@
 # Fluxus Lima — project audit
 
-**Audit date:** 2026-12-17  
+**Audit date:** 2026-12-18  
 **Scope:** repository documentation, Python package layout, correction engine, local HTTP server, test suite and CI. Not an audit of marketplace APIs or official seller templates.
 
 ## Current shape
