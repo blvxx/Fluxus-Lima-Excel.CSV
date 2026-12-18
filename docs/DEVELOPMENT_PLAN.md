@@ -18,8 +18,8 @@
 ## P1 — workbook and CSV compatibility
 
 - [x] Publish a CSV/XLSX compatibility matrix covering encoding, delimiter, sheet selection, formulas, merged cells, hidden sheets and workbook-protection boundaries.
-- [ ] Add fixtures for merged cells, empty header slots, duplicate headers and ragged rows.
-- [ ] Add XLSX ZIP-bomb/resource boundary fixtures and ensure predictable error messages.
+- [x] Add XLSX fixtures for merged table ranges, empty header slots and duplicate headers; retain CSV fixtures for missing/extra cells.
+- [x] Test XLSX ZIP member-count, per-entry and total uncompressed-size limits at the exact boundary and one unit beyond, with predictable errors.
 - [ ] Test formulas/cached values without recalculating or altering unsupported workbook metadata.
 - [ ] Add realistic but synthetic marketplace-export fixtures and keep source license/provenance notes.
 
