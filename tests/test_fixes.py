@@ -505,3 +505,26 @@ def test_xlsx_correction_preview_rejects_merged_catalog_table(tmp_path):
         preview_whitespace_fixes(source, sheet_name="Products")
 
     assert source.read_bytes() == original
+
+
+def test_preview_summary_counts_changes_unchanged_formulas_and_oversized_text(tmp_path):
+    source = tmp_path / "review-summary.csv"
+    source.write_text(
+        "Name;Formula;Color;Status;Long\n"
+        "  Table  ;=SUM(1,2);Blu;active;" + ("x" * 501) + "\n",
+        encoding="utf-8",
+    )
+    replacements = [
+        {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+    ]
+
+    preview = preview_whitespace_fixes(source, replacements=replacements)
+
+    assert preview["total_fixes"] == 2
+    assert preview["review_summary"] == {
+        "text_cells_reviewed": 5,
+        "proposed_changes": 2,
+        "unchanged_cells": 1,
+        "formula_like_cells_skipped": 1,
+        "oversized_text_cells_skipped": 1,
+    }
