@@ -204,6 +204,13 @@ def test_process_form_previews_and_applies_only_selected_fixes(tmp_path):
 
     assert preview_result["total_fixes"] == 1
     assert preview_result["fixes"][0]["before"] == "  Table  "
+    assert preview_result["review_summary"] == {
+        "text_cells_reviewed": 2,
+        "proposed_changes": 1,
+        "unchanged_cells": 1,
+        "formula_like_cells_skipped": 0,
+        "oversized_text_cells_skipped": 0,
+    }
 
     artifact = _process_form(
         "/api/fixes/apply",
