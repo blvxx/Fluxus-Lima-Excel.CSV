@@ -164,6 +164,10 @@
       selectAllFixes: "Выбрать все", fixesPrivacy: "Значения показаны только для локального просмотра. Исходный файл не изменяется.",
       applyFixes: "Применить выбранное и скачать копию", fixesNone: "Безопасные исправления не нужны",
       fixesNoneHint: "По выбранным правилам безопасных изменений не найдено.", fixesTruncated: "Показаны первые 500 предложений.",
+      reviewedTextCells: "Текстовых ячеек проверено: {count}",
+      unchangedTextCells: "без изменений: {count}",
+      formulaCellsSkipped: "формульных значений оставлено без изменения: {count}",
+      oversizedTextCellsSkipped: "слишком длинных значений пропущено: {count}",
       fixesSelectOne: "Отметьте хотя бы одно изменение.", fixesApplying: "Создаём отдельную копию и проверяем её…",
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
       fixesEyebrow: "БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ", fixesTitle: "Можно аккуратно исправить",
@@ -376,6 +380,10 @@
       selectAllFixes: "Select all", fixesPrivacy: "Values are shown only for local review. The source file is not modified.",
       applyFixes: "Apply selected changes and download a copy", fixesNone: "No safe corrections needed",
       fixesNoneHint: "No safe changes were found for the selected rules.", fixesTruncated: "Showing the first 500 suggestions.",
+      reviewedTextCells: "Text cells reviewed: {count}",
+      unchangedTextCells: "unchanged: {count}",
+      formulaCellsSkipped: "formula-like values left unchanged: {count}",
+      oversizedTextCellsSkipped: "oversized values skipped: {count}",
       fixesSelectOne: "Select at least one change.", fixesApplying: "Creating a separate copy and checking it again…",
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
       fixesEyebrow: "SAFE CORRECTIONS", fixesTitle: "Some items can be cleaned up",
@@ -1223,7 +1231,17 @@
     const empty = document.getElementById("fixes-empty");
     const list = document.getElementById("fix-list");
     const applyButton = document.getElementById("apply-fixes");
+    const reviewDetails = document.getElementById("fix-review-details");
     list.replaceChildren();
+    const review = preview.review_summary || {};
+    const reviewCount = (key) => String(Number(review[key] || 0));
+    reviewDetails.textContent = [
+      t("reviewedTextCells").replace("{count}", reviewCount("text_cells_reviewed")),
+      t("unchangedTextCells").replace("{count}", reviewCount("unchanged_cells")),
+      t("formulaCellsSkipped").replace("{count}", reviewCount("formula_like_cells_skipped")),
+      t("oversizedTextCellsSkipped").replace("{count}", reviewCount("oversized_text_cells_skipped"))
+    ].join(" · ");
+    reviewDetails.classList.remove("hidden");
     if (!preview.fixes || preview.fixes.length === 0) {
       area.classList.add("hidden");
       empty.classList.remove("hidden");
