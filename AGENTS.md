@@ -15,6 +15,7 @@
 - Render untrusted values as text. Never insert catalog content, filenames, profile values, or report messages into the UI with `innerHTML`.
 - Treat price/stock thresholds and marketplace-specific rules as review heuristics unless an authoritative rule is explicitly documented.
 - Preserve CSV/XLSX input bounds, profile schema validation, documented exit codes, and existing JSON report compatibility unless the task specifically requires a versioned change.
+- XLSX correction writes must fail closed when formula cells exist anywhere in the workbook. openpyxl may retain formula expressions while discarding cached results; require a values-only working copy instead of silently rewriting formulas.
 
 ## Where changes belong
 
