@@ -337,8 +337,9 @@ def test_xlsx_explicit_replacements_are_previewed_and_applied_without_changing_s
     original = load_workbook(source, data_only=False)
     try:
         assert corrected["Products"]["B2"].value == "Blue"
-        assert corrected["Products"]["C2"].value == "=SUM(1,2)"
+        assert corrected["Products"]["C2"].value == "plain text"
         assert original["Products"]["B2"].value == "Blu"
+        assert original["Products"]["C2"].value == "plain text"
     finally:
         corrected.close()
         original.close()
