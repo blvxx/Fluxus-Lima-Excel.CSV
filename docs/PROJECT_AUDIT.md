@@ -38,4 +38,4 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 
 ## Immediate focus
 
-Publish a documented CSV/XLSX compatibility matrix, expand synthetic workbook edge-case fixtures, and validate first-run recovery/accessibility. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
+Expand synthetic workbook edge-case fixtures (especially merged cells, formula caches and ZIP/resource boundaries), then validate first-run recovery and accessibility. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
