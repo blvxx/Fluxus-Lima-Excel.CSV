@@ -71,6 +71,34 @@ def _source_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _xlsx_contains_formula_cells(path: Path) -> bool:
+    """Detect formula cells in every worksheet before an XLSX rewrite.
+
+    openpyxl can preserve formula expressions but does not preserve their cached
+    calculated values when saving. Refuse the correction rather than silently
+    producing a workbook whose formula results may appear blank or stale.
+    """
+    try:
+        with ZipFile(path) as archive:
+            worksheet_parts = [
+                name
+                for name in archive.namelist()
+                if name.startswith("xl/worksheets/")
+                and name.endswith(".xml")
+                and "/" not in name.removeprefix("xl/worksheets/")
+            ]
+            for name in worksheet_parts:
+                with archive.open(name) as stream:
+                    for event, element in ET.iterparse(stream, events=("start", "end")):
+                        if event == "start" and element.tag.rsplit("}", 1)[-1] == "f":
+                            return True
+                        if event == "end":
+                            element.clear()
+    except (BadZipFile, ET.ParseError, OSError) as exc:
+        raise ValueError("Unable to inspect XLSX formula cells safely.") from exc
+    return False
+
+
 def _is_trim_candidate(value: Any) -> bool:
     return (
         isinstance(value, str)
