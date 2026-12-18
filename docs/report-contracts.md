@@ -39,3 +39,16 @@ Combined template preflight and catalog audit has `mode: "template_preflight_and
 - For comparison, separately test the default redacted output and the explicit CLI opt-in behavior.
 - Keep JSON, Markdown, HTML, and web presentation aligned without assuming every renderer exposes identical detail.
 - Update the relevant sample/documentation when a deliberate contract change affects CLI consumers.
+
+
+## Correction preview
+
+The local-only `/api/fixes/preview` response includes a `review_summary` object with aggregate counts:
+
+- `text_cells_reviewed`
+- `proposed_changes`
+- `unchanged_cells`
+- `formula_like_cells_skipped`
+- `oversized_text_cells_skipped`
+
+These counts contain no cell values or identifiers. The separate `fixes` array may contain before/after values because the operator explicitly requested a local correction preview. It must not be copied into ordinary audit, comparison or template reports.
