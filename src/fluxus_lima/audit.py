@@ -299,40 +299,39 @@ def _validate_xlsx_merged_cells(
                     "The selected XLSX worksheet path is not a valid package path."
                 )
 
-            worksheet_root = ET.fromstring(archive.read(worksheet_part))
-            dimension = worksheet_root.find(f"{main_ns}dimension")
-            dimension_ref = None if dimension is None else dimension.get("ref")
-            if dimension_ref:
-                _, _, sheet_max_column, sheet_max_row = range_boundaries(dimension_ref)
-                sheet_max_column = sheet_max_column or MAX_COLUMNS
-                sheet_max_row = sheet_max_row or selected_header_row + MAX_DATA_ROWS
-            else:
-                # Missing dimensions are unusual but legal. Use conservative table
-                # bounds so a merge at/after the selected header is never ignored.
-                sheet_max_column = MAX_COLUMNS
-                sheet_max_row = selected_header_row + MAX_DATA_ROWS
-
-            merge_container = worksheet_root.find(f"{main_ns}mergeCells")
-            if merge_container is None:
-                return
-
+            # Stream the worksheet XML: sheet parts can be large, so retain
+            # only the dimensions and merge references needed for this check.
+            sheet_max_column = MAX_COLUMNS
+            sheet_max_row = selected_header_row + MAX_DATA_ROWS
             intersecting: list[str] = []
-            for merged_cell in merge_container.findall(f"{main_ns}mergeCell"):
-                reference = merged_cell.get("ref")
-                if not reference:
-                    continue
-                min_column, min_row, max_column, max_row = range_boundaries(reference)
-                if (
-                    min_column is not None
-                    and min_row is not None
-                    and max_column is not None
-                    and max_row is not None
-                    and min_column <= sheet_max_column
-                    and max_column >= 1
-                    and min_row <= sheet_max_row
-                    and max_row >= selected_header_row
-                ):
-                    intersecting.append(reference)
+            with archive.open(worksheet_part) as stream:
+                for event, element in ET.iterparse(stream, events=("start", "end")):
+                    local_name = element.tag.rsplit("}", 1)[-1]
+                    if event == "start" and local_name == "dimension":
+                        dimension_ref = element.get("ref")
+                        if dimension_ref:
+                            _, _, max_column, max_row = range_boundaries(dimension_ref)
+                            sheet_max_column = max_column or MAX_COLUMNS
+                            sheet_max_row = max_row or selected_header_row + MAX_DATA_ROWS
+                    elif event == "end" and local_name == "mergeCell":
+                        reference = element.get("ref")
+                        if reference:
+                            min_column, min_row, max_column, max_row = range_boundaries(
+                                reference
+                            )
+                            if (
+                                min_column is not None
+                                and min_row is not None
+                                and max_column is not None
+                                and max_row is not None
+                                and min_column <= sheet_max_column
+                                and max_column >= 1
+                                and min_row <= sheet_max_row
+                                and max_row >= selected_header_row
+                            ):
+                                intersecting.append(reference)
+                    if event == "end":
+                        element.clear()
     except ValueError:
         raise
     except (BadZipFile, ET.ParseError, KeyError, OSError) as exc:
