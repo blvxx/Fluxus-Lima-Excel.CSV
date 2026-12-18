@@ -243,6 +243,13 @@ button:focus-visible, .advanced-profile summary:focus-visible,
   border: 1px solid var(--line);
   border-radius: 9px;
 }
+.fix-review-details {
+  margin-top: 10px;
+  color: #78869a;
+  font-size: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 .fix-preview-top { margin-bottom: 11px; }
 .fix-preview-top strong { font-size: 11px; }
 .fix-preview-top p { margin: 5px 0 0; color: #8290a1; font-size: 9px; }
