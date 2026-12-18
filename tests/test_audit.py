@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+from zipfile import ZipFile
 
+import pytest
 from openpyxl import Workbook
 
 from fluxus_lima.audit import audit_file
@@ -281,7 +283,9 @@ def test_csv_reads_utf16_big_endian_and_bomless_utf16(tmp_path):
 
 
 
-def test_xlsx_zip_member_and_uncompressed_size_limits_are_enforced(tmp_path, monkeypatch):
+def test_xlsx_zip_resource_limits_accept_exact_boundary_and_reject_overflow(
+    tmp_path, monkeypatch
+):
     from fluxus_lima import audit as audit_module
 
     path = tmp_path / "catalog.xlsx"
@@ -289,41 +293,93 @@ def test_xlsx_zip_member_and_uncompressed_size_limits_are_enforced(tmp_path, mon
     workbook.active.append(["SKU", "Price"])
     workbook.active.append(["A-1", 100])
     workbook.save(path)
+    workbook.close()
 
-    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", 1)
-    try:
+    with ZipFile(path) as archive:
+        members = archive.infolist()
+    member_count = len(members)
+    uncompressed_size = sum(member.file_size for member in members)
+    largest_entry = max(member.file_size for member in members)
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", member_count)
+    assert audit_file(path).error_count == 0
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", member_count - 1)
+    with pytest.raises(ValueError, match="member limit"):
         audit_file(path)
-    except ValueError as exc:
-        assert "member limit" in str(exc)
-    else:
-        raise AssertionError("Expected XLSX member limit to fail")
 
     monkeypatch.setattr(audit_module, "MAX_XLSX_ZIP_MEMBERS", 4096)
-    monkeypatch.setattr(audit_module, "MAX_XLSX_UNCOMPRESSED_SIZE", 1)
-    try:
+    monkeypatch.setattr(audit_module, "MAX_XLSX_UNCOMPRESSED_SIZE", uncompressed_size)
+    assert audit_file(path).error_count == 0
+    monkeypatch.setattr(
+        audit_module, "MAX_XLSX_UNCOMPRESSED_SIZE", uncompressed_size - 1
+    )
+    with pytest.raises(ValueError, match="uncompressed-size limit"):
         audit_file(path)
-    except ValueError as exc:
-        assert "uncompressed-size limit" in str(exc)
-    else:
-        raise AssertionError("Expected XLSX uncompressed-size limit to fail")
+
+    monkeypatch.setattr(audit_module, "MAX_XLSX_UNCOMPRESSED_SIZE", 128 * 1024 * 1024)
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ENTRY_SIZE", largest_entry)
+    assert audit_file(path).error_count == 0
+    monkeypatch.setattr(audit_module, "MAX_XLSX_ENTRY_SIZE", largest_entry - 1)
+    with pytest.raises(ValueError, match="archive entry"):
+        audit_file(path)
 
 
-def test_xlsx_entry_size_limit_is_enforced(tmp_path, monkeypatch):
-    from fluxus_lima import audit as audit_module
-
-    path = tmp_path / "catalog.xlsx"
+@pytest.mark.parametrize(
+    ("headers", "expected_code"),
+    [
+        (["SKU", None, "Price"], "empty_header_name"),
+        (["SKU", "sku", "Price"], "duplicate_header"),
+    ],
+)
+def test_xlsx_preserves_empty_header_slots_and_reports_duplicate_headers(
+    tmp_path, headers, expected_code
+):
+    path = tmp_path / "ambiguous-headers.xlsx"
     workbook = Workbook()
-    workbook.active.append(["SKU", "Price"])
-    workbook.active.append(["A-1", 100])
+    sheet = workbook.active
+    sheet.append(headers)
+    sheet.append(["A-1", "extra", 100])
     workbook.save(path)
+    workbook.close()
 
-    monkeypatch.setattr(audit_module, "MAX_XLSX_ENTRY_SIZE", 1)
-    try:
+    report = audit_file(path)
+
+    assert report.error_count == 1
+    assert report.issues[0].code == expected_code
+
+
+def test_xlsx_rejects_merged_cells_that_intersect_selected_catalog_table(tmp_path):
+    path = tmp_path / "merged-catalog.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Products"
+    sheet.append(["SKU", "Price"])
+    sheet.append(["A-1", 100])
+    sheet.merge_cells("B2:C2")
+    workbook.save(path)
+    workbook.close()
+
+    with pytest.raises(ValueError, match=r"merged cells.*B2:C2"):
         audit_file(path)
-    except ValueError as exc:
-        assert "archive entry" in str(exc)
-    else:
-        raise AssertionError("Expected XLSX entry limit to fail")
+
+
+def test_xlsx_allows_merged_export_title_above_explicit_header_row(tmp_path):
+    path = tmp_path / "merged-title.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Products"
+    sheet.merge_cells("A1:B1")
+    sheet["A1"] = "Supplier export"
+    sheet.append(["SKU", "Price"])
+    sheet.append(["A-1", 100])
+    workbook.save(path)
+    workbook.close()
+
+    report = audit_file(path, sheet_name="Products", header_row=2)
+
+    assert report.sheet == "Products"
+    assert report.rows_checked == 1
+    assert report.error_count == 0
 
 
 
