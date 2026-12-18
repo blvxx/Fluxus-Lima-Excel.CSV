@@ -19,7 +19,7 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 
 ## Gaps and risks
 
-1. **Workbook compatibility:** a supported-input matrix is now published. Remaining evidence gaps are merged-cell behavior, hidden-sheet edge cases, ZIP/resource boundary fixtures and preservation of advanced workbook features.
+1. **Workbook compatibility:** a supported-input matrix is published. Merged ranges intersecting the selected catalog table are now rejected before parsing; title merges above an explicitly selected header row remain supported. Exact XLSX ZIP/resource boundaries are covered. Remaining evidence gaps include cached formula-value behavior and preservation of advanced workbook features.
 2. **Correction surface:** trim/replacement rules have formula-injection guards and stale-source checks. XLSX writes now fail closed when any worksheet contains formulas because cached calculation results may be lost by a workbook rewrite; future correction types need the same review.
 3. **Local HTTP hardening:** maintain Host/Origin/token checks, content-size limits and safe text rendering as UI features grow.
 4. **Usability:** the current UI handles several workflows; guided first-run, error recovery and accessibility should be validated on real browsers.
@@ -34,8 +34,10 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 - CSV and XLSX regression tests cover stale previews and source mutation during corrected-copy generation.
 - XLSX correction now scans every worksheet part and refuses to save if formula cells are present, including on hidden or unselected sheets; this prevents silent loss of cached formula results.
 - A compatibility matrix records formula-read behavior, correction boundaries, file/resource limits and workbook features that are not guaranteed.
+- XLSX audit and correction preview now inspect the selected worksheet's XML merge ranges without switching the catalog loader out of read-only mode; intersecting table merges fail with an actionable error.
+- Synthetic fixtures cover merged table ranges, merged titles above an explicit header row, blank XLSX header slots, duplicate XLSX headers, and exact ZIP member/entry/expanded-size boundaries.
 - Agent instructions, development guide, report contracts, pilot runbook and release checklist are documented in the alpha-readiness PR.
 
 ## Immediate focus
 
-Expand synthetic workbook edge-case fixtures (especially merged cells, formula caches and ZIP/resource boundaries), then validate first-run recovery and accessibility. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
+Add a cached-formula-value fixture that proves read-only audit does not recalculate formulas, then validate first-run recovery and accessibility. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
