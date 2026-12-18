@@ -353,6 +353,7 @@ def _load_xlsx(
     header_row: int | None = None,
 ) -> tuple[list[str], list[list[Any]], str]:
     _validate_xlsx_container(path)
+    _validate_xlsx_merged_cells(path, sheet_name, header_row)
     try:
         workbook = load_workbook(path, read_only=True, data_only=True)
     except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
@@ -530,7 +531,6 @@ def read_table(
             raise ValueError("--header-row can only be used with XLSX files")
         headers, rows, sheet = _load_csv(path)
     elif suffix == ".xlsx":
-        _validate_xlsx_merged_cells(path, sheet_name, header_row)
         headers, rows, sheet = _load_xlsx(path, sheet_name, header_row)
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
