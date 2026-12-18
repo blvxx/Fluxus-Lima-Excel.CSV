@@ -7,6 +7,7 @@ import pytest
 from openpyxl import Workbook, load_workbook
 
 import fluxus_lima.fixes as fixes_module
+from fluxus_lima.audit import audit_file
 from fluxus_lima.fixes import apply_whitespace_fixes, preview_whitespace_fixes
 
 
@@ -391,3 +392,103 @@ def test_whitespace_trim_skips_formula_like_values(tmp_path, extension, value):
     assert preview["total_fixes"] == 0
     assert preview["fixes"] == []
 
+
+
+
+@pytest.mark.parametrize("extension", ["csv", "xlsx"])
+@pytest.mark.parametrize(
+    "formula_like",
+    [
+        "=SUM(1,2)",
+        "+SUM(1,2)",
+        "-1+2",
+        "@SUM(1,2)",
+    ],
+)
+def test_explicit_replacements_skip_all_formula_like_source_values(
+    tmp_path, extension, formula_like
+):
+    source = tmp_path / f"formula-source.{extension}"
+    if extension == "csv":
+        source.write_text(
+            f"SKU;Value\nA-1;{formula_like}\n",
+            encoding="utf-8",
+        )
+        sheet_name = None
+    else:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Products"
+        sheet.append(["SKU", "Value"])
+        sheet.append(["A-1", formula_like])
+        workbook.save(source)
+        workbook.close()
+        sheet_name = "Products"
+
+    preview = preview_whitespace_fixes(
+        source,
+        sheet_name=sheet_name,
+        replacements=[
+            {"column": "Value", "from_value": formula_like, "to_value": "Safe text"},
+        ],
+    )
+
+    assert preview["total_fixes"] == 0
+    assert preview["fixes"] == []
+    assert preview["source_hash"]
+
+
+@pytest.mark.parametrize("extension", ["csv", "xlsx"])
+def test_corrected_artifact_reopens_and_reaudits_with_the_same_profile(
+    tmp_path, extension
+):
+    source = tmp_path / f"catalog.{extension}"
+    sheet_name = None
+    if extension == "csv":
+        source.write_text(
+            "SKU;Color\nA-1;Blu\nA-2;Red\n",
+            encoding="utf-8",
+        )
+    else:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Products"
+        sheet.append(["SKU", "Color"])
+        sheet.append(["A-1", "Blu"])
+        sheet.append(["A-2", "Red"])
+        workbook.save(source)
+        workbook.close()
+        sheet_name = "Products"
+
+    profile = {"Color": ["Blue", "Red"]}
+    initial = audit_file(source, allowed_values=profile, sheet_name=sheet_name)
+    assert any(issue.code == "invalid_allowed_value" for issue in initial.issues)
+
+    preview = preview_whitespace_fixes(
+        source,
+        sheet_name=sheet_name,
+        replacements=[
+            {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+        ],
+    )
+    artifact = apply_whitespace_fixes(
+        source,
+        [preview["fixes"][0]["fix_id"]],
+        expected_source_hash=preview["source_hash"],
+        sheet_name=sheet_name,
+        replacements=[
+            {"column": "Color", "from_value": "Blu", "to_value": "Blue"},
+        ],
+    )
+    corrected_path = tmp_path / artifact.filename
+    corrected_path.write_bytes(artifact.content)
+
+    # Re-open and re-run exactly the same profile settings on the corrected copy.
+    corrected = audit_file(
+        corrected_path,
+        allowed_values=profile,
+        sheet_name=sheet_name,
+    )
+    assert not any(issue.code == "invalid_allowed_value" for issue in corrected.issues)
+    assert corrected.rows_checked == 2
+    assert source.read_bytes() != corrected_path.read_bytes()

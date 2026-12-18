@@ -11,7 +11,7 @@
 - [x] Reject explicit replacement values that could become spreadsheet formulas.
 - [x] Test stale source fingerprints and source mutation during corrected-copy generation for CSV and XLSX.
 - [x] Preserve source bytes and return no correction artifact when a source file changes during the operation.
-- [ ] Add a test that every corrected CSV/XLSX artifact can be reopened and re-audited with the same profile.
+- [x] Add a test that corrected CSV/XLSX artifacts can be reopened and re-audited with the same profile.
 - [ ] Keep correction reports explicit about skipped formulas and unchanged cells.
 
 ## P1 — workbook and CSV compatibility

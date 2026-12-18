@@ -30,6 +30,7 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 
 - Formula-like values beginning with `=`, `+`, `-` or `@` are not whitespace-trimmed into spreadsheet formulas.
 - Explicit replacement targets with formula-like prefixes are rejected.
+- Explicit replacement proposals now skip formula-like source values for all protected spreadsheet prefixes (`=`, `+`, `-`, `@`), matching the trim guard; targets remain rejected.
 - CSV and XLSX regression tests cover stale previews and source mutation during corrected-copy generation.
 - Agent instructions, development guide, report contracts, pilot runbook and release checklist are documented in the alpha-readiness PR.
 

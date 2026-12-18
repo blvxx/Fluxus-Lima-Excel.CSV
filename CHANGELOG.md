@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Apply formula-injection protection consistently to explicit replacement sources and targets for `=`, `+`, `-` and `@` prefixes across CSV/XLSX; add regression tests for all prefix families.
+- Verify corrected CSV/XLSX copies reopen and pass the same configured allowed-value profile after selected replacements, without changing source bytes.
 - Add a bilingual visual profile editor for required columns, allowed-value dictionaries, and category-specific required fields; import/edit/export existing version-1 TOML profiles while preserving advanced settings.
 - Inspect baseline and candidate exports independently and map different physical headers to the same semantic field for SKU matching, price/stock risk checks, barcode checks, and renamed-column reporting.
 - Add conservative synonym and typo-tolerant header suggestions with confidence metadata; ambiguous candidates stay unselected.

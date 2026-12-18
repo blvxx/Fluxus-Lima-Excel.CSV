@@ -31,6 +31,12 @@ from .audit import (
 
 MAX_FIX_PROPOSALS = 500
 MAX_FIX_VALUE_LENGTH = 500
+FORMULA_LIKE_PREFIXES = ("=", "+", "-", "@")
+
+
+def _is_formula_like_text(value: Any) -> bool:
+    """Return whether text could be interpreted as a spreadsheet formula."""
+    return isinstance(value, str) and value.lstrip().startswith(FORMULA_LIKE_PREFIXES)
 
 
 @dataclass(frozen=True)
@@ -70,7 +76,7 @@ def _is_trim_candidate(value: Any) -> bool:
         and bool(value)
         and len(value) <= MAX_FIX_VALUE_LENGTH
         and value != value.strip()
-        and not value.lstrip().startswith(("=", "+", "-", "@"))
+        and not _is_formula_like_text(value)
     )
 
 
@@ -101,7 +107,7 @@ def validate_replacement_rules(replacements: Any) -> list[dict[str, str]]:
             values[key] = normalized
         if values["from_value"] == values["to_value"]:
             raise ValueError("A replacement source and new value must be different.")
-        if values["to_value"].lstrip().startswith(("=", "+", "-", "@")):
+        if _is_formula_like_text(values["to_value"]):
             raise ValueError("A replacement cannot create a formula-like spreadsheet value.")
         identity = (normalize_header(values["column"]), values["from_value"].casefold())
         if identity in seen:
@@ -138,7 +144,7 @@ def _replacement_proposals(
             if (
                 not isinstance(value, str)
                 or len(value) > MAX_FIX_VALUE_LENGTH
-                or value.lstrip().startswith("=")
+                or _is_formula_like_text(value)
                 or value != rule["from_value"]
                 or _is_trim_candidate(value)
             ):
@@ -380,7 +386,7 @@ def _matches_preview(value: Any, fix: dict[str, Any]) -> bool:
     return (
         isinstance(value, str)
         and len(value) <= MAX_FIX_VALUE_LENGTH
-        and not value.lstrip().startswith("=")
+        and not _is_formula_like_text(value)
         and not _is_trim_candidate(value)
     )
 
