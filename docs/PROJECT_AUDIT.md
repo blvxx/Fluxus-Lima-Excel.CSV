@@ -19,8 +19,8 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 
 ## Gaps and risks
 
-1. **Workbook compatibility:** XLSX edge cases (merged cells, hidden sheets, formulas/cached values, unusual ZIP containers and workbook features) need a clear supported/unsupported matrix.
-2. **Correction surface:** changes to trim/replacement rules must preserve formula-injection safety and cross-format parity. The current pass closes formula-like trim/replacement cases and adds stale-source guards for CSV/XLSX, but future correction types need the same review.
+1. **Workbook compatibility:** a supported-input matrix is now published. Remaining evidence gaps are merged-cell behavior, hidden-sheet edge cases, ZIP/resource boundary fixtures and preservation of advanced workbook features.
+2. **Correction surface:** trim/replacement rules have formula-injection guards and stale-source checks. XLSX writes now fail closed when any worksheet contains formulas because cached calculation results may be lost by a workbook rewrite; future correction types need the same review.
 3. **Local HTTP hardening:** maintain Host/Origin/token checks, content-size limits and safe text rendering as UI features grow.
 4. **Usability:** the current UI handles several workflows; guided first-run, error recovery and accessibility should be validated on real browsers.
 5. **Distribution:** package alpha is not the same as a tested end-user installer; desktop packaging remains future work.
