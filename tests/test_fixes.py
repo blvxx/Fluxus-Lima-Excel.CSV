@@ -190,15 +190,19 @@ def test_fix_requires_explicit_selection_and_rejects_unknown_fix_ids(tmp_path):
         )
 
 
-def test_xlsx_preview_skips_formulas_and_apply_preserves_other_cells(tmp_path):
+def test_xlsx_preview_skips_formula_cells_and_apply_refuses_formula_workbooks(tmp_path):
     source = tmp_path / "catalog.xlsx"
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Products"
-    sheet.append(["SKU", "Name", "Formula"])
-    sheet.append(["A-1", " Product name ", "=SUM(1,2)"])
-    workbook.create_sheet("Instructions")
+    sheet.append(["SKU", "Name"])
+    sheet.append(["A-1", " Product name "])
+    instructions = workbook.create_sheet("Instructions")
+    instructions.sheet_state = "hidden"
+    instructions["A1"] = "=SUM(1,2)"
     workbook.save(source)
+    workbook.close()
+    original_bytes = source.read_bytes()
 
     preview = preview_whitespace_fixes(source, sheet_name="Products")
 
@@ -206,27 +210,16 @@ def test_xlsx_preview_skips_formulas_and_apply_preserves_other_cells(tmp_path):
     assert preview["fixes"][0]["fix_id"] == "2:2"
     assert preview["fixes"][0]["before"] == " Product name "
 
-    artifact = apply_whitespace_fixes(
-        source,
-        ["2:2"],
-        expected_source_hash=preview["source_hash"],
-        sheet_name="Products",
-    )
-    corrected_path = tmp_path / artifact.filename
-    corrected_path.write_bytes(artifact.content)
-    corrected = load_workbook(corrected_path, data_only=False)
-    try:
-        assert corrected["Products"]["B2"].value == "Product name"
-        assert corrected["Products"]["C2"].value == "=SUM(1,2)"
-        assert "Instructions" in corrected.sheetnames
-    finally:
-        corrected.close()
+    with pytest.raises(ValueError, match="contains formula cells"):
+        apply_whitespace_fixes(
+            source,
+            ["2:2"],
+            expected_source_hash=preview["source_hash"],
+            sheet_name="Products",
+        )
 
-    original = load_workbook(source, data_only=False)
-    try:
-        assert original["Products"]["B2"].value == " Product name "
-    finally:
-        original.close()
+    # Formulas on hidden, unselected sheets are protected as well.
+    assert source.read_bytes() == original_bytes
 
 
 def test_preview_is_bounded_and_reports_truncation(tmp_path):
