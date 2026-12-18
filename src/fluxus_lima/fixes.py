@@ -26,6 +26,7 @@ from .audit import (
     _detect_csv_encoding,
     _fallback_csv_delimiter,
     _validate_xlsx_container,
+    _validate_xlsx_merged_cells,
     normalize_header,
     read_table,
 )
@@ -222,6 +223,7 @@ def preview_whitespace_fixes(
         total_fixes += replace_total
     elif suffix == ".xlsx":
         _validate_xlsx_container(path)
+        _validate_xlsx_merged_cells(path, sheet_name, 1)
         try:
             workbook = load_workbook(path, read_only=True, data_only=False)
         except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
@@ -475,6 +477,7 @@ def _apply_xlsx(
     sheet_name: str | None,
 ) -> bytes:
     _validate_xlsx_container(path)
+    _validate_xlsx_merged_cells(path, sheet_name, 1)
     if _xlsx_contains_formula_cells(path):
         raise ValueError(
             "This XLSX workbook contains formula cells. Saving a corrected copy can "
