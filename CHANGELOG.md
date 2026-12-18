@@ -4,6 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add privacy-safe correction review counts for unchanged text cells, formula-like values left untouched and oversized values skipped; display the counts in the bilingual local UI.
 - Reject XLSX merged ranges that intersect the selected catalog table before audit or correction preview; allow merged title rows above an explicitly selected header row.
 - Add XLSX regression fixtures for merged table ranges, blank and duplicate headers, and exact ZIP member/entry/expanded-size resource boundaries.
 - Refuse to save corrected XLSX workbooks containing formula cells on any worksheet, preventing silent loss of cached formula results; document the values-only-copy workaround and add a hidden-sheet regression test.
