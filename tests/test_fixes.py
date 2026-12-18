@@ -486,3 +486,22 @@ def test_corrected_artifact_reopens_and_reaudits_with_the_same_profile(
     assert not any(issue.code == "invalid_allowed_value" for issue in corrected.issues)
     assert corrected.rows_checked == 2
     assert source.read_bytes() != corrected_path.read_bytes()
+
+
+
+def test_xlsx_correction_preview_rejects_merged_catalog_table(tmp_path):
+    source = tmp_path / "merged-catalog.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Products"
+    sheet.append(["SKU", "Name"])
+    sheet.append(["A-1", " Product name "])
+    sheet.merge_cells("B2:C2")
+    workbook.save(source)
+    workbook.close()
+    original = source.read_bytes()
+
+    with pytest.raises(ValueError, match=r"merged cells.*B2:C2"):
+        preview_whitespace_fixes(source, sheet_name="Products")
+
+    assert source.read_bytes() == original
