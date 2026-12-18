@@ -194,6 +194,53 @@ def _replacement_proposals(
     return proposals, total_fixes
 
 
+def _review_summary(
+    rows: list[list[Any]],
+    headers: list[str],
+    replacements: list[dict[str, str]],
+    total_fixes: int,
+) -> dict[str, int]:
+    """Summarize text cells without exposing values in the preview metadata."""
+    replacement_sources: dict[int, set[str]] = {}
+    for rule in replacements:
+        matching_columns = [
+            index for index, header in enumerate(headers)
+            if normalize_header(header) == normalize_header(rule["column"])
+        ]
+        if len(matching_columns) != 1:
+            raise ValueError(
+                f"Replacement column '{rule['column']}' was not found uniquely in the catalog."
+            )
+        replacement_sources.setdefault(matching_columns[0], set()).add(rule["from_value"])
+
+    reviewed = 0
+    unchanged = 0
+    formula_skipped = 0
+    oversized_skipped = 0
+    for row in rows:
+        for column_index, value in enumerate(row):
+            if not isinstance(value, str) or not value:
+                continue
+            reviewed += 1
+            if _is_formula_like_text(value):
+                formula_skipped += 1
+                continue
+            if len(value) > MAX_FIX_VALUE_LENGTH:
+                oversized_skipped += 1
+                continue
+            if _is_trim_candidate(value) or value in replacement_sources.get(column_index, set()):
+                continue
+            unchanged += 1
+
+    return {
+        "text_cells_reviewed": reviewed,
+        "proposed_changes": total_fixes,
+        "unchanged_cells": unchanged,
+        "formula_like_cells_skipped": formula_skipped,
+        "oversized_text_cells_skipped": oversized_skipped,
+    }
+
+
 def preview_whitespace_fixes(
     filename: str | Path,
     *,
@@ -273,6 +320,9 @@ def preview_whitespace_fixes(
     if source_hash_before_read != source_hash_after_read:
         raise ValueError("The source file changed while the preview was being prepared. Try again.")
 
+    review_summary = _review_summary(
+        rows, headers, validated_replacements, total_fixes
+    )
     return {
         "source_hash": source_hash_before_read,
         "source_name": path.name,
@@ -295,6 +345,7 @@ def preview_whitespace_fixes(
             for proposal in proposals
         ],
         "total_fixes": total_fixes,
+        "review_summary": review_summary,
         "shown_fixes": len(proposals),
         "truncated": total_fixes > MAX_FIX_PROPOSALS,
         "privacy": {
