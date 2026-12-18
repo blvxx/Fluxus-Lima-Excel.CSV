@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import posixpath
 import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass
@@ -10,9 +11,11 @@ from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.cell import range_boundaries
 from openpyxl.utils.exceptions import InvalidFileException
 
 from . import __version__
@@ -231,6 +234,119 @@ def _validate_xlsx_container(path: Path) -> None:
         raise ValueError(f"Unable to read XLSX ZIP container: {exc}") from exc
 
 
+
+
+def _validate_xlsx_merged_cells(
+    path: Path,
+    sheet_name: str | None = None,
+    header_row: int | None = None,
+) -> None:
+    """Reject merged ranges that intersect the selected catalog table.
+
+    Read-only openpyxl worksheets do not expose merged-cell metadata. Inspect the
+    selected worksheet XML directly so the normal bounded, read-only workbook path
+    can remain intact. Merges entirely above an explicitly selected header row are
+    allowed (for example, a merged export title).
+    """
+    selected_header_row = 1 if header_row is None else header_row
+    if selected_header_row < 1:
+        raise ValueError("Header row must be a positive 1-based row number")
+
+    main_ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    document_rel_ns = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+    package_rel_ns = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+
+    try:
+        with ZipFile(path) as archive:
+            workbook_root = ET.fromstring(archive.read("xl/workbook.xml"))
+            relationships_root = ET.fromstring(
+                archive.read("xl/_rels/workbook.xml.rels")
+            )
+            relationships = {
+                relationship.get("Id"): relationship.get("Target")
+                for relationship in relationships_root.findall(
+                    f"{package_rel_ns}Relationship"
+                )
+            }
+            sheets_node = workbook_root.find(f"{main_ns}sheets")
+            sheet_nodes = (
+                [] if sheets_node is None else sheets_node.findall(f"{main_ns}sheet")
+            )
+            selected_sheet = next(
+                (
+                    item for item in sheet_nodes
+                    if item.get("name") == sheet_name
+                ),
+                None,
+            ) if sheet_name else (sheet_nodes[0] if sheet_nodes else None)
+            if selected_sheet is None:
+                # The workbook loader below emits the canonical empty/missing-sheet
+                # error. There is no worksheet part to inspect here.
+                return
+
+            relationship_id = selected_sheet.get(f"{document_rel_ns}id")
+            target = relationships.get(relationship_id)
+            if not target:
+                raise ValueError(
+                    "Unable to resolve the selected XLSX worksheet safely."
+                )
+            if target.startswith("/"):
+                worksheet_part = posixpath.normpath(target.lstrip("/"))
+            else:
+                worksheet_part = posixpath.normpath(posixpath.join("xl", target))
+            if not worksheet_part.startswith("xl/") or worksheet_part.startswith("../"):
+                raise ValueError(
+                    "The selected XLSX worksheet path is not a valid package path."
+                )
+
+            worksheet_root = ET.fromstring(archive.read(worksheet_part))
+            dimension = worksheet_root.find(f"{main_ns}dimension")
+            dimension_ref = None if dimension is None else dimension.get("ref")
+            if dimension_ref:
+                _, _, sheet_max_column, sheet_max_row = range_boundaries(dimension_ref)
+                sheet_max_column = sheet_max_column or MAX_COLUMNS
+                sheet_max_row = sheet_max_row or selected_header_row + MAX_DATA_ROWS
+            else:
+                # Missing dimensions are unusual but legal. Use conservative table
+                # bounds so a merge at/after the selected header is never ignored.
+                sheet_max_column = MAX_COLUMNS
+                sheet_max_row = selected_header_row + MAX_DATA_ROWS
+
+            merge_container = worksheet_root.find(f"{main_ns}mergeCells")
+            if merge_container is None:
+                return
+
+            intersecting: list[str] = []
+            for merged_cell in merge_container.findall(f"{main_ns}mergeCell"):
+                reference = merged_cell.get("ref")
+                if not reference:
+                    continue
+                min_column, min_row, max_column, max_row = range_boundaries(reference)
+                if (
+                    min_column is not None
+                    and min_row is not None
+                    and max_column is not None
+                    and max_row is not None
+                    and min_column <= sheet_max_column
+                    and max_column >= 1
+                    and min_row <= sheet_max_row
+                    and max_row >= selected_header_row
+                ):
+                    intersecting.append(reference)
+    except ValueError:
+        raise
+    except (BadZipFile, ET.ParseError, KeyError, OSError) as exc:
+        raise ValueError("Unable to inspect XLSX merged-cell structure safely.") from exc
+
+    if intersecting:
+        examples = ", ".join(intersecting[:5])
+        suffix = " (additional ranges omitted)" if len(intersecting) > 5 else ""
+        raise ValueError(
+            "Worksheet contains merged cells in the selected catalog table area: "
+            f"{examples}{suffix}. Unmerge the table cells in a separate working copy "
+            "before auditing or applying corrections."
+        )
+
 def _load_xlsx(
     path: Path,
     sheet_name: str | None = None,
@@ -414,6 +530,7 @@ def read_table(
             raise ValueError("--header-row can only be used with XLSX files")
         headers, rows, sheet = _load_csv(path)
     elif suffix == ".xlsx":
+        _validate_xlsx_merged_cells(path, sheet_name, header_row)
         headers, rows, sheet = _load_xlsx(path, sheet_name, header_row)
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
