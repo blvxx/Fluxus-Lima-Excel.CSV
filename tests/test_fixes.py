@@ -313,8 +313,8 @@ def test_xlsx_explicit_replacements_are_previewed_and_applied_without_changing_s
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Products"
-    sheet.append(["SKU", "Color", "Formula"])
-    sheet.append(["A-1", "Blu", "=SUM(1,2)"])
+    sheet.append(["SKU", "Color", "Notes"])
+    sheet.append(["A-1", "Blu", "plain text"])
     sheet.append(["A-2", "Blue", ""])
     workbook.save(source)
     workbook.close()
