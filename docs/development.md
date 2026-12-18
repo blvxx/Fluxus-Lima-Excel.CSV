@@ -42,7 +42,7 @@ Keep business rules in the Python core. CLI and web UI should call the same appl
 
 ## Add a correction
 
-Corrections must remain opt-in and preview-first. Generate deterministic proposal IDs, bind apply requests to the source fingerprint and exact before-value, validate the selected proposal again, and return a separate file. Never silently normalize a whole column or overwrite the source. Add tests for preview, selected-only apply, stale source rejection, formula safety, and unchanged original bytes.
+Corrections must remain opt-in and preview-first. Generate deterministic proposal IDs, bind apply requests to the source fingerprint and exact before-value, validate the selected proposal again, and return a separate file. Never silently normalize a whole column or overwrite the source. Add tests for preview, selected-only apply, stale source rejection, formula safety, and unchanged original bytes. For XLSX, inspect every worksheet before saving and refuse the correction if any formula cell exists: saving through openpyxl can discard cached formula results. Document the values-only-copy workaround in the [compatibility matrix](xlsx-compatibility.md).
 
 ## Tests and useful commands
 
