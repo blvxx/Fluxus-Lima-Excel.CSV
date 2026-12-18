@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Refuse to save corrected XLSX workbooks containing formula cells on any worksheet, preventing silent loss of cached formula results; document the values-only-copy workaround and add a hidden-sheet regression test.
+- Publish a CSV/XLSX compatibility matrix covering formula behavior, resource limits, worksheet selection and unsupported/unverified workbook features.
 - Apply formula-injection protection consistently to explicit replacement sources and targets for `=`, `+`, `-` and `@` prefixes across CSV/XLSX; add regression tests for all prefix families.
 - Verify corrected CSV/XLSX copies reopen and pass the same configured allowed-value profile after selected replacements, without changing source bytes.
 - Add a bilingual visual profile editor for required columns, allowed-value dictionaries, and category-specific required fields; import/edit/export existing version-1 TOML profiles while preserving advanced settings.
