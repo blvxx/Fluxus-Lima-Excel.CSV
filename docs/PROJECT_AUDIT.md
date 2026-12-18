@@ -35,6 +35,7 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 - XLSX correction now scans every worksheet part and refuses to save if formula cells are present, including on hidden or unselected sheets; this prevents silent loss of cached formula results.
 - A compatibility matrix records formula-read behavior, correction boundaries, file/resource limits and workbook features that are not guaranteed.
 - XLSX audit and correction preview now inspect the selected worksheet's XML merge ranges without switching the catalog loader out of read-only mode; intersecting table merges fail with an actionable error.
+- Correction preview responses and the local UI now show aggregate counts for unchanged text cells, formula-like values left untouched and oversized values skipped, without exposing those values in summary metadata.
 - Synthetic fixtures cover merged table ranges, merged titles above an explicit header row, blank XLSX header slots, duplicate XLSX headers, and exact ZIP member/entry/expanded-size boundaries.
 - Agent instructions, development guide, report contracts, pilot runbook and release checklist are documented in the alpha-readiness PR.
 
