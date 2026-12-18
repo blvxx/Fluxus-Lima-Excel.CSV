@@ -14,7 +14,7 @@ Fluxus Lima is a local catalog inspection tool. The limits below are enforced by
 | Formula reads | Catalog audit reads cached formula results when the workbook contains them; formulas are not recalculated | Recalculate and save in Excel/LibreOffice before auditing when fresh formula results matter. |
 | Formula corrections | Preview can inspect a worksheet, but applying corrections is refused if any worksheet in the workbook contains formula cells | Export a separate values-only copy, verify it, and preview corrections against that copy. This avoids silently losing cached formula results on save. |
 | Empty/duplicate headers | Empty header names, duplicate labels and ambiguous semantic aliases are reported | Resolve the header row before import; blank template slots are preserved during template preflight. |
-| Merged cells | Merged product-table layouts are not a supported catalog shape | Unmerge the data region in a separate working copy before catalog validation. |
+| Merged cells | The parser rejects merged ranges that intersect the selected header/data rectangle. Merges entirely above an explicitly selected header row (for example, a merged export title) are allowed. | Unmerge the data region in a separate working copy before catalog validation or correction preview. |
 | Hidden sheets and workbook features | Template preflight reports worksheet state; full preservation of charts, shapes, external connections, slicers and other advanced Excel objects is not guaranteed by the correction writer | Review corrected copies in the target spreadsheet application before use. Do not treat workbook protection as a security boundary. |
 
 ## Resource limits
@@ -27,7 +27,7 @@ Fluxus Lima is a local catalog inspection tool. The limits below are enforced by
 - Columns: at most 512.
 - Parsed cells: at most 5,000,000.
 
-The ZIP checks are applied before reading an XLSX workbook. The correction preview is bounded to 500 displayed proposals; the report retains the total number of proposals and indicates truncation.
+The ZIP checks are applied before reading an XLSX workbook. Regression tests accept archives exactly at each configured member, entry-size and total uncompressed-size boundary and reject the first value above it. The correction preview is bounded to 500 displayed proposals; the report retains the total number of proposals and indicates truncation.
 
 ## Safe correction workflow
 
