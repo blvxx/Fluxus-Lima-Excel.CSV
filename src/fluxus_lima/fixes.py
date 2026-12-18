@@ -475,6 +475,13 @@ def _apply_xlsx(
     sheet_name: str | None,
 ) -> bytes:
     _validate_xlsx_container(path)
+    if _xlsx_contains_formula_cells(path):
+        raise ValueError(
+            "This XLSX workbook contains formula cells. Saving a corrected copy can "
+            "discard cached formula results, so corrections are disabled for this file. "
+            "Export a values-only copy from your spreadsheet application and preview "
+            "the corrections again."
+        )
     try:
         workbook = load_workbook(path, data_only=False)
     except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
