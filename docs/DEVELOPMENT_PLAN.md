@@ -17,7 +17,7 @@
 
 ## P1 — workbook and CSV compatibility
 
-- [ ] Publish a supported-input matrix (encoding, delimiter, sheet selection, formulas, merged cells, hidden sheets and workbook protection).
+- [x] Publish a CSV/XLSX compatibility matrix covering encoding, delimiter, sheet selection, formulas, merged cells, hidden sheets and workbook-protection boundaries.
 - [ ] Add fixtures for merged cells, empty header slots, duplicate headers and ragged rows.
 - [ ] Add XLSX ZIP-bomb/resource boundary fixtures and ensure predictable error messages.
 - [ ] Test formulas/cached values without recalculating or altering unsupported workbook metadata.
