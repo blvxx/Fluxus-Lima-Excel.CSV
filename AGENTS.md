@@ -13,6 +13,9 @@
 - Do not put product cell values or SKU identifiers into ordinary audit, comparison, or template reports. Comparison's explicit `include_values` option is CLI-only; never expose it through the local web UI.
 - Keep the web server bound to loopback. Preserve session-token, same-origin, Host/Origin, request-size, file-size, and temporary-file cleanup checks.
 - Local run history must remain disabled until explicit opt-in, metadata-only, capped at 100 records, and free of filenames and product values; disabling stops writes, while deletion requires an explicit clear action.
+- The optional Team API is a separate process and deployment. Local CLI/browser/desktop workflows must not import it, sign in automatically, sync history, or upload files. Team uploads require an explicit authenticated API request.
+- Keep Team API workspace scoping on every route; verify OIDC signature/issuer/audience/expiry, enforce role permissions (viewer is read-only), use bounded temporary uploads, persist only allow-listed privacy-reduced metadata, and keep retention cleanup explicit.
+- Team backend changes require focused tests in `tests/test_cloud_*.py`; never describe the alpha service as hosted, security-reviewed, or production-ready.
 - Render untrusted values as text. Never insert catalog content, filenames, profile values, or report messages into the UI with `innerHTML`.
 - Treat price/stock thresholds and marketplace-specific rules as review heuristics unless an authoritative rule is explicitly documented.
 - Preserve CSV/XLSX input bounds, profile schema validation, documented exit codes, and existing JSON report compatibility unless the task specifically requires a versioned change.
@@ -33,6 +36,7 @@
 - Renderers: `reports.py`, `template_reports.py`, `html_reports.py`
 - Browser interface: `src/fluxus_lima/web/`
 - Optional native desktop wrapper and its lifecycle: `src/fluxus_lima/desktop.py`
+- Optional Team identity, workspace, API, and retention service: `src/fluxus_lima/cloud/`, `cloud_api.py`, `cloud_main.py`, and `cloud_cleanup.py`
 - Tests are organized by module in `tests/test_*.py`.
 
 Keep business rules in the Python core. The CLI and web UI should call the same application/core logic rather than duplicate validation.
@@ -59,6 +63,7 @@ Keep business rules in the Python core. The CLI and web UI should call the same 
 - [Developer guide](docs/development.md)
 - [Report contracts](docs/report-contracts.md)
 - [Local assistant architecture and security notes](docs/local-assistant.md)
+- [Optional Team API deployment and security](docs/team-edition.md)
 - [Profile schema](docs/profiles.md)
 - [Catalog comparison behavior](docs/catalog-comparison.md)
 - [Template preflight limits](docs/marketplace-template-preflight.md)

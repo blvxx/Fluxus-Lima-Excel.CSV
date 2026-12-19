@@ -5,7 +5,7 @@
 
 ## Current shape
 
-Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapshot comparison, marketplace-template preflight, visual/TOML rules and preview-first correction. The package is lightweight and uses OpenPyXL for workbook operations.
+Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, snapshot comparison, marketplace-template preflight, visual/TOML rules, preview-first correction and opt-in local history. A separate optional OIDC/PostgreSQL Team API backend is now included for self-managed pilot evaluation; it is not hosted and is not security-reviewed.
 
 ## Strengths
 
@@ -24,7 +24,7 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 3. **Local HTTP hardening:** maintain Host/Origin/token checks, content-size limits and safe text rendering as UI features grow.
 4. **Usability:** the current UI handles several workflows; guided first-run, error recovery and accessibility should be validated on real browsers.
 5. **Distribution:** the optional native desktop wrapper now has successful Windows/macOS CI bundle builds. Artifacts remain unsigned and not notarized; public installers, clean-OS launch acceptance and update delivery are not complete.
-6. **Team API:** PR #23 remains separate from the local-first alpha. Its workspace-delete endpoint declares HTTP 204 but returns a JSON response with `content=None`, and no regression test covers that route. Rate limiting, invitation delivery, backups and independent multi-tenant review remain deployment/release gaps.
+6. **Team API:** a separate alpha backend is now present on `main`; it is not hosted and has no frontend or invitation mailer. Viewer deletion was restricted to writer/admin roles, and workspace deletion now returns an empty-body 204 with regression coverage. Rate limiting, invitation delivery, backup/restore drills, monitoring and independent multi-tenant security review remain pre-production gates.
 7. **Evidence:** seller-account integrations and official marketplace template conformance are not implemented.
 
 ## Completed in the current maintenance pass
@@ -44,4 +44,4 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 
 ## Immediate focus
 
-Add a cached-formula-value fixture that proves read-only audit does not recalculate formulas; validate first-run recovery, keyboard/screen-reader accessibility, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before reconsidering Team API PR #23, change workspace deletion to a true empty-body `Response(status_code=204)`, add workspace delete authorization/response tests, document URL-safe database-password generation for Compose, then run the full rebased test and deployment matrix plus an independent multi-tenant security review. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
+Add a cached-formula-value fixture that proves read-only audit does not recalculate formulas; validate first-run recovery, keyboard/screen-reader accessibility, and launch the Windows/macOS desktop artifacts on clean supported OS images. Run the Team API and Docker validation matrix on the new `main` integration, then arrange an independent multi-tenant security review. Before a production pilot, add invitation delivery, rate limiting, backup/restore drills, monitoring, and scheduled cleanup. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.

@@ -65,3 +65,8 @@ The checked-in examples are intentionally small and synthetic. The template demo
 - The original input remains untouched and privacy defaults are preserved.
 - User-visible assumptions, limits, and error messages are documented.
 - Relevant local checks pass, or any unavailable check is explained in the pull request.
+
+
+## Optional Team API
+
+The Team API is an independent process, not a mode of the local browser server. Keep local-only workflows isolated; do not add automatic uploads or account sign-in. Preserve tenant scoping, OIDC verification, role authorization, bounded temporary files, report redaction, and explicit cleanup. Install `.[dev,cloud]` and read [Team deployment and security](team-edition.md) before changing this layer.

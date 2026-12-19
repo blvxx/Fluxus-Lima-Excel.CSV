@@ -10,7 +10,7 @@ Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 
 <!-- Approved original 400x400 visual card. Add at assets/profile-card.webp without cropping or resizing. -->
 <!-- PROFILE_CARD_END -->
 
-The alpha runs locally. It does not connect to seller accounts, upload source files, or modify catalogs.
+The local edition is local-first: it does not connect to seller accounts, upload source files, or modify catalogs. A separate optional Team API pilot is documented below and is never started by local workflows.
 
 ## What it does today
 
@@ -80,6 +80,12 @@ The interface is bilingual (Russian/English). Fluxus Lima detects common column 
 The interface offers preview-first corrections: trimming accidental leading/trailing whitespace and exact dictionary replacements supplied by the user (for example, `Blu → Blue` in a Color column). Trimming skips values whose first non-whitespace character is `=`, `+`, `-`, or `@`, so whitespace removal cannot turn text into a spreadsheet formula. Replacement targets with those prefixes are rejected. Corrections require literal, case-sensitive matches and show each affected cell before the user selects what to apply. The corrected version is downloaded as a separate file and Fluxus Lima automatically audits that copy again with the same visual rules or uploaded profile. The source is never overwritten. Cell values shown in this correction preview are used only for explicit local review and are not added to ordinary audit reports. For XLSX files, applying corrections is refused if any worksheet contains formula cells, because saving can discard cached formula results; export a values-only copy first. See the [CSV/XLSX compatibility and correction-safety matrix](docs/xlsx-compatibility.md).
 
 The local UI includes guided mapping, visual profile editing, and preview-first whitespace and exact dictionary corrections. An optional native desktop shell is available for Windows and macOS; it embeds the same authenticated loopback UI and does not add cloud upload, account sign-in, or synchronization. An optional local check history can be enabled explicitly; it stores only dates and numeric summaries, never source files, filenames, SKUs, or cell values. The user can disable saving or clear the history at any time. Prebuilt public installers, code signing, and notarization remain future work.
+
+## Optional Team API pilot
+
+An optional, separately deployed Team API backend is available as an alpha pilot. It adds OIDC authentication, PostgreSQL workspaces, roles/invitations, bounded uploads, and expiring privacy-reduced run metadata. It is not hosted and has no built-in browser frontend or invitation email sender. Local CLI, browser, and desktop workflows remain local-only; files reach the Team API only through an explicit authenticated API request.
+
+This backend has not received an independent multi-tenant security review. Do not use it with real customer data or expose it directly to the internet. A deployment needs a real OIDC configuration, HTTPS reverse proxy, exact allowed hosts, request/rate limits, backups, monitoring, and scheduled retention cleanup. See the [Team API deployment and security guide](docs/team-edition.md) and [Team architecture notes](docs/team-cloud-architecture.md).
 
 ## Install
 
@@ -178,7 +184,7 @@ The CLI also works as a module:
 
 ## Privacy and safety
 
-- Files are processed locally; there are no network calls.
+- The CLI, local browser assistant, and desktop app process files locally and do not send them to a Team service. A file reaches the Team API only after an explicit authenticated upload request.
 - Source files are never modified.
 - No marketplace credentials or seller-account access are requested.
 - Audit reports do not contain raw cell values.

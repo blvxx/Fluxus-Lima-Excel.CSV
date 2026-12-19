@@ -1,7 +1,7 @@
 # Fluxus Lima — development plan
 
 **Plan date:** 2026-12-19  
-**Product boundary:** local-first catalog inspection. No cloud account, seller API or automated marketplace upload is part of the current alpha.
+**Product boundary:** local-first catalog inspection plus a separate optional Team API alpha backend. The Team API is not hosted and does not add automatic cloud sync or seller-account integration.
 
 ## P0 — safe correction integrity
 
@@ -39,6 +39,15 @@
 - [ ] Gather pilot feedback using synthetic or anonymized exports with explicit consent.
 - [ ] Measure useful outcomes (errors caught, false-positive rate, time-to-review) before broadening rule sets.
 - [ ] Keep marketplace API connectors and uploads out of scope unless separately reviewed and explicitly authorized.
+
+## P4 — optional Team backend pilot
+
+- [x] Add an isolated OIDC-authenticated Team API entry point with PostgreSQL workspace isolation and role checks.
+- [x] Add one-time email invitations, bounded temporary CSV/XLSX/profile uploads, safe report metadata, and explicit retention cleanup.
+- [x] Package Alembic migrations and provide an optional Docker Compose deployment for a self-managed pilot.
+- [ ] Complete an independent multi-tenant security review and test cross-workspace authorization/deletion under concurrency.
+- [ ] Add invitation delivery, rate limits, monitoring, tested backups/restores, and a scheduled retention job before any production pilot.
+- [ ] Build an explicit client sign-in/workspace flow only after the backend security gate; never sync local files or history automatically.
 
 ## Definition of done
 

@@ -89,3 +89,16 @@ The first bundles are unsigned and not notarized. See [desktop distribution](doc
 ## Optional local history
 
 The browser assistant can save a local history of completed checks only after the user explicitly enables it. History stores timestamps, workflow type, file extensions, duration, profile-use flag, and numeric summary metadata; it never stores source files, filenames, SKUs, or cell values. Disabling history stops future writes but preserves existing entries until the user explicitly clears them.
+
+
+## Optional Team API development
+
+For changes to the separately deployed Team backend, install its optional dependencies as well:
+
+```sh
+python -m pip install -e ".[dev,cloud]"
+ruff check .
+pytest -q tests/test_cloud_api.py tests/test_cloud_auth.py tests/test_cloud_migrations.py tests/test_cloud_settings.py
+```
+
+The Team API is an alpha backend, not a hosted product. Use only synthetic catalogs and isolated test databases; do not put production credentials or real customer exports in tests or repository configuration. See [Team deployment and security](docs/team-edition.md).

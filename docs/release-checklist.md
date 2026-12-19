@@ -47,3 +47,16 @@ Do not call the project release-ready while any of these remain true:
 - Release notes or package versions disagree.
 
 For a source-only alpha, a desktop installer and local history are not release prerequisites unless they are advertised. User research and platform acceptance remain out of scope for automated tests.
+
+
+## Separate Team backend gate (not part of the local alpha release)
+
+The optional Team API is a distinct, self-managed backend pilot. Do not imply it is included in the local CLI/browser/desktop release. Before real customer data is accepted, require:
+
+- [ ] Independent multi-tenant security review covering OIDC, workspace scoping, roles, invitation acceptance, upload parsing, retention and deletion.
+- [ ] HTTPS reverse proxy with exact host validation, request-size controls, rate limits/WAF and timeouts; no direct public exposure of port 8080.
+- [ ] Protected secrets, tested PostgreSQL backup/restore, scheduled retention cleanup, monitoring and incident response.
+- [ ] Trusted invitation delivery and a documented data-processing/residency policy.
+- [ ] Explicit client-side workspace selection and upload confirmation; no silent sync from local workflows.
+
+The Team backend remains alpha until every applicable gate has evidence. See [Team deployment and security](team-edition.md).

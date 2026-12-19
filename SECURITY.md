@@ -19,4 +19,8 @@ Please do not publish secrets, private catalog files, or exploit details in a pu
 - Users are responsible for storing and sharing reports according to their data-handling obligations.
 - Before/after cell values appear only in the explicitly requested local correction preview. The corrected file is a separate download; the original is never overwritten.
 
+## Optional Team API backend
+
+The Team API is a separate alpha service and is not started by the local CLI, browser assistant, or desktop app. Files are sent to it only through an explicit authenticated request. It has not received an independent multi-tenant security review and must not be treated as a production service for real customer data. A deployment requires a trusted OIDC provider, HTTPS reverse proxy, exact allowed hosts, request/rate limits, protected PostgreSQL backups, monitoring, and scheduled retention cleanup. Do not expose port 8080 directly to the internet. See [Team deployment and security notes](docs/team-edition.md).
+
 Please use synthetic or fully anonymized examples for bug reports.

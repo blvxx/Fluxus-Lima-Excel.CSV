@@ -4,6 +4,9 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add an optional, separately deployed Team API alpha with OIDC authentication, PostgreSQL workspaces, role-based access, one-time invitations, bounded temporary uploads, privacy-reduced run history, Alembic migrations, and Docker Compose deployment. The backend is not hosted or security-reviewed; local workflows remain local-only.
+- Enforce read-only viewer permissions for run deletion and return an empty-body HTTP 204 when a workspace is deleted; add regression tests for both behaviors.
+
 - Add an optional local check history with explicit opt-in, private per-user SQLite storage, metadata-only summaries, a 100-record cap, and user-controlled clearing.
 
 - Add an optional native Windows/macOS desktop shell over the authenticated loopback assistant, with PyInstaller bundle scripts and cross-platform build checks.

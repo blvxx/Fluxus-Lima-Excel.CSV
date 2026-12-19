@@ -17,3 +17,8 @@ Thumbs.db
 examples/template_original.xlsx
 examples/template_filled.xlsx
 examples/template_broken.xlsx
+
+# Local Team API secrets
+.env
+.env.*
+!.env.team.example
