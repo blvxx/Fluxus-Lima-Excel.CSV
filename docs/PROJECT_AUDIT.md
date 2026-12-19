@@ -1,6 +1,6 @@
 # Fluxus Lima — project audit
 
-**Audit date:** 2026-12-18  
+**Audit date:** 2026-12-19  
 **Scope:** repository documentation, Python package layout, correction engine, local HTTP server, test suite and CI. Not an audit of marketplace APIs or official seller templates.
 
 ## Current shape
@@ -23,8 +23,9 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 2. **Correction surface:** trim/replacement rules have formula-injection guards and stale-source checks. XLSX writes now fail closed when any worksheet contains formulas because cached calculation results may be lost by a workbook rewrite; future correction types need the same review.
 3. **Local HTTP hardening:** maintain Host/Origin/token checks, content-size limits and safe text rendering as UI features grow.
 4. **Usability:** the current UI handles several workflows; guided first-run, error recovery and accessibility should be validated on real browsers.
-5. **Distribution:** package alpha is not the same as a tested end-user installer; desktop packaging remains future work.
-6. **Evidence:** seller-account integrations and official marketplace template conformance are not implemented.
+5. **Distribution:** the optional native desktop wrapper now has successful Windows/macOS CI bundle builds. Artifacts remain unsigned and not notarized; public installers, clean-OS launch acceptance and update delivery are not complete.
+6. **Team API:** PR #23 remains separate from the local-first alpha. Its workspace-delete endpoint declares HTTP 204 but returns a JSON response with `content=None`, and no regression test covers that route. Rate limiting, invitation delivery, backups and independent multi-tenant review remain deployment/release gaps.
+7. **Evidence:** seller-account integrations and official marketplace template conformance are not implemented.
 
 ## Completed in the current maintenance pass
 
@@ -38,7 +39,9 @@ Alpha local-first CLI and browser assistant for CSV/XLSX catalog quality, snapsh
 - Correction preview responses and the local UI now show aggregate counts for unchanged text cells, formula-like values left untouched and oversized values skipped, without exposing those values in summary metadata.
 - Synthetic fixtures cover merged table ranges, merged titles above an explicit header row, blank XLSX header slots, duplicate XLSX headers, and exact ZIP member/entry/expanded-size boundaries.
 - Agent instructions, development guide, report contracts, pilot runbook and release checklist are documented in the alpha-readiness PR.
+- Added an opt-in SQLite history for local runs: disabled by default, creates no database until enabled, stores only dates/file extensions/numeric summaries/duration/profile-use metadata, caps storage at 100 records, and offers explicit clearing. Unit and authenticated HTTP integration tests include checks that filenames and SKUs are absent from stored history.
+- Added a native Windows/macOS desktop shell over the existing authenticated loopback server. The desktop extra is optional, the CLI/browser flow remains available, and CI successfully builds both platform bundles; they are unsigned pilot artifacts, not public installers.
 
 ## Immediate focus
 
-Add a cached-formula-value fixture that proves read-only audit does not recalculate formulas, then validate first-run recovery and accessibility. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.
+Add a cached-formula-value fixture that proves read-only audit does not recalculate formulas; validate first-run recovery, keyboard/screen-reader accessibility, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before reconsidering Team API PR #23, change workspace deletion to a true empty-body `Response(status_code=204)`, add workspace delete authorization/response tests, document URL-safe database-password generation for Compose, then run the full rebased test and deployment matrix plus an independent multi-tenant security review. Do not describe the product as marketplace-certified or release-ready until the release checklist and pilot gates are completed.

@@ -1,6 +1,6 @@
 # Fluxus Lima — development plan
 
-**Plan date:** 2026-12-17  
+**Plan date:** 2026-12-19  
 **Product boundary:** local-first catalog inspection. No cloud account, seller API or automated marketplace upload is part of the current alpha.
 
 ## P0 — safe correction integrity
@@ -28,11 +28,14 @@
 - [ ] Improve first-run onboarding and workflow-specific recovery messages.
 - [ ] Add keyboard/screen-reader acceptance and narrow-screen browser checks.
 - [ ] Improve profile comparison/export and document profile schema migration policy.
-- [ ] Add optional, privacy-safe local history only after an explicit retention design; never persist source cells by default.
+- [x] Add optional, privacy-safe local history: explicit opt-in, no database creation by default, metadata-only SQLite records, 100-record cap, and user-controlled clearing.
+- [x] Add authenticated history endpoints and bilingual UI controls, with tests for opt-in state, filename/SKU exclusion, disabling and clearing.
 
 ## P3 — distribution and validation
 
-- [ ] Build/test signed or otherwise trusted desktop distribution only after OS packaging and license checks.
+- [x] Add an optional pywebview desktop shell that reuses the authenticated loopback server; keep desktop dependencies separate from the default install.
+- [x] Build Windows and macOS PyInstaller pilot bundles in GitHub Actions and verify archive structure.
+- [ ] Run clean-OS launch acceptance; add Windows code signing and Apple notarization before public distribution.
 - [ ] Gather pilot feedback using synthetic or anonymized exports with explicit consent.
 - [ ] Measure useful outcomes (errors caught, false-positive rate, time-to-review) before broadening rule sets.
 - [ ] Keep marketplace API connectors and uploads out of scope unless separately reviewed and explicitly authorized.
