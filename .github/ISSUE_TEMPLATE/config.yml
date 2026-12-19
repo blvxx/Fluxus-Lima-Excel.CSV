@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Developer guide
+    url: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/blob/main/docs/development.md
+    about: Review project architecture, local-first boundaries and development commands first.
+  - name: Security policy
+    url: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/blob/main/SECURITY.md
+    about: Report suspected security issues privately; do not attach customer catalogs or credentials.

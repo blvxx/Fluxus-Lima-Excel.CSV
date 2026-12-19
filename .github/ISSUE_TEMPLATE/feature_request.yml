@@ -1,0 +1,39 @@
+name: Feature request
+description: Propose a local-first catalog quality or comparison capability.
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Affected workflow
+      options:
+        - Catalog audit
+        - Snapshot comparison
+        - Marketplace XLSX template preflight
+        - Local assistant / profile builder
+        - Preview-first corrections
+        - Optional Team API
+        - Packaging / CI
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and intended user
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Synthetic example and expected behavior
+      description: Use invented column names and values. Do not attach real seller exports.
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Privacy and data-safety considerations
+      description: Clarify whether source data stays local, what is displayed, and whether writes or network calls are involved.
+    validations:
+      required: true
