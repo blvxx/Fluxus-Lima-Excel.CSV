@@ -44,8 +44,18 @@ jobs:
         run: ruff check .
       - name: Check local UI JavaScript
         run: node --check src/fluxus_lima/web/app.js
+      - name: Prepare machine-readable test report
+        run: mkdir -p test-results
       - name: Test
-        run: pytest -q
+        run: pytest -q --junitxml=test-results/fluxus-lima-junit.xml
+      - name: Upload Fluxus Lima test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluxus-lima-junit-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: test-results/fluxus-lima-junit.xml
+          if-no-files-found: warn
+          retention-days: 14
       - name: Build distribution
         if: runner.os == 'Linux' && matrix.python-version == '3.11'
         run: python -m build --sdist --wheel
