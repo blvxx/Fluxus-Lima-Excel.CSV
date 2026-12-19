@@ -116,3 +116,16 @@ The API is a local implementation detail for the desktop shell to reuse. It is n
 On Windows and macOS, users can install the optional `desktop` extra and run `fluxus-lima-desktop`. The desktop window embeds the same local assistant served by the existing authenticated HTTP server. The server continues to bind only to `127.0.0.1`; the shell does not add a Python-to-JavaScript bridge, cloud account, file upload, telemetry, or synchronization.
 
 The desktop dependency is separate from the default package install. Users can continue to use `fluxus-lima-app` in a browser without installing pywebview. Initial PyInstaller bundles are pilot artifacts only: they are unsigned and not notarized. See [desktop distribution](desktop-distribution.md).
+
+
+## Optional local check history
+
+The local assistant can keep a small history of completed catalog audits, snapshot comparisons, and template preflight runs. It is **off by default** and does not create its database until the user explicitly turns it on in the interface.
+
+The SQLite database is stored under the operating-system per-user application data directory. On POSIX systems the application uses a private directory mode (0700) and database mode (0600), and refuses a symbolic-link database path. The history is capped at 100 records.
+
+Stored fields are limited to a UTC timestamp, workflow type, accepted file extensions, numeric summary fields, elapsed duration, and whether a custom profile/rules were used. Source files, filenames, product SKUs, raw cell values, and uploaded profiles are not stored. The interface uses the same local session token as the rest of the authenticated loopback API.
+
+Disabling history stops new writes and hides existing records in the interface but does not delete them. The user must choose **Clear history** and confirm the action to remove records. This is separate from disabling storage. If history storage fails after a report is generated, the report remains available and history saving is skipped.
+
+This feature does not sync history across devices and does not upload data to a remote service.

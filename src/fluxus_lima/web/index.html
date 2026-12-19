@@ -241,6 +241,28 @@
         </form>
       </section>
 
+      <details id="history-panel" class="history-panel">
+        <summary>
+          <span>
+            <strong data-i18n="historyTitle">История проверок</strong>
+            <small data-i18n="historyHint">Необязательное сохранение сводок на этом компьютере.</small>
+          </span>
+          <span class="optional" data-i18n="optional">необязательно</span>
+        </summary>
+        <div class="history-body">
+          <label class="check-option history-toggle">
+            <input id="history-enabled" type="checkbox">
+            <span data-i18n="historyEnable">Сохранять историю на этом компьютере</span>
+          </label>
+          <p id="history-status" class="history-status" role="status" aria-live="polite"></p>
+          <div class="history-actions">
+            <button id="history-refresh" class="small-secondary-button" type="button" data-i18n="historyRefresh">Обновить</button>
+            <button id="history-clear" class="small-secondary-button" type="button" data-i18n="historyClear" disabled>Очистить историю</button>
+          </div>
+          <div id="history-list" class="history-list" aria-live="polite"></div>
+        </div>
+      </details>
+
       <section id="progress" class="progress-card hidden" aria-live="polite">
         <span class="spinner"></span><div><strong data-i18n="processing">Анализируем файл…</strong><p data-i18n="processingHint">Не закрывайте вкладку. Файлы обрабатываются локально.</p></div>
       </section>

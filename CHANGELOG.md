@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add an optional local check history with explicit opt-in, private per-user SQLite storage, metadata-only summaries, a 100-record cap, and user-controlled clearing.
+
 - Add an optional native Windows/macOS desktop shell over the authenticated loopback assistant, with PyInstaller bundle scripts and cross-platform build checks.
 
 - Add privacy-safe correction review counts for unchanged text cells, formula-like values left untouched and oversized values skipped; display the counts in the bilingual local UI.

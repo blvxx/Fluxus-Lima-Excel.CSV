@@ -12,6 +12,7 @@
 - Source catalogs are read-only. Any correction must be opt-in, previewed, revalidated against the source fingerprint and exact before-value, and written to a separate copy.
 - Do not put product cell values or SKU identifiers into ordinary audit, comparison, or template reports. Comparison's explicit `include_values` option is CLI-only; never expose it through the local web UI.
 - Keep the web server bound to loopback. Preserve session-token, same-origin, Host/Origin, request-size, file-size, and temporary-file cleanup checks.
+- Local run history must remain disabled until explicit opt-in, metadata-only, capped at 100 records, and free of filenames and product values; disabling stops writes, while deletion requires an explicit clear action.
 - Render untrusted values as text. Never insert catalog content, filenames, profile values, or report messages into the UI with `innerHTML`.
 - Treat price/stock thresholds and marketplace-specific rules as review heuristics unless an authoritative rule is explicitly documented.
 - Preserve CSV/XLSX input bounds, profile schema validation, documented exit codes, and existing JSON report compatibility unless the task specifically requires a versioned change.
@@ -27,6 +28,7 @@
 - CLI behavior and exit codes: `src/fluxus_lima/cli.py`
 - Local HTTP routes and upload handling: `src/fluxus_lima/webapp.py`
 - Visual profile validation/export: `src/fluxus_lima/profile_builder.py`
+- Opt-in local metadata history: `src/fluxus_lima/history.py`
 - Preview-first corrections: `src/fluxus_lima/fixes.py`
 - Renderers: `reports.py`, `template_reports.py`, `html_reports.py`
 - Browser interface: `src/fluxus_lima/web/`

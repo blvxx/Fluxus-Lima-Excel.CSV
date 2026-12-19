@@ -84,3 +84,8 @@ Build on the matching operating system:
 - macOS: `bash scripts/build-desktop-macos.sh`
 
 The first bundles are unsigned and not notarized. See [desktop distribution](docs/desktop-distribution.md). Keep the browser launcher available as a fallback.
+
+
+## Optional local history
+
+The browser assistant can save a local history of completed checks only after the user explicitly enables it. History stores timestamps, workflow type, file extensions, duration, profile-use flag, and numeric summary metadata; it never stores source files, filenames, SKUs, or cell values. Disabling history stops future writes but preserves existing entries until the user explicitly clears them.
