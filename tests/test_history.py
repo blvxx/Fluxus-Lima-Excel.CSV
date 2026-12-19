@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from fluxus_lima.history import HistoryStore, MAX_HISTORY_RECORDS
+from fluxus_lima.history import MAX_HISTORY_RECORDS, HistoryStore
 
 
 def test_history_is_disabled_by_default_and_does_not_create_a_database(tmp_path):

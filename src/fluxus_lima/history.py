@@ -6,7 +6,7 @@ import json
 import os
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -84,7 +84,7 @@ class HistoryStore:
 
     def set_enabled(self, enabled: bool) -> dict[str, Any]:
         if not isinstance(enabled, bool):
-            raise ValueError("The history setting must be a boolean.")
+            raise TypeError("The history setting must be a boolean.")
         connection = self._connect(create=enabled)
         if connection is None:
             return self.status()
@@ -118,7 +118,7 @@ class HistoryStore:
         normalized_types = sorted({value.casefold() for value in file_types
             if isinstance(value, str) and value.casefold() in _ALLOWED_FILE_TYPES})
         safe_summary = self._safe_summary(summary)
-        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        created_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
         bounded_duration = min(max(int(duration_ms), 0), 3_600_000)
         try:
             with connection:

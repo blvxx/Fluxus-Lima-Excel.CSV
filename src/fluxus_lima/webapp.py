@@ -27,13 +27,13 @@ from .application import (
     preflight_template,
 )
 from .config import MAX_PROFILE_SIZE, load_profile
-from .history import HistoryStore
 from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
     preview_whitespace_fixes,
     validate_replacement_rules,
 )
+from .history import HistoryStore
 from .profile_builder import build_profile_toml, profile_to_editor_settings
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
