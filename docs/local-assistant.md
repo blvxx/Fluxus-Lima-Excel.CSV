@@ -109,3 +109,10 @@ The current API is intentionally small:
 Responses use an ok/result object on success and an ok/error object for a handled input/workflow error. The result contains a summary, issue list, and privacy-safe source payload. No generic arbitrary file path, shell command, or URL execution endpoint is exposed.
 
 The API is a local implementation detail for the desktop shell to reuse. It is not a stable public or remote API contract yet.
+
+
+## Optional native desktop shell
+
+On Windows and macOS, users can install the optional `desktop` extra and run `fluxus-lima-desktop`. The desktop window embeds the same local assistant served by the existing authenticated HTTP server. The server continues to bind only to `127.0.0.1`; the shell does not add a Python-to-JavaScript bridge, cloud account, file upload, telemetry, or synchronization.
+
+The desktop dependency is separate from the default package install. Users can continue to use `fluxus-lima-app` in a browser without installing pywebview. Initial PyInstaller bundles are pilot artifacts only: they are unsigned and not notarized. See [desktop distribution](desktop-distribution.md).

@@ -66,3 +66,21 @@ If you cannot run a check, state why and include the checks you did run. CI runs
 ## Rule design
 
 Marketplace behavior varies by category, account, and template version. Prefer configurable checks with clear assumptions. Describe heuristic findings as review signals, not proof of an error or official marketplace rejection.
+
+
+## Optional desktop build
+
+The native desktop wrapper is an optional local-only shell for Windows and macOS. It reuses the authenticated loopback server and does not upload files.
+
+Install the desktop dependencies:
+
+```sh
+python -m pip install -e ".[desktop,desktop-build]"
+```
+
+Build on the matching operating system:
+
+- Windows PowerShell: `./scripts/build-desktop-windows.ps1`
+- macOS: `bash scripts/build-desktop-macos.sh`
+
+The first bundles are unsigned and not notarized. See [desktop distribution](docs/desktop-distribution.md). Keep the browser launcher available as a fallback.

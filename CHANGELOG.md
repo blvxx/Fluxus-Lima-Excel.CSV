@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add an optional native Windows/macOS desktop shell over the authenticated loopback assistant, with PyInstaller bundle scripts and cross-platform build checks.
+
 - Add privacy-safe correction review counts for unchanged text cells, formula-like values left untouched and oversized values skipped; display the counts in the bilingual local UI.
 - Reject XLSX merged ranges that intersect the selected catalog table before audit or correction preview; allow merged title rows above an explicitly selected header row.
 - Add XLSX regression fixtures for merged table ranges, blank and duplicate headers, and exact ZIP member/entry/expanded-size resource boundaries.
