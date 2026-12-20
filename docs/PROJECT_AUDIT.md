@@ -14,7 +14,7 @@ Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, sn
 - Reports have explicit privacy rules.
 - Corrections use preview, user selection and source hash checks; source files are never overwritten.
 - CSV/XLSX support shares business rules and has a substantial regression suite.
-- CI covers multiple Python versions and operating systems and checks frontend JavaScript syntax.
+- CI covers multiple Python versions and operating systems, checks frontend JavaScript syntax, and now has a dedicated Chromium end-to-end workflow for the actual local UI.
 - README correctly distinguishes marketplace-inspired heuristics from official validation.
 
 ## Gaps and risks
@@ -47,9 +47,10 @@ Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, sn
 ## Completed release/PR gates
 
 - Full CI on the current main integration passed across the six Python/OS matrix jobs, including wheel packaging, Team-extra/migration smoke checks, Docker Compose validation and Team image build.
+- Added a dedicated Chromium browser workflow with generated synthetic fixtures for audit, snapshot comparison, XLSX template preflight, report redaction, keyboard navigation, validation focus, responsive layout and local-server recovery; its first run is pending.
 - Windows and macOS desktop bundle jobs passed. The tagged GitHub Release workflow and SHA-256 checksum generation are present; no public release has been created because no `desktop-v*` tag has been pushed.
 - Stacked local-assistant/profile/mapping PRs #11–#14 and desktop/Team PRs #16, #17 and #23 were closed as superseded after confirming their feature areas are represented by current main. No stale branch was merged over main.
 
 ## Immediate focus
 
-Complete manual keyboard/screen-reader acceptance on supported browsers, validate narrow-screen behavior, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before any Team API pilot with real customer data, arrange an independent multi-tenant security review and add invitation delivery, rate limiting, backup/restore drills, monitoring and scheduled cleanup. Complete signing/notarization and update-delivery work before treating desktop archives as production installers. Do not describe the product as marketplace-certified or release-ready until the remaining release and pilot gates have evidence.
+Validate the new Chromium end-to-end workflow, then complete manual keyboard/screen-reader acceptance and narrow-screen checks, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before any Team API pilot with real customer data, arrange an independent multi-tenant security review and add invitation delivery, rate limiting, backup/restore drills, monitoring and scheduled cleanup. Complete signing/notarization and update-delivery work before treating desktop archives as production installers. Do not describe the product as marketplace-certified or release-ready until the remaining release and pilot gates have evidence.

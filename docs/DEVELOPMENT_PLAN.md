@@ -26,6 +26,7 @@
 ## P2 — operator experience
 
 - [x] Add a bilingual quick-start guide, workflow-specific missing-file focus, actionable local-server restart instructions, and a reload action.
+- [ ] Validate the new Chromium browser E2E workflow across audit, comparison, template preflight, privacy, and recovery scenarios.
 - [ ] Complete manual keyboard/screen-reader and narrow-screen acceptance on supported browsers; automated skip-link, live-region, and focus-indicator checks are in CI.
 - [ ] Improve profile comparison/export and document profile schema migration policy.
 - [x] Add optional, privacy-safe local history: explicit opt-in, no database creation by default, metadata-only SQLite records, 100-record cap, and user-controlled clearing.

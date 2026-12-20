@@ -57,6 +57,21 @@ python -m build --sdist --wheel
 python -m twine check dist/*
 ```
 
+### Browser end-to-end checks
+
+The Chromium suite exercises the actual loopback UI, not just its HTML structure. It covers the first-run and keyboard paths, catalog audit, two-file comparison, XLSX template preflight, report redaction, and the recoverable local-server error state. All inputs are generated synthetic fixtures.
+
+Install Node.js 22 or newer and run:
+
+```sh
+npm install
+npx playwright install chromium
+python tests/e2e/create_fixtures.py
+npm run test:e2e
+```
+
+The test runner starts the local app on `127.0.0.1:8765` and shuts it down after the suite. Do not bind the test server to a LAN/public address or replace synthetic fixtures with customer files. CI runs this suite separately from the cross-platform Python matrix.
+
 The checked-in examples are intentionally small and synthetic. The template demo generator creates local workbooks ignored by Git; do not commit generated customer data.
 
 ## Pull request ready means

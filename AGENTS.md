@@ -37,7 +37,7 @@
 - Browser interface: `src/fluxus_lima/web/`
 - Optional native desktop wrapper and its lifecycle: `src/fluxus_lima/desktop.py`
 - Optional Team identity, workspace, API, and retention service: `src/fluxus_lima/cloud/`, `cloud_api.py`, `cloud_main.py`, and `cloud_cleanup.py`
-- Tests are organized by module in `tests/test_*.py`.
+- Tests are organized by module in `tests/test_*.py`; real-browser scenarios live in `tests/e2e/*.spec.js` and must use the generated synthetic fixtures.
 
 Keep business rules in the Python core. The CLI and web UI should call the same application/core logic rather than duplicate validation.
 
@@ -47,7 +47,7 @@ Keep business rules in the Python core. The CLI and web UI should call the same 
 2. Implement the smallest change in the owning layer.
 3. Add or update a focused regression test. Avoid real customer data; use invented headers and values.
 4. Update user-facing documentation when behavior, limits, configuration, or commands change.
-5. Run relevant checks. Before handing off, run `ruff check .` and `pytest -q`; if UI code changed, also run `node --check src/fluxus_lima/web/app.js`. For packaging changes, run the build and Twine checks from `CONTRIBUTING.md`.
+5. Run relevant checks. Before handing off, run `ruff check .` and `pytest -q`; if UI code changed, also run `node --check src/fluxus_lima/web/app.js`. For browser-facing changes, run the Chromium end-to-end suite with `npm install`, `npx playwright install chromium`, `python tests/e2e/create_fixtures.py`, and `npm run test:e2e`. For packaging changes, run the build and Twine checks from `CONTRIBUTING.md`.
 6. Report files changed, checks run, checks blocked, and any remaining product decision. Do not claim checks passed if they were not run.
 
 ## Conventions

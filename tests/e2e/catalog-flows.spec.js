@@ -1,0 +1,108 @@
+const path = require("node:path");
+const { test, expect } = require("@playwright/test");
+
+const fixtures = path.join(process.cwd(), "test-results", "e2e-fixtures");
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+test("first-run guide, keyboard navigation, language labels and missing-file recovery", async ({ page }) => {
+  const skipLink = page.locator(".skip-link");
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+
+  const guide = page.locator(".first-run-guide");
+  await guide.locator("summary").click();
+  await expect(guide).toHaveAttribute("open", "");
+  await expect(guide).toContainText("Выберите сценарий");
+  await expect(guide).toContainText("Добавьте файлы");
+
+  await page.locator('[data-language="en"]').click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(guide).toContainText("Choose a workflow");
+  await page.locator('[data-language="ru"]').click();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const horizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth
+  );
+  expect(horizontalOverflow).toBe(false);
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#error-box")).toBeVisible();
+  await expect(page.locator("#error-message")).toContainText("Выберите файл");
+  await expect(page.locator("#audit-file")).toBeFocused();
+});
+
+test("catalog audit uploads a CSV, displays findings and keeps cell values private", async ({ page }) => {
+  await page.locator("#audit-file").setInputFiles(path.join(fixtures, "audit.csv"));
+  await expect(page.locator("#mapping-panel")).toBeVisible();
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#result-description")).toHaveText("Проверка одного каталога");
+  await expect(page.locator("#findings-list")).toContainText("Цена указана не числом.");
+
+  const reportText = await page.locator("#result").innerText();
+  expect(reportText).not.toContain("E2E-PRIVATE-AUDIT-SKU");
+  expect(reportText).not.toContain("E2E Private Audit Item");
+});
+
+test("snapshot comparison uploads two exports and detects a material price drop", async ({ page }) => {
+  await page.locator('.task-card[data-mode="compare"]').click();
+  await page.locator("#baseline-file").setInputFiles(path.join(fixtures, "before.csv"));
+  await page.locator("#candidate-file").setInputFiles(path.join(fixtures, "after.csv"));
+  await expect(page.locator("#compare-mapping-panel")).toBeVisible();
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#result-description")).toHaveText("Сравнение двух выгрузок");
+  await expect(page.locator("#findings-list")).toContainText(
+    "Цена снизилась на установленный порог или больше."
+  );
+
+  const reportText = await page.locator("#result").innerText();
+  expect(reportText).not.toContain("E2E-PRIVATE-COMPARE-SKU");
+  expect(reportText).not.toContain("E2E Private Compare Item");
+});
+
+test("template preflight uploads two XLSX workbooks and reports a changed column order", async ({ page }) => {
+  await page.locator('.task-card[data-mode="template"]').click();
+  await page.locator("#template-file").setInputFiles(path.join(fixtures, "template-original.xlsx"));
+  await page.locator("#filled-file").setInputFiles(path.join(fixtures, "template-filled.xlsx"));
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#result-description")).toHaveText("Проверка заполненного шаблона");
+  await expect(page.locator("#findings-list")).toContainText(
+    "Порядок столбцов отличается от оригинального шаблона."
+  );
+
+  const reportText = await page.locator("#result").innerText();
+  expect(reportText).not.toContain("E2E-PRIVATE-TEMPLATE-SKU");
+  expect(reportText).not.toContain("SYNTHETIC-BARCODE");
+});
+
+test("local server connection loss provides an actionable restart and reload action", async ({ page }) => {
+  await page.locator("#audit-file").setInputFiles(path.join(fixtures, "audit.csv"));
+  await expect(page.locator("#mapping-panel")).toBeVisible();
+
+  await page.evaluate(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/api/audit") {
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }
+      return originalFetch(input, init);
+    };
+  });
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#error-box")).toBeVisible();
+  await expect(page.locator("#error-message")).toContainText("перезапустите Fluxus Lima");
+  await expect(page.locator("#reload-page")).toBeVisible();
+});
