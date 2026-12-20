@@ -177,7 +177,14 @@ test("profile import protects unsaved settings and exports a validated version-1
   await expect(page.locator("#category-rules-list .category-rule-row")).toHaveCount(1);
 
   await page.locator("#builder-required-columns").fill("Локальное несохранённое правило");
-  page.once("dialog", (dialog) => dialog.dismiss());
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("Сопоставления столбцов");
+    expect(dialog.message()).toContain("Артикул");
+    expect(dialog.message()).toContain("Обязательные поля");
+    expect(dialog.message()).toContain("Поставщик");
+    expect(dialog.message()).toContain("«Артикул» → «Новый артикул»");
+    await dialog.dismiss();
+  });
   await importProfile.setInputFiles(path.join(fixtures, "profile-v1-replacement.toml"));
   await expect(page.locator("#profile-import-status")).toContainText("Импорт отменён");
   await expect(page.locator("#builder-required-columns")).toHaveValue("Локальное несохранённое правило");

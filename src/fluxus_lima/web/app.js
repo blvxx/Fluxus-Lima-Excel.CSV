@@ -209,8 +209,29 @@
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
       importProfile: "Загрузить существующий TOML-профиль",
       profileImported: "Профиль загружен. Проверьте правила и при необходимости измените их.",
-      profileReplaceConfirm: "В редакторе уже есть свои правила или загруженный профиль. Заменить все эти настройки выбранным профилем?",
+      profileReplaceConfirm: "В редакторе уже есть свои настройки. Импорт заменит их. Сводка отличий:\n{changes}\n\nЗаменить текущие настройки выбранным профилем?",
       profileImportCancelled: "Импорт отменён. Текущие настройки сохранены.",
+      profileDiffColumns: "Сопоставления столбцов",
+      profileDiffRequired: "Обязательные поля",
+      profileDiffAllowed: "Справочники допустимых значений",
+      profileDiffCategories: "Правила по категориям",
+      profileDiffCategoryColumn: "Столбец категории",
+      profileDiffGtin: "Проверка контрольной цифры",
+      profileDiffPrice: "Порог снижения цены",
+      profileDiffStock: "Порог снижения остатка",
+      profileDiffSheet: "Лист Excel",
+      profileDiffBrand: "Название в отчёте",
+      profileDiffAccent: "Цвет отчёта",
+      profileDiffEnabled: "включена",
+      profileDiffDisabled: "выключена",
+      profileDiffUnset: "не задано",
+      profileDiffNoChanges: "Отличий в настройках профиля не обнаружено.",
+      profileDiffMore: "и ещё разделов: {count}",
+      profileColumnSku: "артикул",
+      profileColumnBarcode: "штрихкод",
+      profileColumnPrice: "цена",
+      profileColumnStock: "остаток",
+      profileColumnCategory: "категория",
       profileImportFailed: "Не удалось импортировать профиль.",
       profileAdvancedSettings: "Дополнительные параметры профиля",
       validateGtinLabel: "Проверять контрольную цифру GTIN/EAN",
@@ -450,8 +471,29 @@
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
       importProfile: "Import an existing TOML profile",
       profileImported: "Profile imported. Review the rules and edit them if needed.",
-      profileReplaceConfirm: "This editor already contains custom rules or an imported profile. Replace all of those settings with the selected profile?",
+      profileReplaceConfirm: "Your editor already has custom settings. Importing will replace them. Change summary:\n{changes}\n\nReplace your current settings with this profile?",
       profileImportCancelled: "Import cancelled. Your current settings were kept.",
+      profileDiffColumns: "Column mappings",
+      profileDiffRequired: "Required columns",
+      profileDiffAllowed: "Allowed-value dictionaries",
+      profileDiffCategories: "Category rules",
+      profileDiffCategoryColumn: "Category column",
+      profileDiffGtin: "GTIN/EAN check digits",
+      profileDiffPrice: "Price-drop threshold",
+      profileDiffStock: "Stock-drop threshold",
+      profileDiffSheet: "Excel worksheet",
+      profileDiffBrand: "Report name",
+      profileDiffAccent: "Report color",
+      profileDiffEnabled: "enabled",
+      profileDiffDisabled: "disabled",
+      profileDiffUnset: "not set",
+      profileDiffNoChanges: "No profile setting differences were found.",
+      profileDiffMore: "and {count} more sections",
+      profileColumnSku: "SKU",
+      profileColumnBarcode: "barcode",
+      profileColumnPrice: "price",
+      profileColumnStock: "stock",
+      profileColumnCategory: "category",
       profileImportFailed: "The profile could not be imported.",
       profileAdvancedSettings: "Additional profile settings",
       validateGtinLabel: "Validate GTIN/EAN check digits",
@@ -895,6 +937,116 @@
       || Boolean(settings.sheet_name || settings.brand_name || settings.accent_color);
   }
 
+  function profileDiffNames(items) {
+    const visible = items.slice(0, 3).join(", ");
+    return items.length > 3 ? `${visible} +${items.length - 3}` : visible;
+  }
+
+  function profileDiffValue(value) {
+    if (value == null || String(value).trim() === "") return t("profileDiffUnset");
+    const text = String(value).replace(/\s+/g, " ").trim();
+    return `«${text.slice(0, 48)}${text.length > 48 ? "…" : ""}»`;
+  }
+
+  function profileDiffChangedKeys(before, after, normalize = (value) => value) {
+    const oldValues = before || {};
+    const newValues = after || {};
+    return [...new Set([...Object.keys(oldValues), ...Object.keys(newValues)])]
+      .filter((key) => JSON.stringify(normalize(oldValues[key])) !== JSON.stringify(normalize(newValues[key])));
+  }
+
+  function profileDiffSetDelta(before, after) {
+    const oldValues = new Set((before || []).map((value) => String(value)));
+    const newValues = new Set((after || []).map((value) => String(value)));
+    const added = [...newValues].filter((value) => !oldValues.has(value));
+    const removed = [...oldValues].filter((value) => !newValues.has(value));
+    const parts = [];
+    if (added.length) parts.push(`+ ${profileDiffNames(added)}`);
+    if (removed.length) parts.push(`− ${profileDiffNames(removed)}`);
+    return parts.join("; ");
+  }
+
+  function profileDiffRows(rows, key, values) {
+    return Object.fromEntries((Array.isArray(rows) ? rows : []).map((row) => [
+      row[key],
+      values(row)
+    ]));
+  }
+
+  function describeProfileChanges(current, incoming) {
+    const changes = [];
+    const beforeColumns = current.columns || {};
+    const afterColumns = incoming.columns || {};
+    const columnLabels = {
+      sku: t("profileColumnSku"),
+      barcode: t("profileColumnBarcode"),
+      price: t("profileColumnPrice"),
+      stock: t("profileColumnStock"),
+      category: t("profileColumnCategory")
+    };
+    const changedColumns = profileDiffChangedKeys(beforeColumns, afterColumns);
+    if (changedColumns.length) {
+      const details = changedColumns.slice(0, 3).map((key) =>
+        `${columnLabels[key] || key}: ${profileDiffValue(beforeColumns[key])} → ${profileDiffValue(afterColumns[key])}`
+      );
+      if (changedColumns.length > 3) details.push(`+${changedColumns.length - 3}`);
+      changes.push(`${t("profileDiffColumns")}: ${details.join("; ")}`);
+    }
+
+    const requiredDelta = profileDiffSetDelta(current.required_columns, incoming.required_columns);
+    if (requiredDelta) changes.push(`${t("profileDiffRequired")}: ${requiredDelta}`);
+
+    const beforeAllowed = profileDiffRows(current.allowed_values, "column", (row) =>
+      (row.values || []).map(String).sort()
+    );
+    const afterAllowed = profileDiffRows(incoming.allowed_values, "column", (row) =>
+      (row.values || []).map(String).sort()
+    );
+    const changedAllowed = profileDiffChangedKeys(beforeAllowed, afterAllowed);
+    if (changedAllowed.length) {
+      changes.push(`${t("profileDiffAllowed")}: ${profileDiffNames(changedAllowed)}`);
+    }
+
+    const beforeCategories = profileDiffRows(current.category_rules, "category", (row) =>
+      (row.required_fields || []).map(String).sort()
+    );
+    const afterCategories = profileDiffRows(incoming.category_rules, "category", (row) =>
+      (row.required_fields || []).map(String).sort()
+    );
+    const changedCategories = profileDiffChangedKeys(beforeCategories, afterCategories);
+    if (changedCategories.length) {
+      changes.push(`${t("profileDiffCategories")}: ${profileDiffNames(changedCategories)}`);
+    }
+
+    if ((current.category_column || "") !== (incoming.category_column || "")) {
+      changes.push(`${t("profileDiffCategoryColumn")}: ${profileDiffValue(current.category_column)} → ${profileDiffValue(incoming.category_column)}`);
+    }
+
+    if (Boolean(current.validate_gtin) !== Boolean(incoming.validate_gtin)) {
+      changes.push(`${t("profileDiffGtin")}: ${current.validate_gtin ? t("profileDiffEnabled") : t("profileDiffDisabled")} → ${incoming.validate_gtin ? t("profileDiffEnabled") : t("profileDiffDisabled")}`);
+    }
+
+    const scalarSettings = [
+      ["price_drop_threshold", "profileDiffPrice", (value) => value == null ? t("profileDiffUnset") : `${value}%`],
+      ["stock_drop_threshold", "profileDiffStock", (value) => value == null ? t("profileDiffUnset") : `${value}%`],
+      ["sheet_name", "profileDiffSheet", profileDiffValue],
+      ["brand_name", "profileDiffBrand", profileDiffValue],
+      ["accent_color", "profileDiffAccent", profileDiffValue]
+    ];
+    scalarSettings.forEach(([key, label, format]) => {
+      const before = current[key] == null || current[key] === "" ? null : current[key];
+      const after = incoming[key] == null || incoming[key] === "" ? null : incoming[key];
+      if (before !== after) changes.push(`${t(label)}: ${format(before)} → ${format(after)}`);
+    });
+
+    if (!changes.length) return t("profileDiffNoChanges");
+    const visible = changes.slice(0, 8).map((change) => `• ${change}`);
+    if (changes.length > visible.length) {
+      visible.push(t("profileDiffMore").replace("{count}", String(changes.length - visible.length)));
+    }
+    return visible.join("\n");
+  }
+
   function hasVisualProfileSettings(settings) {
     return hasVisualCustomRules(settings) || Object.keys(settings.columns).length > 0;
   }
@@ -963,9 +1115,13 @@
       const currentSettings = collectVisualSettings();
       const hasExistingProfile = hasVisualCustomRules(currentSettings)
         || Object.keys(importedProfileColumns).length > 0;
-      if (hasExistingProfile && !window.confirm(t("profileReplaceConfirm"))) {
-        status.textContent = t("profileImportCancelled");
-        return;
+      if (hasExistingProfile) {
+        const changes = describeProfileChanges(currentSettings, payload.result.settings);
+        const prompt = t("profileReplaceConfirm").replace("{changes}", changes);
+        if (!window.confirm(prompt)) {
+          status.textContent = t("profileImportCancelled");
+          return;
+        }
       }
 
       applyImportedProfile(payload.result.settings);

@@ -109,6 +109,17 @@ Generate a standalone report that can be opened or printed without an internet c
 
 Comparison thresholds from the profile are used unless the corresponding command-line threshold is specified.
 
+## Import a profile in the visual editor
+
+The browser editor validates a TOML file before applying it. When custom settings already exist, the
+replacement confirmation includes a field-level summary of changed column mappings, required fields,
+allowed-value dictionaries, category rules, thresholds, worksheet selection, and report branding.
+Long lists are shortened in the confirmation so the summary stays readable.
+
+Cancel keeps the current unsaved editor settings. Confirming replaces the profile-backed settings as
+a whole; the editor does not partially merge profiles or silently discard unknown schema fields.
+Export still writes the version supported by the installed application.
+
 ## Privacy and portability
 
 Profiles contain only rule configuration and column names. Do not put customer data, product values, credentials, API tokens, or confidential exports in a profile. A separate profile per client can be committed to a private repository or kept locally; review it before adding it to a public repository because column names may reveal internal business context.

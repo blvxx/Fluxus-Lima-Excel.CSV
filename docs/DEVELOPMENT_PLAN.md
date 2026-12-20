@@ -29,7 +29,7 @@
 - [x] Add Chromium browser E2E coverage for audit, comparison, template preflight, report privacy, keyboard navigation, responsive width, and local-server recovery.
 - [x] Resolve initial and expanded-workflow WCAG 2.1 AA findings; keep axe-core scans green in Chromium CI for the initial workspace, expanded rule builder, comparison, and template screens.
 - [ ] Complete manual screen-reader acceptance on supported browsers and real-device narrow-screen acceptance; automated keyboard navigation, focus, live-region, responsive-width and WCAG 2.1 AA checks run in Chromium CI.
-- [x] Require explicit confirmation before an imported profile replaces existing custom editor settings; verify cancel/replacement/export and unsupported-version behavior in Chromium E2E.
+- [x] Show a field-level change summary before replacing custom editor settings with an imported profile; verify the diff, cancel/replacement, export round-trip and unsupported-version behavior in Chromium E2E.
 - [x] Document fail-closed TOML schema versioning and explicit migration requirements; add missing/legacy/future-version rejection fixtures.
 - [x] Add optional, privacy-safe local history: explicit opt-in, no database creation by default, metadata-only SQLite records, 100-record cap, and user-controlled clearing.
 - [x] Add authenticated history endpoints and bilingual UI controls, with tests for opt-in state, filename/SKU exclusion, disabling and clearing.

@@ -4,7 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
-- Protect unsaved visual profile settings with an explicit replacement confirmation; add browser coverage for cancel, import, export round-trip and unsupported schema rejection. Document the version-1 freeze and fail-closed migration policy.
+- Protect unsaved visual profile settings with an explicit replacement confirmation that summarizes changed mappings, required fields, dictionaries, category rules, thresholds, worksheet and report settings; add browser coverage for diff contents, cancel, replacement, export round-trip and unsupported schema rejection. Document the version-1 freeze and fail-closed migration policy.
 
 - Increase muted-text contrast across the local assistant, align the brand link's accessible name with visible text, and add axe-core WCAG 2.1 AA scans for the initial workspace, expanded rule builder, comparison and template workflows.
 
