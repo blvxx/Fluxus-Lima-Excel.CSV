@@ -767,3 +767,24 @@ def test_local_history_api_is_authenticated_opt_in_and_never_stores_filenames_or
         server.shutdown()
         thread.join(timeout=5)
         server.server_close()
+
+
+
+def test_web_ui_has_first_run_guidance_keyboard_navigation_and_recoverable_errors():
+    from fluxus_lima.webapp import _asset_path
+
+    page = _asset_path("index.html").read_text(encoding="utf-8")
+    styles = _asset_path("app.css").read_text(encoding="utf-8")
+    script = _asset_path("app.js").read_text(encoding="utf-8")
+
+    assert 'href="#main-content"' in page
+    assert 'id="main-content" tabindex="-1"' in page
+    assert 'class="first-run-guide"' in page
+    assert 'id="error-box"' in page
+    assert 'role="alert" aria-live="assertive"' in page
+    assert 'id="reload-page"' in page
+    assert 'aria-live="polite" aria-atomic="true"' in page
+    assert ':focus-visible' in styles
+    assert '.skip-link:focus' in styles
+    assert 'function showRequestError' in script
+    assert 'reloadPageButton.addEventListener("click"' in script

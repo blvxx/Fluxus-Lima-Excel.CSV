@@ -6,6 +6,8 @@
   const progress = document.getElementById("progress");
   const resultSection = document.getElementById("result");
   const errorBox = document.getElementById("error-box");
+  const errorMessage = document.getElementById("error-message");
+  const reloadPageButton = document.getElementById("reload-page");
   const runButton = document.getElementById("run-button");
   const findingsList = document.getElementById("findings-list");
   const summaryGrid = document.getElementById("summary-grid");
@@ -36,6 +38,17 @@
   const messages = {
     ru: {
       localStatus: "Файлы остаются на компьютере", workspace: "РАБОЧЕЕ ПРОСТРАНСТВО",
+      mainNavigation: "Основная навигация", languageSelection: "Выбор языка",
+      skipToContent: "Перейти к основному содержимому",
+      firstRunSummary: "Впервые в Fluxus Lima? Быстрый старт",
+      firstRunStepOne: "Выберите сценарий",
+      firstRunStepOneHint: "Для одной таблицы выберите «Проверить каталог».",
+      firstRunStepTwo: "Добавьте файлы",
+      firstRunStepTwoHint: "Для сравнения нужны старая и новая выгрузки; для шаблона — исходная пустая и заполненная книги.",
+      firstRunStepThree: "Запустите проверку",
+      firstRunStepThreeHint: "Начните без дополнительных правил. Их можно настроить позже.",
+      firstRunPrivacy: "Поддерживаются CSV и XLSX до 25 МБ. Исходные файлы не перезаписываются.",
+      reloadPage: "Перезагрузить страницу",
       navAudit: "Проверить каталог", navCompare: "Сравнить выгрузки", navTemplate: "Проверить шаблон",
       privateTitle: "Ваши данные под контролем", privateText: "Файлы не отправляются в облако и удаляются после проверки.",
       breadcrumbHome: "Главная", breadcrumbTask: "Работа с каталогом", connected: "Локально подключено",
@@ -264,6 +277,17 @@
     },
     en: {
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
+      mainNavigation: "Main navigation", languageSelection: "Language selection",
+      skipToContent: "Skip to main content",
+      firstRunSummary: "New to Fluxus Lima? Quick start",
+      firstRunStepOne: "Choose a workflow",
+      firstRunStepOneHint: "For one table, start with “Check a catalog”.",
+      firstRunStepTwo: "Add your files",
+      firstRunStepTwoHint: "Comparison needs an older and a newer export; template check needs the original blank and completed workbooks.",
+      firstRunStepThree: "Run the check",
+      firstRunStepThreeHint: "Start without custom rules. You can configure them later.",
+      firstRunPrivacy: "CSV and XLSX files up to 25 MB are supported. Original files are never overwritten.",
+      reloadPage: "Reload page",
       navAudit: "Check a catalog", navCompare: "Compare exports", navTemplate: "Check a template",
       privateTitle: "Your data stays private", privateText: "Files are not uploaded to the cloud and are deleted after processing.",
       breadcrumbHome: "Home", breadcrumbTask: "Catalog workspace", connected: "Connected locally",
@@ -314,7 +338,7 @@
       templateFiles: "Choose the original template and the completed XLSX file.",
       fileTooBig: "A file exceeds the 25 MB limit.", invalidProfile: "The profile must be a .toml file.",
       loadFailed: "The check could not be completed.",
-      serverUnavailable: "Could not reach the local app. Reload the page.",
+      serverUnavailable: "The local app is not responding. Restart Fluxus Lima from its launcher or terminal, then reload this page.",
       invalidPrice: "Price is not a valid number.", negativePrice: "Price cannot be negative.",
       invalidStock: "Stock is not a valid number.", negativeStock: "Stock cannot be negative.",
       fractionalStock: "Stock contains a fractional value.", emptySku: "Product SKU is empty.",
@@ -666,6 +690,9 @@
       if (value.includes("<br>")) element.innerHTML = value;
       else element.textContent = value;
     });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+      element.setAttribute("aria-label", t(element.dataset.i18nAriaLabel));
+    });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
       element.placeholder = t(element.dataset.i18nPlaceholder);
     });
@@ -706,7 +733,7 @@
     document.querySelector('[data-i18n="breadcrumbTask"]').textContent = t(
       mode === "audit" ? "navAudit" : mode === "compare" ? "navCompare" : "navTemplate"
     );
-    errorBox.classList.add("hidden");
+    clearError();
     resultSection.classList.add("hidden");
     document.getElementById("fixes-section").classList.add("hidden");
     document.getElementById("mapping-panel").classList.toggle(
@@ -931,7 +958,7 @@
       status.textContent = t("profileImported");
       document.getElementById("visual-rules").open = true;
     } catch (error) {
-      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileImportFailed")));
+      showRequestError(error, "profileImportFailed");
     }
   }
 
@@ -966,7 +993,7 @@
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       status.textContent = t("profileDownloaded");
     } catch (error) {
-      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("profileExportFailed")));
+      showRequestError(error, "profileExportFailed");
     }
   }
 
@@ -1096,7 +1123,7 @@
     } catch (error) {
       if (requestId === compareInspectSequence) {
         panel.classList.add("hidden");
-        showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+        showRequestError(error, "loadFailed");
       }
     }
   }
@@ -1211,7 +1238,7 @@
     } catch (error) {
       if (requestId === inspectSequence) {
         panel.classList.add("hidden");
-        showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+        showRequestError(error, "loadFailed");
       }
     }
   }
@@ -1219,6 +1246,8 @@
   function updateFileLabel(input, inspect = true) {
     const target = document.querySelector('[data-file-label="' + input.id + '"]');
     if (target) target.textContent = input.files?.[0]?.name || "";
+    input.removeAttribute("aria-invalid");
+    if (input.files?.length) clearError();
     if (input.id === "profile-file") {
       document.getElementById("profile-name").textContent = input.files?.[0]?.name || "";
     }
@@ -1266,10 +1295,38 @@
     });
   }
 
-  function showError(text) {
-    errorBox.textContent = text;
+  function showError(text, { focusId = null, reload = false } = {}) {
+    errorMessage.textContent = text;
+    reloadPageButton.classList.toggle("hidden", !reload);
     errorBox.classList.remove("hidden");
+    if (focusId) {
+      const target = document.getElementById(focusId);
+      const parentDetails = target?.closest("details");
+      if (parentDetails) parentDetails.open = true;
+      if (target) {
+        target.setAttribute("aria-invalid", "true");
+        target.focus({ preventScroll: true });
+      } else {
+        errorBox.focus({ preventScroll: true });
+      }
+    } else {
+      errorBox.focus({ preventScroll: true });
+    }
     errorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function clearError() {
+    errorBox.classList.add("hidden");
+    errorMessage.textContent = "";
+    reloadPageButton.classList.add("hidden");
+  }
+
+  function showRequestError(error, fallbackKey = "loadFailed") {
+    const unavailable = error instanceof TypeError;
+    showError(
+      unavailable ? t("serverUnavailable") : (error.message || t(fallbackKey)),
+      { reload: unavailable }
+    );
   }
 
   function requiredFilesPresent() {
@@ -1278,21 +1335,26 @@
       : mode === "compare"
         ? ["baseline-file", "candidate-file"]
         : ["template-file", "filled-file"];
-    for (const id of ids) {
+    const missingId = ids.find((id) => {
       const input = document.getElementById(id);
-      if (!input.files || !input.files.length) {
-        showError(mode === "audit" ? t("noFile") : mode === "compare" ? t("twoFiles") : t("templateFiles"));
-        return false;
-      }
-    }
-    const selected = ids.map((id) => document.getElementById(id).files[0]);
-    if (selected.some((file) => file.size > 25 * 1024 * 1024)) {
-      showError(t("fileTooBig"));
+      return !input.files || !input.files.length;
+    });
+    if (missingId) {
+      showError(
+        mode === "audit" ? t("noFile") : mode === "compare" ? t("twoFiles") : t("templateFiles"),
+        { focusId: missingId }
+      );
       return false;
     }
-    const profile = document.getElementById("profile-file").files[0];
+    const oversizedId = ids.find((id) => document.getElementById(id).files[0].size > 25 * 1024 * 1024);
+    if (oversizedId) {
+      showError(t("fileTooBig"), { focusId: oversizedId });
+      return false;
+    }
+    const profileInput = document.getElementById("profile-file");
+    const profile = profileInput.files[0];
     if (profile && (!profile.name.toLowerCase().endsWith(".toml") || profile.size > 256 * 1024)) {
-      showError(t("invalidProfile"));
+      showError(t("invalidProfile"), { focusId: "profile-file" });
       return false;
     }
     return true;
@@ -1472,7 +1534,7 @@
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
       renderFixPreview(payload.result);
     } catch (error) {
-      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      showRequestError(error, "loadFailed");
     } finally {
       progressBlock.classList.add("hidden");
       previewButton.disabled = false;
@@ -1537,7 +1599,7 @@
       document.getElementById("fix-preview-area").classList.add("hidden");
       form.requestSubmit();
     } catch (error) {
-      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      showRequestError(error, "loadFailed");
       applyButton.disabled = false;
     } finally {
       progressBlock.classList.add("hidden");
@@ -1652,11 +1714,12 @@
       t(report.mode === "audit" ? "reportAudit" : report.mode === "comparison" ? "reportCompare" : "reportTemplate");
     resultSection.classList.remove("hidden");
     resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    resultSection.querySelector("h2")?.focus({ preventScroll: true });
   }
 
   async function submitForm(event) {
     event.preventDefault();
-    errorBox.classList.add("hidden");
+    clearError();
     if (!requiredFilesPresent()) return;
     if (mode === "compare" && !latestCompareInspection) {
       await inspectCompareColumns();
@@ -1729,7 +1792,7 @@
       renderReport(payload.result);
       await refreshHistory();
     } catch (error) {
-      showError(error instanceof TypeError ? t("serverUnavailable") : (error.message || t("loadFailed")));
+      showRequestError(error, "loadFailed");
     } finally {
       progress.classList.add("hidden");
       runButton.disabled = false;
@@ -1773,6 +1836,7 @@
     });
     updateFixSelection();
   });
+  reloadPageButton.addEventListener("click", () => window.location.reload());
   form.addEventListener("submit", submitForm);
   bindFileInputs();
   setLanguage("ru");
