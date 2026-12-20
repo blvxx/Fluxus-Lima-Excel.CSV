@@ -209,6 +209,8 @@
       fixesUnavailable: "Предпросмотр исправлений доступен после обычной проверки одного каталога.",
       importProfile: "Загрузить существующий TOML-профиль",
       profileImported: "Профиль загружен. Проверьте правила и при необходимости измените их.",
+      profileReplaceConfirm: "В редакторе уже есть свои правила или загруженный профиль. Заменить все эти настройки выбранным профилем?",
+      profileImportCancelled: "Импорт отменён. Текущие настройки сохранены.",
       profileImportFailed: "Не удалось импортировать профиль.",
       profileAdvancedSettings: "Дополнительные параметры профиля",
       validateGtinLabel: "Проверять контрольную цифру GTIN/EAN",
@@ -448,6 +450,8 @@
       fixesUnavailable: "Fix previews are available after checking a single catalog.",
       importProfile: "Import an existing TOML profile",
       profileImported: "Profile imported. Review the rules and edit them if needed.",
+      profileReplaceConfirm: "This editor already contains custom rules or an imported profile. Replace all of those settings with the selected profile?",
+      profileImportCancelled: "Import cancelled. Your current settings were kept.",
       profileImportFailed: "The profile could not be imported.",
       profileAdvancedSettings: "Additional profile settings",
       validateGtinLabel: "Validate GTIN/EAN check digits",
@@ -935,10 +939,12 @@
 
   async function importVisualProfile(file) {
     const status = document.getElementById("profile-import-status");
+    const input = document.getElementById("profile-import-file");
     status.textContent = "";
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024) {
       showError(t("invalidProfile"));
+      input.value = "";
       return;
     }
     const data = new FormData();
@@ -953,12 +959,24 @@
       if (!response.ok || !payload.ok || !payload.result?.settings) {
         throw new Error(payload.error || t("profileImportFailed"));
       }
+
+      const currentSettings = collectVisualSettings();
+      const hasExistingProfile = hasVisualCustomRules(currentSettings)
+        || Object.keys(importedProfileColumns).length > 0;
+      if (hasExistingProfile && !window.confirm(t("profileReplaceConfirm"))) {
+        status.textContent = t("profileImportCancelled");
+        return;
+      }
+
       applyImportedProfile(payload.result.settings);
       document.getElementById("profile-import-name").textContent = file.name;
       status.textContent = t("profileImported");
       document.getElementById("visual-rules").open = true;
     } catch (error) {
+      status.textContent = t("profileImportFailed");
       showRequestError(error, "profileImportFailed");
+    } finally {
+      input.value = "";
     }
   }
 

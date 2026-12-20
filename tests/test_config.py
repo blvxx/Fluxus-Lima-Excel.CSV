@@ -63,7 +63,11 @@ accent_color = "#12abEF"
 @pytest.mark.parametrize(
     ("text", "message"),
     [
+        ("", "Profile version"),
+        ("version = 0", "Profile version"),
+        ("version = -1", "Profile version"),
         ("version = 2", "Profile version"),
+        ("version = 99", "Profile version"),
         ("version = 1.0", "Profile version"),
         ("version = true", "Profile version"),
         ("version = 1\n[columns]\nunknown = 'x'", "Unknown key"),

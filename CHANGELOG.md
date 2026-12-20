@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Protect unsaved visual profile settings with an explicit replacement confirmation; add browser coverage for cancel, import, export round-trip and unsupported schema rejection. Document the version-1 freeze and fail-closed migration policy.
+
 - Increase muted-text contrast across the local assistant, align the brand link's accessible name with visible text, and add axe-core WCAG 2.1 AA scans for the initial workspace, expanded rule builder, comparison and template workflows.
 
 - Add a dedicated Chromium end-to-end workflow for the local browser assistant, with synthetic CSV/XLSX fixtures covering audit, comparison, template preflight, report redaction, keyboard navigation, responsive layout, and local-server recovery; include an automated axe-core WCAG 2.1 AA scan.

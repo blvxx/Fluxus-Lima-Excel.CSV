@@ -1,4 +1,5 @@
 const path = require("node:path");
+const fs = require("node:fs/promises");
 const { test, expect } = require("@playwright/test");
 const { AxeBuilder } = require("@axe-core/playwright");
 
@@ -152,4 +153,53 @@ test("rule builder and alternate workflow panels pass WCAG 2.1 AA checks", async
 
   await page.locator('.task-card[data-mode="template"]').click();
   await scanVisiblePage("template workflow");
+});
+
+
+
+test("profile import protects unsaved settings and exports a validated version-1 round trip", async ({ page }) => {
+  await page.locator("#visual-rules > summary").click();
+  await expect(page.locator("#visual-rules")).toHaveAttribute("open", "");
+
+  const importProfile = page.locator("#profile-import-file");
+  await importProfile.setInputFiles(path.join(fixtures, "profile-v1.toml"));
+  await expect(page.locator("#profile-import-status")).toContainText("Профиль загружен");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\\nКатегория");
+  await expect(page.locator("#builder-category-column")).toHaveValue("Категория");
+
+  await page.locator(".builder-advanced > summary").click();
+  await expect(page.locator("#builder-price-threshold")).toHaveValue("35");
+  await expect(page.locator("#builder-stock-threshold")).toHaveValue("60");
+  await expect(page.locator("#builder-sheet-name")).toHaveValue("Товары");
+  await expect(page.locator("#builder-brand-name")).toHaveValue("Demo Agency");
+  await expect(page.locator("#builder-accent-color")).toHaveValue("#123ABC");
+  await expect(page.locator("#allowed-rules-list .allowed-rule-row")).toHaveCount(1);
+  await expect(page.locator("#category-rules-list .category-rule-row")).toHaveCount(1);
+
+  await page.locator("#builder-required-columns").fill("Локальное несохранённое правило");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await importProfile.setInputFiles(path.join(fixtures, "profile-v1-replacement.toml"));
+  await expect(page.locator("#profile-import-status")).toContainText("Импорт отменён");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Локальное несохранённое правило");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await importProfile.setInputFiles(path.join(fixtures, "profile-v1-replacement.toml"));
+  await expect(page.locator("#profile-import-status")).toContainText("Профиль загружен");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\\nПоставщик");
+  await expect(page.locator("#builder-category-column")).toHaveValue("");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#download-profile").click();
+  const download = await downloadPromise;
+  const exportedPath = path.join(fixtures, "profile-exported.toml");
+  await download.saveAs(exportedPath);
+  const exported = await fs.readFile(exportedPath, "utf-8");
+  expect(exported).toContain("version = 1");
+  expect(exported).toContain('sku = "Новый артикул"');
+  expect(exported).toContain('required = ["Название", "Поставщик"]');
+
+  await importProfile.setInputFiles(path.join(fixtures, "profile-future-version.toml"));
+  await expect(page.locator("#error-box")).toBeVisible();
+  await expect(page.locator("#error-message")).toContainText("Profile version must be 1");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\\nПоставщик");
 });

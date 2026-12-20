@@ -57,6 +57,41 @@ def main() -> int:
         "E2E-PRIVATE-COMPARE-SKU;400;10;E2E Private Compare Item\n",
     )
 
+    (args.output_dir / "profile-v1.toml").write_text(
+        'version = 1\\n'
+        '[columns]\\n'
+        'sku = "Артикул"\\n'
+        'required = ["Название", "Категория"]\\n'
+        '[validation.allowed_values]\\n'
+        '"Цвет" = ["Белый", "Чёрный"]\\n'
+        '[validation.category_rules]\\n'
+        '"Мебель" = ["Материал", "Цвет"]\\n'
+        '[comparison]\\n'
+        'price_drop_threshold = 35\\n'
+        'stock_drop_threshold = 60\\n'
+        '[workbook]\\n'
+        'sheet_name = "Товары"\\n'
+        '[report]\\n'
+        'brand_name = "Demo Agency"\\n'
+        'accent_color = "#123ABC"\\n',
+        encoding="utf-8",
+    )
+    (args.output_dir / "profile-v1-replacement.toml").write_text(
+        'version = 1\\n'
+        '[columns]\\n'
+        'sku = "Новый артикул"\\n'
+        'required = ["Название", "Поставщик"]\\n'
+        '[comparison]\\n'
+        'price_drop_threshold = 25\\n',
+        encoding="utf-8",
+    )
+    (args.output_dir / "profile-future-version.toml").write_text(
+        'version = 2\\n'
+        '[columns]\\n'
+        'sku = "Будущий артикул"\\n',
+        encoding="utf-8",
+    )
+
     headers = ["Артикул продавца", "Штрихкод", "Цена"]
     write_workbook(
         args.output_dir / "template-original.xlsx",

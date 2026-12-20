@@ -4,6 +4,31 @@ A profile stores column mappings and catalog rules for a recurring client or wor
 
 Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.toml).
 
+## Schema lifecycle and migration policy
+
+Every profile must contain an integer `version`. Fluxus Lima currently supports **version 1 only**.
+Missing versions, booleans, floating-point values, zero/negative values and every unsupported version
+are rejected. Unknown keys are also rejected; they are never silently ignored.
+
+Version 1 is frozen. Do not add a new key, section, or meaning to a version-1 profile. A future
+schema change that affects accepted keys or interpretation must introduce a new integer version.
+The loader will continue to fail closed rather than guessing how an older or newer file should be
+interpreted.
+
+There is no automatic migration or downgrade today:
+
+- The visual editor imports only profiles supported by the installed application.
+- Export always writes the currently supported schema version (currently `version = 1`).
+- A profile with a missing or unsupported version is not rewritten or partially applied.
+- If a future version is introduced, an explicit, deterministic migration must be implemented and
+  tested before that version is accepted. Migration must preserve every supported setting or return
+  a clear error for settings that cannot be represented; it must never silently discard rules.
+- New schema versions require fixtures for each migrated source version, import/export round-trip
+  tests, and a documented compatibility note in the changelog and profile guide.
+
+Keep an untouched copy of a profile before changing application versions. Do not manually change
+the `version` number to make an unsupported profile load.
+
 ## Schema version 1
 
     version = 1
