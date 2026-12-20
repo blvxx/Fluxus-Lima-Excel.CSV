@@ -1,6 +1,6 @@
 # Fluxus Lima — development plan
 
-**Plan date:** 2026-12-19  
+**Plan date:** 2026-12-20  
 **Product boundary:** local-first catalog inspection plus a separate optional Team API alpha backend. The Team API is not hosted and does not add automatic cloud sync or seller-account integration.
 
 ## P0 — safe correction integrity
@@ -20,7 +20,7 @@
 - [x] Publish a CSV/XLSX compatibility matrix covering encoding, delimiter, sheet selection, formulas, merged cells, hidden sheets and workbook-protection boundaries.
 - [x] Add XLSX fixtures for merged table ranges, empty header slots and duplicate headers; retain CSV fixtures for missing/extra cells.
 - [x] Test XLSX ZIP member-count, per-entry and total uncompressed-size limits at the exact boundary and one unit beyond, with predictable errors.
-- [ ] Test formulas/cached values without recalculating or altering unsupported workbook metadata.
+- [x] Test XLSX cached formula values with a deliberately stale cache; prove audit does not recalculate formulas or modify source bytes.
 - [ ] Add realistic but synthetic marketplace-export fixtures and keep source license/provenance notes.
 
 ## P2 — operator experience

@@ -1,6 +1,6 @@
 # Fluxus Lima — project audit
 
-**Audit date:** 2026-12-19  
+**Audit date:** 2026-12-20  
 **Scope:** repository documentation, Python package layout, correction engine, local HTTP server, test suite and CI. Not an audit of marketplace APIs or official seller templates.
 
 ## Current shape
@@ -19,7 +19,7 @@ Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, sn
 
 ## Gaps and risks
 
-1. **Workbook compatibility:** a supported-input matrix is published. Merged ranges intersecting the selected catalog table are now rejected before parsing; title merges above an explicitly selected header row remain supported. Exact XLSX ZIP/resource boundaries are covered. Remaining evidence gaps include cached formula-value behavior and preservation of advanced workbook features.
+1. **Workbook compatibility:** a supported-input matrix is published. Merged ranges intersecting the selected catalog table are now rejected before parsing; title merges above an explicitly selected header row remain supported. Exact XLSX ZIP/resource boundaries are covered. Cached formula-value behavior is now covered by a synthetic regression test; preservation of advanced workbook features remains unverified.
 2. **Correction surface:** trim/replacement rules have formula-injection guards and stale-source checks. XLSX writes now fail closed when any worksheet contains formulas because cached calculation results may be lost by a workbook rewrite; future correction types need the same review.
 3. **Local HTTP hardening:** maintain Host/Origin/token checks, content-size limits and safe text rendering as UI features grow.
 4. **Usability:** the current UI handles several workflows; guided first-run, error recovery and accessibility should be validated on real browsers.
@@ -52,4 +52,4 @@ Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, sn
 
 ## Immediate focus
 
-Add a cached-formula-value fixture that proves read-only audit does not recalculate formulas; validate first-run recovery, keyboard/screen-reader accessibility, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before any Team API pilot with real customer data, arrange an independent multi-tenant security review and add invitation delivery, rate limiting, backup/restore drills, monitoring and scheduled cleanup. Complete signing/notarization and update-delivery work before treating desktop archives as production installers. Do not describe the product as marketplace-certified or release-ready until the remaining release and pilot gates have evidence.
+Validate first-run recovery, keyboard/screen-reader accessibility, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before any Team API pilot with real customer data, arrange an independent multi-tenant security review and add invitation delivery, rate limiting, backup/restore drills, monitoring and scheduled cleanup. Complete signing/notarization and update-delivery work before treating desktop archives as production installers. Do not describe the product as marketplace-certified or release-ready until the remaining release and pilot gates have evidence.

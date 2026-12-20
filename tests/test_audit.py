@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import pytest
@@ -591,3 +592,55 @@ def test_audit_does_not_duplicate_a_missing_category_already_reported_as_require
     )
 
     assert [issue.code for issue in report.issues] == ["missing_required_value"]
+
+
+
+def test_xlsx_audit_uses_cached_formula_values_without_recalculation_or_source_changes(
+    tmp_path,
+):
+    path = tmp_path / "cached-formula.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["SKU", "Price"])
+    sheet.append(["A-1", "=1+2"])
+    workbook.save(path)
+    workbook.close()
+
+    with ZipFile(path, "r") as source:
+        entries = [
+            (item, source.read(item.filename))
+            for item in source.infolist()
+        ]
+
+    namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    for index, (item, content) in enumerate(entries):
+        if item.filename != "xl/worksheets/sheet1.xml":
+            continue
+        worksheet = ET.fromstring(content)
+        cell = worksheet.find(f".//{{{namespace}}}c[@r='B2']")
+        assert cell is not None
+        cached_value = cell.find(f"{{{namespace}}}v")
+        assert cached_value is not None
+        # The saved cache intentionally disagrees with =1+2. Audit must use
+        # the value last stored by the spreadsheet application, not recalculate.
+        cached_value.text = "-10"
+        entries[index] = (
+            item,
+            ET.tostring(worksheet, encoding="utf-8", xml_declaration=True),
+        )
+        break
+    else:
+        raise AssertionError("Expected the generated workbook worksheet XML")
+
+    with ZipFile(path, "w") as target:
+        for item, content in entries:
+            target.writestr(item, content)
+
+    original_bytes = path.read_bytes()
+    report = audit_file(path)
+    codes = {issue.code for issue in report.issues}
+
+    assert report.rows_checked == 1
+    assert "negative_price" in codes
+    assert "invalid_price" not in codes
+    assert path.read_bytes() == original_bytes

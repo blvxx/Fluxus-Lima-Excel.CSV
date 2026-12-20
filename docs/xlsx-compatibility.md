@@ -17,6 +17,8 @@ Fluxus Lima is a local catalog inspection tool. The limits below are enforced by
 | Merged cells | The parser rejects merged ranges that intersect the selected header/data rectangle. Merges entirely above an explicitly selected header row (for example, a merged export title) are allowed. | Unmerge the data region in a separate working copy before catalog validation or correction preview. |
 | Hidden sheets and workbook features | Template preflight reports worksheet state; full preservation of charts, shapes, external connections, slicers and other advanced Excel objects is not guaranteed by the correction writer | Review corrected copies in the target spreadsheet application before use. Do not treat workbook protection as a security boundary. |
 
+A synthetic regression fixture deliberately stores a cached formula result that differs from the formula expression. The audit uses that saved result, does not recalculate the expression, and leaves the source workbook bytes unchanged. Cached values can be stale; recalculate and save the workbook in a spreadsheet application first when fresh formula results are required.
+
 ## Resource limits
 
 - Input file size: 25 MiB.
