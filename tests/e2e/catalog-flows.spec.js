@@ -127,3 +127,29 @@ test("initial workspace passes automated WCAG 2.1 AA checks", async ({ page }) =
 
   expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
 });
+
+
+
+test("rule builder and alternate workflow panels pass WCAG 2.1 AA checks", async ({ page }) => {
+  const scanVisiblePage = async (label) => {
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    const violations = results.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      targets: violation.nodes.map((node) => node.target),
+    }));
+    expect(violations, label + ": " + JSON.stringify(violations, null, 2)).toEqual([]);
+  };
+
+  await page.locator("#visual-rules > summary").click();
+  await expect(page.locator("#visual-rules")).toHaveAttribute("open", "");
+  await scanVisiblePage("expanded visual rules");
+
+  await page.locator('.task-card[data-mode="compare"]').click();
+  await scanVisiblePage("comparison workflow");
+
+  await page.locator('.task-card[data-mode="template"]').click();
+  await scanVisiblePage("template workflow");
+});
