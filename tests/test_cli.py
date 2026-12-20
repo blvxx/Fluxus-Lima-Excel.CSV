@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from fluxus_lima.cli import main
 
@@ -859,3 +860,37 @@ def test_cli_requires_explicit_template_audit_for_category_rules_in_profile(tmp_
 
     assert exit_code == 2
     assert "--audit-catalog" in capsys.readouterr().err
+
+
+
+def test_cli_runs_synthetic_marketplace_example_with_profile_and_redacts_values(tmp_path):
+    repository_root = Path(__file__).resolve().parents[1]
+    source = repository_root / "examples" / "synthetic_marketplace_export.csv"
+    profile = repository_root / "profiles" / "marketplace-example.toml"
+    output = tmp_path / "synthetic-report.json"
+
+    exit_code = main([
+        str(source),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(output),
+        "--fail-on", "never",
+    ])
+
+    assert exit_code == 0
+    report_text = output.read_text(encoding="utf-8")
+    report = json.loads(report_text)
+    codes = {issue["code"] for issue in report["issues"]}
+
+    assert {
+        "empty_sku",
+        "duplicate_sku",
+        "duplicate_barcode",
+        "negative_price",
+        "invalid_price",
+        "negative_stock",
+        "invalid_allowed_value",
+        "missing_category_required_value",
+    } <= codes
+    for private_value in ("DEMO-FUR-001", "SYNTH-BC-001", "Стул рабочий"):
+        assert private_value not in report_text

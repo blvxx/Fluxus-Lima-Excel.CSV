@@ -21,7 +21,7 @@
 - [x] Add XLSX fixtures for merged table ranges, empty header slots and duplicate headers; retain CSV fixtures for missing/extra cells.
 - [x] Test XLSX ZIP member-count, per-entry and total uncompressed-size limits at the exact boundary and one unit beyond, with predictable errors.
 - [x] Test XLSX cached formula values with a deliberately stale cache; prove audit does not recalculate formulas or modify source bytes.
-- [ ] Add realistic but synthetic marketplace-export fixtures and keep source license/provenance notes.
+- [x] Add a multi-category synthetic marketplace-style catalog with automated CLI coverage and explicit provenance/non-affiliation notes.
 
 ## P2 — operator experience
 

@@ -121,6 +121,14 @@ Reuse a client's rules with a TOML profile:
     fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml
     fluxus-lima before.csv --compare after.csv --profile profiles/marketplace-example.toml
 
+Run a fully synthetic, multi-category sample that demonstrates duplicates, invalid numeric
+values, category dictionaries, and conditional required fields:
+
+    fluxus-lima examples/synthetic_marketplace_export.csv --profile profiles/marketplace-example.toml --format markdown --fail-on never
+
+The sample is invented for this repository and is not an official Wildberries/Ozon export.
+See [example data provenance](examples/README.md).
+
 CLI options override profile column mappings and thresholds. Repeated `--required-column` options add to the profile's required fields; `--no-validate-gtin` explicitly disables GTIN validation from a profile. Profiles may define `[validation.allowed_values]` dictionaries and `[validation.category_rules]` conditional required-field rules. Category rules apply only to configured category values; unknown categories are skipped unless separately restricted by an allowed-values dictionary. Use `--category-column` to override the category mapping for one run. See the [profile guide](docs/profiles.md).
 
 Generate a standalone branded HTML report:

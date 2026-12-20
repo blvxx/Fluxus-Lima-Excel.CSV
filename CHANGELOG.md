@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add a documented synthetic multi-category marketplace-style CSV example and a CLI integration test for catalog rules and report redaction; the fixture is original demo data, not an official marketplace export.
+
 - Add an XLSX regression fixture proving read-only audit consumes saved cached formula values without recalculation or source modification.
 
 - Add an optional, separately deployed Team API alpha with OIDC authentication, PostgreSQL workspaces, role-based access, one-time invitations, bounded temporary uploads, privacy-reduced run history, Alembic migrations, and Docker Compose deployment. The backend is not hosted or security-reviewed; local workflows remain local-only.
