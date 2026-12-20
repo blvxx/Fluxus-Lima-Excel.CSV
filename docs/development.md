@@ -59,7 +59,7 @@ python -m twine check dist/*
 
 ### Browser end-to-end checks
 
-The Chromium suite exercises the actual loopback UI, not just its HTML structure. It covers the first-run and keyboard paths, catalog audit, two-file comparison, XLSX template preflight, report redaction, and the recoverable local-server error state. All inputs are generated synthetic fixtures.
+The Chromium suite exercises the actual loopback UI, not just its HTML structure. It covers the first-run and keyboard paths, catalog audit, two-file comparison, XLSX template preflight, report redaction, the recoverable local-server error state, and an automated axe-core WCAG 2.1 AA scan of the initial workspace. All inputs are generated synthetic fixtures.
 
 Install Node.js 22 or newer and run:
 

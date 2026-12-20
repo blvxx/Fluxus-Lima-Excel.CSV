@@ -47,7 +47,7 @@ Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, sn
 ## Completed release/PR gates
 
 - Full CI on the current main integration passed across the six Python/OS matrix jobs, including wheel packaging, Team-extra/migration smoke checks, Docker Compose validation and Team image build.
-- Added a dedicated Chromium browser workflow with generated synthetic fixtures for audit, snapshot comparison, XLSX template preflight, report redaction, keyboard navigation, validation focus, responsive layout and local-server recovery; its first run is pending.
+- Added a dedicated Chromium browser workflow with generated synthetic fixtures for audit, snapshot comparison, XLSX template preflight, report redaction, keyboard navigation, validation focus, responsive layout and local-server recovery. Five E2E scenarios pass; a WCAG 2.1 AA axe scan is now being added.
 - Windows and macOS desktop bundle jobs passed. The tagged GitHub Release workflow and SHA-256 checksum generation are present; no public release has been created because no `desktop-v*` tag has been pushed.
 - Stacked local-assistant/profile/mapping PRs #11–#14 and desktop/Team PRs #16, #17 and #23 were closed as superseded after confirming their feature areas are represented by current main. No stale branch was merged over main.
 

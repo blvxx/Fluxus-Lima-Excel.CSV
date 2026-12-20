@@ -1,5 +1,6 @@
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
+const { AxeBuilder } = require("@axe-core/playwright");
 
 const fixtures = path.join(process.cwd(), "test-results", "e2e-fixtures");
 
@@ -105,4 +106,24 @@ test("local server connection loss provides an actionable restart and reload act
   await expect(page.locator("#error-box")).toBeVisible();
   await expect(page.locator("#error-message")).toContainText("Запустите Fluxus Lima снова");
   await expect(page.locator("#reload-page")).toBeVisible();
+});
+
+
+
+test("initial workspace passes automated WCAG 2.1 AA checks", async ({ page }) => {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+
+  const violations = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    description: violation.description,
+    nodes: violation.nodes.map((node) => ({
+      target: node.target,
+      summary: node.failureSummary,
+    })),
+  }));
+
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
 });
