@@ -124,7 +124,7 @@ Reuse a client's rules with a TOML profile:
 Run a fully synthetic, multi-category sample that demonstrates duplicates, invalid numeric
 values, category dictionaries, and conditional required fields:
 
-    fluxus-lima examples/synthetic_marketplace_export.csv --profile profiles/marketplace-example.toml --format markdown --fail-on never
+    fluxus-lima examples/synthetic_marketplace_export.csv --profile profiles/marketplace-csv-example.toml --format markdown --fail-on never
 
 The sample is invented for this repository and is not an official Wildberries/Ozon export.
 See [example data provenance](examples/README.md).

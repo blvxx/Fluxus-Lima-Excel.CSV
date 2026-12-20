@@ -117,7 +117,7 @@ fluxus-lima catalog.xlsx --format json --output report.json
 недопустимые значения справочников и пропущенные характеристики:
 
 ```bash
-fluxus-lima examples/synthetic_marketplace_export.csv --profile profiles/marketplace-example.toml --format markdown --fail-on never
+fluxus-lima examples/synthetic_marketplace_export.csv --profile profiles/marketplace-csv-example.toml --format markdown --fail-on never
 ```
 
 Данные вымышлены и не копируют официальные выгрузки Wildberries/Ozon. См. [происхождение примеров](examples/README.md).

@@ -1,0 +1,31 @@
+# CSV-specific demo profile. No worksheet selection is used for CSV input.
+# Run: fluxus-lima examples/synthetic_marketplace_export.csv --profile profiles/marketplace-csv-example.toml
+
+version = 1
+
+[columns]
+sku = "Артикул продавца"
+barcode = "Штрихкод"
+price = "Цена"
+stock = "Остаток"
+category = "Категория"
+required = ["Название", "Категория"]
+
+[validation]
+validate_gtin = false
+
+[validation.allowed_values]
+"Категория" = ["Мебель", "Электроника", "Освещение"]
+"Цвет" = ["Белый", "Чёрный", "Серый"]
+
+[validation.category_rules]
+"Мебель" = ["Материал", "Цвет"]
+"Электроника" = ["Мощность", "Тип питания"]
+
+[comparison]
+price_drop_threshold = 35
+stock_drop_threshold = 70
+
+[report]
+brand_name = "Example Agency"
+accent_color = "#2563EB"

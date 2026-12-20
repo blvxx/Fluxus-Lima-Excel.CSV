@@ -866,7 +866,7 @@ def test_cli_requires_explicit_template_audit_for_category_rules_in_profile(tmp_
 def test_cli_runs_synthetic_marketplace_example_with_profile_and_redacts_values(tmp_path):
     repository_root = Path(__file__).resolve().parents[1]
     source = repository_root / "examples" / "synthetic_marketplace_export.csv"
-    profile = repository_root / "profiles" / "marketplace-example.toml"
+    profile = repository_root / "profiles" / "marketplace-csv-example.toml"
     output = tmp_path / "synthetic-report.json"
 
     exit_code = main([

@@ -4,7 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
-- Add a documented synthetic multi-category marketplace-style CSV example and a CLI integration test for catalog rules and report redaction; the fixture is original demo data, not an official marketplace export.
+- Add a documented synthetic multi-category marketplace-style CSV example, a CSV-specific TOML profile, and a CLI integration test for catalog rules and report redaction; the fixture is original demo data, not an official marketplace export.
 
 - Add an XLSX regression fixture proving read-only audit consumes saved cached formula values without recalculation or source modification.
 
