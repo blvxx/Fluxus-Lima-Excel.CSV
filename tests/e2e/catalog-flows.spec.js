@@ -103,6 +103,6 @@ test("local server connection loss provides an actionable restart and reload act
 
   await page.locator("#run-button").click();
   await expect(page.locator("#error-box")).toBeVisible();
-  await expect(page.locator("#error-message")).toContainText("перезапустите Fluxus Lima");
+  await expect(page.locator("#error-message")).toContainText("Запустите Fluxus Lima снова");
   await expect(page.locator("#reload-page")).toBeVisible();
 });
