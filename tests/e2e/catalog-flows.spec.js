@@ -164,7 +164,7 @@ test("profile import protects unsaved settings and exports a validated version-1
   const importProfile = page.locator("#profile-import-file");
   await importProfile.setInputFiles(path.join(fixtures, "profile-v1.toml"));
   await expect(page.locator("#profile-import-status")).toContainText("Профиль загружен");
-  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\\nКатегория");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\nКатегория");
   await expect(page.locator("#builder-category-column")).toHaveValue("Категория");
 
   await page.locator(".builder-advanced > summary").click();
@@ -185,7 +185,7 @@ test("profile import protects unsaved settings and exports a validated version-1
   page.once("dialog", (dialog) => dialog.accept());
   await importProfile.setInputFiles(path.join(fixtures, "profile-v1-replacement.toml"));
   await expect(page.locator("#profile-import-status")).toContainText("Профиль загружен");
-  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\\nПоставщик");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\nПоставщик");
   await expect(page.locator("#builder-category-column")).toHaveValue("");
 
   const downloadPromise = page.waitForEvent("download");
@@ -201,5 +201,5 @@ test("profile import protects unsaved settings and exports a validated version-1
   await importProfile.setInputFiles(path.join(fixtures, "profile-future-version.toml"));
   await expect(page.locator("#error-box")).toBeVisible();
   await expect(page.locator("#error-message")).toContainText("Profile version must be 1");
-  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\\nПоставщик");
+  await expect(page.locator("#builder-required-columns")).toHaveValue("Название\nПоставщик");
 });
