@@ -27,8 +27,8 @@
 
 - [x] Add a bilingual quick-start guide, workflow-specific missing-file focus, actionable local-server restart instructions, and a reload action.
 - [x] Add Chromium browser E2E coverage for audit, comparison, template preflight, report privacy, keyboard navigation, responsive width, and local-server recovery.
-- [ ] Resolve WCAG 2.1 AA findings from the axe-core scan and keep the scan green in CI.
-- [ ] Complete manual keyboard/screen-reader and narrow-screen acceptance on supported browsers; automated skip-link, live-region, and focus-indicator checks are in CI.
+- [x] Resolve initial and expanded-workflow WCAG 2.1 AA findings; keep axe-core scans green in Chromium CI for the initial workspace, expanded rule builder, comparison, and template screens.
+- [ ] Complete manual screen-reader acceptance on supported browsers and real-device narrow-screen acceptance; automated keyboard navigation, focus, live-region, responsive-width and WCAG 2.1 AA checks run in Chromium CI.
 - [ ] Improve profile comparison/export and document profile schema migration policy.
 - [x] Add optional, privacy-safe local history: explicit opt-in, no database creation by default, metadata-only SQLite records, 100-record cap, and user-controlled clearing.
 - [x] Add authenticated history endpoints and bilingual UI controls, with tests for opt-in state, filename/SKU exclusion, disabling and clearing.

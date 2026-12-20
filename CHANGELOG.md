@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Increase muted-text contrast across the local assistant, align the brand link's accessible name with visible text, and add axe-core WCAG 2.1 AA scans for the initial workspace, expanded rule builder, comparison and template workflows.
+
 - Add a dedicated Chromium end-to-end workflow for the local browser assistant, with synthetic CSV/XLSX fixtures covering audit, comparison, template preflight, report redaction, keyboard navigation, responsive layout, and local-server recovery; include an automated axe-core WCAG 2.1 AA scan.
 
 - Add bilingual first-run guidance, a keyboard skip link, visible focus states, file-selection announcements, focused validation errors, and a reload path with explicit local-server restart guidance.
