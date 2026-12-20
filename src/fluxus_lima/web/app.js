@@ -1777,6 +1777,7 @@
     latestAuditFile = mode === "audit" ? document.getElementById("audit-file").files[0] : null;
     latestProfileFile = mode === "audit" ? selectedProfile : null;
     latestRulesJson = mode === "audit" ? visualRules : null;
+    progress.setAttribute("aria-busy", "true");
     progress.classList.remove("hidden");
     resultSection.classList.add("hidden");
     document.getElementById("fixes-section").classList.add("hidden");
@@ -1795,6 +1796,7 @@
       showRequestError(error, "loadFailed");
     } finally {
       progress.classList.add("hidden");
+      progress.setAttribute("aria-busy", "false");
       runButton.disabled = false;
     }
   }
