@@ -22,6 +22,16 @@ All shells reuse the same application workflows. File parsing, audit rules, comp
 | Local persistence | Planned | Explicitly saved profiles and optional local history; no source catalog copies by default |
 | Team/cloud transport | Future optional edition | Authentication, tenant separation, job queue, retention and deletion policies |
 
+## First-run and accessibility support
+
+The landing screen includes a collapsible three-step quick-start guide, a skip-to-main-content link,
+and bilingual labels for navigation. File-selection announcements are exposed through polite live
+regions. Validation errors focus the relevant file input; request failures are announced in an alert.
+When the local server is unavailable, the UI explains that the launcher/terminal process must be
+restarted and offers a page reload action. Successful reports move keyboard focus to the report
+heading. These are automated markup/behavior safeguards; manual screen-reader and real-keyboard
+acceptance remains a separate release check.
+
 ## Current workflows
 
 ### Header inspection and guided mapping

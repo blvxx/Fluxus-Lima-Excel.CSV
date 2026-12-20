@@ -25,8 +25,9 @@
 
 ## P2 — operator experience
 
-- [ ] Improve first-run onboarding and workflow-specific recovery messages.
-- [ ] Add keyboard/screen-reader acceptance and narrow-screen browser checks.
+- [x] Add a bilingual quick-start guide, workflow-specific missing-file focus, actionable local-server restart instructions, and a reload action.
+- [ ] Complete manual keyboard/screen-reader acceptance on supported browsers.
+- [ ] Add screen-reader acceptance and narrow-screen browser checks; automated skip-link, live-region, and focus-indicator checks are in CI.
 - [ ] Improve profile comparison/export and document profile schema migration policy.
 - [x] Add optional, privacy-safe local history: explicit opt-in, no database creation by default, metadata-only SQLite records, 100-record cap, and user-controlled clearing.
 - [x] Add authenticated history endpoints and bilingual UI controls, with tests for opt-in state, filename/SKU exclusion, disabling and clearing.
