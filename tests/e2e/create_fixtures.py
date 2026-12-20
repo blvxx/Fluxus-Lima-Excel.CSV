@@ -61,6 +61,7 @@ def main() -> int:
         'version = 1\n'
         '[columns]\n'
         'sku = "Артикул"\n'
+        'category = "Категория"\n'
         'required = ["Название", "Категория"]\n'
         '[validation.allowed_values]\n'
         '"Цвет" = ["Белый", "Чёрный"]\n'
