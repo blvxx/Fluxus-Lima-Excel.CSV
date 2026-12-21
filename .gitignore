@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+.venv-demo/
 venv/
 build/
 dist/
@@ -12,6 +13,7 @@ dist/
 htmlcov/
 .DS_Store
 Thumbs.db
+demo-output/
 
 # Generated local template-preflight demo workbooks
 examples/template_original.xlsx
