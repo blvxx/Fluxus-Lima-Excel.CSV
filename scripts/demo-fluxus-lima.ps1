@@ -57,6 +57,9 @@ function Invoke-FluxusDemo {
     }
 
     if ($exitCode -eq 1) {
+        # A finding is the expected result for negative demo inputs; do not leak
+        # the CLI's non-zero status into the PowerShell script's final exit code.
+        $global:LASTEXITCODE = 0
         Write-Host "Expected validation findings were reported (exit code 1)." -ForegroundColor Yellow
     }
 }
