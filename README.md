@@ -6,10 +6,6 @@
 
 Fluxus Lima helps marketplace agencies, catalog managers, e-commerce teams, and 1C integrators catch data-quality problems before bulk uploads and identify risky changes between catalog exports.
 
-<!-- PROFILE_CARD_START -->
-<!-- Approved original 400x400 visual card. Add at assets/profile-card.webp without cropping or resizing. -->
-<!-- PROFILE_CARD_END -->
-
 The local edition is local-first: it does not connect to seller accounts, upload source files, or modify catalogs. A separate optional Team API pilot is documented below and is never started by local workflows.
 
 ## What it does today
