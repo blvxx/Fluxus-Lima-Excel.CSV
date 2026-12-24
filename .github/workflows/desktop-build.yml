@@ -104,7 +104,7 @@ jobs:
           grep -Fq "Bootloader Exception" "$RUNNER_TEMP/pyinstaller-copying.txt"
           grep -Fq "Apache License" "$RUNNER_TEMP/pyinstaller-copying.txt"
       - name: Upload desktop archive
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fluxus-lima-${{ runner.os }}
           path: release/*.zip
