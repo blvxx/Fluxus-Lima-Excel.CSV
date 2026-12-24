@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24  
 **Owner:** Fluxus Lima maintainers  
-**Target commit:** `a46109b85579813bc8484e8b1a4445f3bf2ff0fe` (initial file-safety implementation `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`; graceful-shutdown improvement `3b5cd41ff567ebd33c6eb863c3a6e2e54851f506`)  
+**Target commit:** `5b9b17815e0238119e2acf01c7ae37bef1a36fa3` (initial file-safety implementation `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`; graceful-shutdown improvement `3b5cd41ff567ebd33c6eb863c3a6e2e54851f506`)  
 **Priority:** P1  
 **Status:** Implementation and all executed platform checks complete; current-SHA macOS CI job remains queued
 
@@ -49,9 +49,9 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 
 ## Verification
 
-- Focused tests: Python 3.14 — 334 passed, 1 upstream Starlette/httpx deprecation warning; Python 3.11, 3.12, 3.13 and Windows Python 3.12 jobs also success.
+- Focused tests: Python 3.14 — 335 passed, 1 upstream Starlette/httpx deprecation warning; Python 3.11, 3.12, 3.13 and Windows Python 3.12 jobs also success.
 - Ruff: `All checks passed`.
-- CI: [run 51614836410](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836410) — Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo success; macOS job queued, not executed.
-- Browser E2E: [run 51614836285 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836285).
+- CI: [run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029) — Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo success on current test SHA; macOS job queued, not executed.
+- Browser E2E: [run 51615860973 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973).
 
 **Known limitation:** cleanup is guaranteed on normal return, handled error, KeyboardInterrupt in the request scope, and graceful server close after active handlers drain. No Python cleanup callback can be guaranteed after an OS-level forced kill or power loss; temporary files remain in a randomly named OS temporary directory, not beside the source workbook or in persistent app history. Current-SHA macOS verification remains pending.

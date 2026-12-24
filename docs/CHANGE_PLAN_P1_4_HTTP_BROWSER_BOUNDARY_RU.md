@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24  
 **Owner:** Fluxus Lima maintainers  
-**Target commit:** `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`  
+**Target commit:** `5b9b17815e0238119e2acf01c7ae37bef1a36fa3` (HTTP/browser implementation `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`)  
 **Priority:** P1  
 **Status:** Implemented; Linux/Windows CI and Browser E2E passed; macOS CI and desktop bundle remain queued
 
@@ -18,7 +18,7 @@ The local assistant is a loopback-only browser application. Its API must reject 
 - Keep the existing request size cap and return a bounded error before reading an oversized body.
 - Add X-Frame-Options to profile downloads and verify security headers on UI, assets, errors and downloads.
 - Remove the remaining innerHTML use by creating DOM text and line-break nodes.
-- Add a real Chromium regression using a malicious CSV header, plus Host/Origin/body-limit/logging tests.
+- Add a real Chromium regression using a malicious CSV header, plus Host/Origin/body-limit/logging and duplicate-header tests.
 
 **Out of scope:**
 - Exposing a remote/public API, adding CORS, or enabling LAN binding.
@@ -49,10 +49,10 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 
 ## Verification
 
-- Focused tests: Python 3.14 — 334 passed, 1 upstream Starlette/httpx deprecation warning; Linux Python 3.11–3.13 and Windows Python 3.12 success.
+- Focused tests: Python 3.14 — 335 passed, 1 upstream Starlette/httpx deprecation warning; Linux Python 3.11–3.13 and Windows Python 3.12 success.
 - Ruff: `All checks passed`.
-- CI: [run 51614836410](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836410) — Linux and Windows jobs plus Windows sales demo success; macOS Python 3.12 queued.
-- Browser E2E: [run 51614836285 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836285), 10 tests passed including DOM-XSS regression and axe accessibility checks.
+- CI: [run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029) — Linux and Windows jobs plus Windows sales demo success; macOS Python 3.12 queued.
+- Browser E2E: [run 51615860973 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973), 10 tests passed including DOM-XSS regression and axe accessibility checks.
 - Desktop bundles: [run 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496) — Windows bundle success; macOS bundle queued.
 
 **Remaining verification:** macOS CI and macOS desktop bundle have not run yet; queued jobs are not counted as passes.
