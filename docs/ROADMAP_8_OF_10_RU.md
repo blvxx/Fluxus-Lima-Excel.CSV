@@ -103,6 +103,8 @@
 - [ ] Проверить отсутствие секретов в репозитории, примерах и логах.
 - [ ] Проверить SBOM/лицензионные обязательства для desktop-компонентов до их распространения.
 
+**Evidence / статус P1.5 (24.12.2026):** добавлены weekly Dependabot updates для pip/npm/GitHub Actions/Docker, read-only workflow для аудита всех Python extras и Node E2E-зависимостей, Gitleaks scan Git history/worktree и CycloneDX Python SBOM. Единственный плавающий GitHub Action reference в Browser E2E закреплён полным SHA `949feb2413d6458794dcd2491c4babbbce0c15c1`; остальные Actions уже были закреплены по SHA. По текущему YAML review test/build/audit workflows имеют `contents: read`; `contents: write` остаётся только в отдельном publish job. Целевой SHA и результаты первого CI запуска будут добавлены после выполнения workflow. До этого не отмечать dependency/secret/SBOM checks завершёнными. Ограничения: коммитнутого `package-lock.json` пока нет; Gitleaks не сканирует старые GitHub Actions logs; SBOM Python environment не заменяет ручную проверку фактических Windows/macOS desktop archives и лицензий.
+
 ### 2.4 Локальная история и Team API
 
 - [ ] Проверить opt-in, metadata-only схему и запрет хранения filenames/SKU/cell values в локальной истории.
