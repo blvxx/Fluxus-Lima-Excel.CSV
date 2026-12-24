@@ -97,13 +97,19 @@
  
 ### 2.3 Зависимости и supply chain
 
-- [ ] Добавить автоматический dependency audit для Python-пакетов и зафиксировать политику устранения уязвимостей.
-- [ ] Проверить версии GitHub Actions и закрепить сторонние Actions на commit SHA, где это возможно.
-- [ ] Проверить permissions workflows по принципу минимальных полномочий.
-- [ ] Проверить отсутствие секретов в репозитории, примерах и логах.
-- [ ] Проверить SBOM/лицензионные обязательства для desktop-компонентов до их распространения.
+- [x] Добавить автоматический Python/Node dependency audit и документированную политику устранения уязвимостей.
+- [x] Закрепить все внешние GitHub Actions во всех workflow полными commit SHA и проверить используемые runtime.
+- [x] Проверить permissions workflows по принципу минимальных полномочий.
+- [x] Просканировать актуальное дерево репозитория и доступную Git-историю на секреты с помощью Gitleaks.
+- [ ] Проверить архивы исторических GitHub Actions logs и подключённые внешние хранилища на секреты.
+- [x] Сформировать и проверить CycloneDX SBOM для всех Python extras и отдельную SBOM desktop build environment.
+- [ ] Сформировать inventory/SBOM фактических Windows/macOS desktop archives и завершить проверку включённых hooks, лицензий и notice obligations до распространения.
 
-**Evidence / статус P1.5 (24.12.2026):** добавлены weekly Dependabot updates для pip/npm/GitHub Actions/Docker, read-only workflow для аудита всех Python extras и Node E2E-зависимостей, Gitleaks scan Git history/worktree и CycloneDX Python SBOM. Единственный плавающий GitHub Action reference в Browser E2E закреплён полным SHA `949feb2413d6458794dcd2491c4babbbce0c15c1`; остальные Actions уже были закреплены по SHA. По текущему YAML review test/build/audit workflows имеют `contents: read`; `contents: write` остаётся только в отдельном publish job. Целевой SHA и результаты первого CI запуска будут добавлены после выполнения workflow. До этого не отмечать dependency/secret/SBOM checks завершёнными. Ограничения: коммитнутого `package-lock.json` пока нет; Gitleaks не сканирует старые GitHub Actions logs; общая SBOM включает все extras. Дополнительно настроена отдельная SBOM для `. [desktop,desktop-build]`, совпадающая с extras в desktop build scripts; ни одна Python environment SBOM не заменяет проверку состава готовых Windows/macOS archives и их лицензий.
+**Evidence / статус P1.5 (24.12.2026):** automated controls verified на implementation SHA `781db6c837aa5b4911053f17a1c94ab304512b48`. [Supply chain run 51623228474](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51623228474) — все три job success: Python `pip-audit` проверил 72 внешние зависимости и сообщил 0 известных уязвимостей; Node audit сообщил 0 уязвимостей всех уровней; Gitleaks просканировал 760 коммитов и текущее дерево (`no leaks found`). [Browser E2E 51623228670](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51623228670) — success. [CI 51623228455](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51623228455) — Linux Python 3.11–3.14, Windows Python 3.12 и Windows demo success; macOS Python 3.12 job `159563988145` остаётся queued и не считается pass. Все внешние `uses:` во всех пяти workflow закреплены полными SHA; используется Node 24 runtime. `contents: write` остаётся только в отдельном release publish job.
+
+CycloneDX 1.6 artifacts: общая SBOM содержит 72 компонента; отдельная SBOM окружения `.[desktop,desktop-build]` — 12 компонентов и совпадает с extras в build scripts. Psycopg/Psycopg-binary с LGPL metadata относятся к `cloud` extra и отсутствуют в desktop SBOM. PyInstaller и hooks-contrib остаются частью desktop build tooling: для hooks нужно проверить конкретные файлы, реально попавшие в bundle. SBOM окружения не заменяет inventory готовых архивов и release-level license review.
+
+**Ограничения / открытые gates:** коммитнутого `package-lock.json` пока нет, поэтому Node dependency tree не полностью воспроизводимо; старые GitHub Actions log archives не просканированы; macOS CI job queued; фактические Windows/macOS archives и их включённые бинарные/hooks/license obligations ещё не проверены. Не закрывать эти пункты на основании SBOM build environment.
 
 ### 2.4 Локальная история и Team API
 
