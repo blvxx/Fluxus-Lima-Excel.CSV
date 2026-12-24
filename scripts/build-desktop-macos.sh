@@ -18,8 +18,8 @@ import importlib.metadata as metadata
 import ssl
 import sys
 
-if sys.version_info[:2] != (3, 12):
-    raise SystemExit(f"Expected CPython 3.12, got {sys.version.split()[0]}")
+if sys.version_info[:3] != (3, 12, 10):
+    raise SystemExit(f"Expected CPython 3.12.10, got {sys.version.split()[0]}")
 if ssl.OPENSSL_VERSION != "OpenSSL 3.0.16 11 Feb 2025":
     raise SystemExit(f"Review OpenSSL notice for: {ssl.OPENSSL_VERSION}")
 expected = {
@@ -30,6 +30,10 @@ expected = {
     "pyobjc-framework-security": "13.1",
     "pyobjc-framework-UniformTypeIdentifiers": "13.1",
     "pywebview": "6.2.1",
+    "pyinstaller": "6.22.3",
+    "openpyxl": "3.1.5",
+    "et-xmlfile": "2.0.0",
+    "proxy_tools": "0.1.0",
 }
 for package, version in expected.items():
     actual = metadata.version(package)
@@ -55,7 +59,7 @@ PY
 
 license_dir="$bundle/Contents/Resources/licenses"
 mkdir -p "$license_dir"
-for name in THIRD_PARTY_NOTICES_MACOS.txt MICROSOFT_WEBVIEW2_LICENSE.txt; do
+for name in THIRD_PARTY_NOTICES_MACOS.txt MICROSOFT_WEBVIEW2_LICENSE.txt PYINSTALLER_COPYING.txt; do
   source="licenses/$name"
   destination="$license_dir/$name"
   if [[ ! -f "$source" ]]; then
@@ -69,5 +73,10 @@ for name in THIRD_PARTY_NOTICES_MACOS.txt MICROSOFT_WEBVIEW2_LICENSE.txt; do
   fi
 done
 
-echo "Verified selected macOS notices and pinned runtime versions."
+if ! grep -Fq "Bootloader Exception" "$license_dir/PYINSTALLER_COPYING.txt" || ! grep -Fq "Apache License" "$license_dir/PYINSTALLER_COPYING.txt"; then
+  echo "PyInstaller bootloader/runtime-hook licensing text is incomplete." >&2
+  exit 1
+fi
+
+echo "Verified macOS runtime notices, PyInstaller licensing and pinned runtime versions."
 echo "Desktop app bundle created: $bundle"
