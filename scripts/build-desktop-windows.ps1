@@ -23,8 +23,8 @@ import sqlite3
 import ssl
 import sys
 
-if sys.version_info[:2] != (3, 12):
-    raise SystemExit(f"Expected CPython 3.12, got {sys.version.split()[0]}")
+if sys.version_info[:3] != (3, 12, 10):
+    raise SystemExit(f"Expected CPython 3.12.10, got {sys.version.split()[0]}")
 if ssl.OPENSSL_VERSION != "OpenSSL 3.0.16 11 Feb 2025":
     raise SystemExit(f"Review OpenSSL notice for: {ssl.OPENSSL_VERSION}")
 if sqlite3.sqlite_version != "3.49.1":
@@ -34,6 +34,12 @@ expected = {
     "clr_loader": "0.3.1",
     "cffi": "2.1.1",
     "pywebview": "6.2.1",
+    "pyinstaller": "6.22.3",
+    "openpyxl": "3.1.5",
+    "et-xmlfile": "2.0.0",
+    "proxy_tools": "0.1.0",
+    "pycparser": "3.12",
+    "pywin32-ctypes": "0.2.3",
 }
 for package, version in expected.items():
     actual = metadata.version(package)
@@ -59,9 +65,14 @@ foreach ($dll in $webviewDlls) {
     }
 }
 
+$libffiDlls = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter "libffi-8.dll")
+if ($libffiDlls.Count -ne 1) {
+    throw "Expected exactly one CPython libffi-8.dll in the Windows bundle."
+}
+
 $licenseDirectory = Join-Path $bundleRoot "licenses"
 New-Item -ItemType Directory -Force -Path $licenseDirectory | Out-Null
-foreach ($name in @("THIRD_PARTY_NOTICES.txt", "MICROSOFT_WEBVIEW2_LICENSE.txt")) {
+foreach ($name in @("THIRD_PARTY_NOTICES.txt", "MICROSOFT_WEBVIEW2_LICENSE.txt", "PYINSTALLER_COPYING.txt")) {
     $source = Join-Path (Get-Location) "licenses/$name"
     $destination = Join-Path $licenseDirectory $name
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
@@ -75,5 +86,5 @@ foreach ($name in @("THIRD_PARTY_NOTICES.txt", "MICROSOFT_WEBVIEW2_LICENSE.txt")
     }
 }
 
-Write-Host "Verified selected Windows notices and pinned runtime versions."
+Write-Host "Verified selected Windows notices, PyInstaller licensing and pinned runtime versions."
 Write-Host "Desktop bundle created: $bundle"
