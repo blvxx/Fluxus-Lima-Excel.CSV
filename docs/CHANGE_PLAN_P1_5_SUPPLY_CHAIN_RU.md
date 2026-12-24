@@ -59,6 +59,13 @@ A green application test suite alone does not establish that dependency advisori
 - [Browser E2E 51646215848](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215848) success. [CI 51646215913](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215913): Linux and Windows jobs success; macOS Python job queued. [Supply chain 51646215884](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215884): Python all-extras, Node audit, Gitleaks and Windows desktop SBOM/audit success; macOS desktop SBOM/audit queued.
 - macOS desktop build on the new notice checkpoint is still queued in run 51646215976. The previous macOS archive (artifact 17792421082 from run 51644083192) was inspected and contains CPython 3.12.10, PyObjC 13.1, OpenSSL 3.0.16 and WebView2 DLLs, but it predates the new Mac notice-copy logic. Do not mark the Mac notice/archive gate complete until a fresh Mac ZIP is inspected.
 
+### Evidence update — Windows archive and PyInstaller licensing
+
+- Desktop run [51647607213](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607213): Windows build and ZIP package completed successfully on code checkpoint `d859e6ce966c8e94346c0453d868ca3a697dc408`; macOS job remains queued.
+- Artifact 17793342763 was downloaded and the nested `FluxusLima-windows-x64.zip` inspected: 178 entries. All three required license files are present: Windows notices (48,325 bytes), Microsoft WebView2 license (1,514 bytes), and PyInstaller COPYING (33,252 bytes). The PyInstaller file contains Bootloader Exception and Apache License text.
+- The Windows bundle retained Bottle, PyWebView and vendored importlib_metadata license files. The build script pins CPython 3.12.10, pins selected package versions, confirms one `libffi-8.dll`, copies the notice files and checks source/destination hashes; the ZIP workflow rechecks final paths/content.
+- Browser E2E [51647607292](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607292) — success. CI [51647607283](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607283) remains in progress/queued across platform jobs. Supply chain [51647613319](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647613319): Node audit, Python all-extras audit and Gitleaks passed; Windows desktop SBOM/audit is in progress; macOS desktop SBOM/audit remains queued.
+
 ## Acceptance criteria
 
 - [x] Python all-extras dependency audit and policy completed; 72 dependencies, 0 known advisories.
@@ -74,7 +81,7 @@ A green application test suite alone does not establish that dependency advisori
 - [ ] Scan historical GitHub Actions log archives/external stores; not covered by Gitleaks workflow.
 - [ ] Add a committed npm lockfile after choosing a stable, deliberate resolution for the browser-test dependency tree.
 - [x] Add and verify the missing Python.NET 3.2.1 and clr_loader 0.3.1 MIT notices in the corrected Windows desktop archive; inspect the macOS archive to confirm these two packages are absent.
-- [x] Verify expanded selected Windows notices and separate WebView2 license in a freshly generated Windows archive (run 51646215976, artifact 17792419063).
+- [x] Verify expanded selected Windows notices, Microsoft WebView2 license and full PyInstaller COPYING in a freshly generated Windows archive (run 51647607213, artifact 17793342763).
 - [ ] Verify macOS-specific notices and WebView2 license in a freshly generated macOS archive after the queued job completes.
 - [ ] Complete the full Windows/macOS release-archive inventory and verify license/notice obligations for every bundled Python/native/runtime component and PyInstaller hook. Selected notices are not a complete license review.
 
@@ -86,6 +93,6 @@ A green application test suite alone does not establish that dependency advisori
 - Desktop bundles — Windows and macOS success; corrected archives inspected: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192
 - Previous Windows sample: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51620539849
 
-**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; macOS desktop build, macOS Python CI and macOS SBOM/audit for this checkpoint remain queued. Windows selected notice files are verified in the uploaded archive; Mac selected notice files are not yet verified in a fresh archive. Full native/runtime and PyInstaller-hook license inventory is incomplete and no legal sign-off is provided.
+**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; macOS desktop build, macOS Python CI and macOS SBOM/audit for this checkpoint remain queued. Windows selected notices and PyInstaller COPYING are verified in the uploaded archive; Mac selected notice files are not yet verified in a fresh archive. Full native/runtime, PYZ/frozen-module, hook provenance and Windows system-runtime license inventory is incomplete; no legal sign-off is provided.
 
 **Reviewer decision:** the narrow Windows notice fix is verified in the uploaded archive. Keep P1.5 open for the full archive inventory, queued macOS CI/SBOM, historical log coverage and Node dependency lockfile.

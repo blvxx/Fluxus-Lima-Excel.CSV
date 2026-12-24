@@ -76,3 +76,24 @@ Windows build script проверяет точные версии этих дв�
 - Mac runner в run 51646215976 остаётся queued; новый macOS archive с `THIRD_PARTY_NOTICES_MACOS.txt` и WebView2 license пока не получен. Предыдущий Mac archive из run 51644083192 (305 entries) служит только инвентаризационной выборкой, а не доказательством нового notice-кода.
 
 Полный system/native/PYZ/PyInstaller-hook license inventory остаётся открытым. Версия libffi для `libffi-8.dll` отдельно не установлена; selected notices не являются юридическим заключением.
+
+
+## Windows archive verification — CPython 3.12.10 and PyInstaller notices
+
+**Desktop workflow run:** [51647607213](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607213)  
+**Build code checkpoint:** `d859e6ce966c8e94346c0453d868ca3a697dc408`  
+**Windows artifact:** `fluxus-lima-Windows`, artifact ID `17793342763`. The downloaded artifact contains one nested `FluxusLima-windows-x64.zip`; the inner archive contains **178 entries**.
+
+The final nested archive was extracted and the following files were verified:
+
+| Path inside archive | Size | SHA-256 |
+|---|---:|---|
+| `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt` | 48,325 bytes | `37ad28bf1e2bd73fe835fd0dea84f3e84af9b47464050ef71fead44360acfe25` |
+| `FluxusLima/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt` | 1,514 bytes | `96873c140aefa71292889a6ce833cff5ac3f44473a153945bbf5a75d3a35708f` |
+| `FluxusLima/licenses/PYINSTALLER_COPYING.txt` | 33,252 bytes | `2f71515511f67e3102ae9ba0d3ec0d3a513295262dec1fa0ab0bb2e23e9f2a77` |
+
+The Windows script completed successfully with exact CPython **3.12.10** and pinned dependency checks. It asserts the presence of one `libffi-8.dll`, copies notices with SHA-256 verification, and the final ZIP job checks the required paths and contents. The PyInstaller file in the uploaded archive contains both **Bootloader Exception** and **Apache License** text. Bottle, PyWebView and vendored `importlib_metadata` license files also remain in their package locations.
+
+This closes the narrow Windows archive-notice checkpoint for the selected components. It does **not** close the full legal/native inventory: exact libffi DLL build provenance, Windows VC++/UCRT redistribution terms, complete PYZ/frozen-module inventory and all runtime-hook origins still require review.
+
+The macOS bundle job in run 51647607213 remains queued. Do not mark the Mac notice/archive gate complete until a fresh Mac ZIP from this code checkpoint is downloaded and inspected. The previous Mac artifact is an inventory sample only, not evidence for the current packaging logic.
