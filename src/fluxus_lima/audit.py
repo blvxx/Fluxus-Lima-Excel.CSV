@@ -367,7 +367,7 @@ def _load_xlsx(
             return [], [], ""
         if sheet_name:
             if sheet_name not in workbook.sheetnames:
-                raise ValueError(f"Selected worksheet was not found in the input workbook: {sheet_name}")
+                raise ValueError(f"Worksheet not found in the selected input workbook: {sheet_name}")
             sheet = workbook[sheet_name]
         else:
             sheet = workbook.worksheets[0]

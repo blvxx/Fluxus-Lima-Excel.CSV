@@ -676,6 +676,6 @@ def test_missing_worksheet_error_does_not_disclose_source_filename(tmp_path):
     with pytest.raises(ValueError) as error:
         audit_file(source, sheet_name="Missing Sheet")
 
-    assert "Selected worksheet was not found" in str(error.value)
+    assert "Worksheet not found" in str(error.value)
     assert filename_canary not in str(error.value)
     assert str(tmp_path) not in str(error.value)
