@@ -80,6 +80,9 @@
 - [ ] Проверить, что имена пользовательских файлов не используются как пути хранения.
 - [ ] Проверить, что исходники не меняются при любой ошибке.
 
+
+**Текущий checkpoint (24.12.2026):** изменения внесены в main: `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`, затем исправлены lint и ранняя проверка экстремального `max_row` в `7858ece01cb685471bcc21ce8cb4d8fc5b7a19c9` и `696a3e747d021d922c6fab6ff9918fc2bda3ddd3`. На SHA `696a3e7` прошли Python 3.11–3.14 на Linux, Python 3.12 на Windows и Windows sales demo; Browser E2E также прошёл ([CI run 51611032996](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51611032996), [Browser E2E 51611032894](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51611032894)). В Python 3.14 подтверждено `325 passed`, Ruff — `All checks passed`. macOS job в CI остаётся в очереди и не считается успешным; поэтому общий пункт 2.1 пока не отмечен завершённым. Это не заменяет требование полного CI на одном SHA из этапа 4.
+
 ### 2.2 Локальный HTTP и browser boundary
 
 - [ ] Проверить loopback-only binding и отказ от публичных bind-адресов.

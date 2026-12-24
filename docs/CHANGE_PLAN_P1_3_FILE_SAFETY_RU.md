@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-24  
 **Owner:** Fluxus Lima maintainers  
-**Target commit:** pending CI verification  
+**Target commit:** `696a3e747d021d922c6fab6ff9918fc2bda3ddd3` (initial implementation `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`)  
 **Priority:** P1  
-**Status:** In progress
+**Status:** Implementation and executed platform checks complete; current-SHA macOS CI job remains queued
 
 ## User problem
 
@@ -41,7 +41,7 @@ The local product processes untrusted CSV/XLSX exports. Malformed CSV quoting mu
 - [ ] Temporary upload directory is removed after success, ordinary exception and simulated cancellation.
 - [ ] Hostile POSIX/Windows filename strings cannot affect the storage path.
 - [ ] Malformed/hostile input failure leaves source bytes unchanged.
-- [ ] Focused tests, lint and CI pass.
+- [x] Focused tests and lint pass on executed platforms; Linux Python 3.11–3.14, Windows Python 3.12, Windows demo and Browser E2E green. macOS is not complete and is not counted as a pass.
 
 ## Rollback
 
@@ -49,7 +49,9 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 
 ## Verification
 
-- Focused tests: pending.
-- Ruff: pending.
-- CI: pending.
-- Browser E2E: pending.
+- Focused tests: Python 3.14 — 325 passed, 1 upstream Starlette/httpx deprecation warning; Python 3.11, 3.12, 3.13 and Windows Python 3.12 jobs also success.
+- Ruff: `All checks passed` on current SHA.
+- CI: [run 51611032996](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51611032996) — Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo success; macOS job queued, not executed.
+- Browser E2E: [run 51611032894 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51611032894).
+
+**Known limitation:** cleanup is guaranteed when the request scope exits normally, via exception or simulated KeyboardInterrupt. No Python cleanup callback can be guaranteed after an OS-level forced kill or power loss; temporary files remain in a randomly named OS temporary directory, not beside the source workbook or in persistent app history. Current macOS CI verification remains pending.
