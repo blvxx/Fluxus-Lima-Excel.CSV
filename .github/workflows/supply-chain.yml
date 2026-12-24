@@ -112,18 +112,109 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Prepare temporary report directory
+        run: mkdir -p "\${RUNNER_TEMP}/gitleaks"
+
       - name: Scan all fetched Git history
+        id: history-scan
+        continue-on-error: true
         env:
           GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
         run: |
+          set +e
           docker run --rm --platform linux/amd64 --network none \
-            --volume "${GITHUB_WORKSPACE}:/repo:ro" \
-            "$GITLEAKS_IMAGE" git --redact --log-opts="--all" /repo
+            --volume "\${GITHUB_WORKSPACE}:/repo:ro" \
+            --volume "\${RUNNER_TEMP}/gitleaks:/reports:rw" \
+            "$GITLEAKS_IMAGE" git --redact --report-format json \
+            --report-path /reports/history.json --log-opts="--all" /repo
+          scan_status=$?
+          if [ -f "\${RUNNER_TEMP}/gitleaks/history.json" ]; then
+            GITLEAKS_REPORT_PATH="\${RUNNER_TEMP}/gitleaks/history.json" \
+            GITLEAKS_SUMMARY_PATH="\${RUNNER_TEMP}/gitleaks/history-summary.json" \
+            python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(Path(os.environ["GITLEAKS_REPORT_PATH"]).read_text(encoding="utf-8"))
+          rows = report if isinstance(report, list) else report.get("findings", [])
+          safe = [
+              {
+                  "rule_id": row.get("RuleID"),
+                  "file": row.get("File"),
+                  "commit": row.get("Commit"),
+                  "line": row.get("StartLine"),
+              }
+              for row in rows
+          ]
+          Path(os.environ["GITLEAKS_SUMMARY_PATH"]).write_text(
+              json.dumps(safe, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(safe, ensure_ascii=False, indent=2))
+          PY
+          fi
+          echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
+          exit 0
 
       - name: Scan the checked-out repository files
+        id: worktree-scan
+        continue-on-error: true
         env:
           GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
         run: |
+          set +e
           docker run --rm --platform linux/amd64 --network none \
-            --volume "${GITHUB_WORKSPACE}:/repo:ro" \
-            "$GITLEAKS_IMAGE" dir --redact /repo
+            --volume "\${GITHUB_WORKSPACE}:/repo:ro" \
+            --volume "\${RUNNER_TEMP}/gitleaks:/reports:rw" \
+            "$GITLEAKS_IMAGE" dir --redact --report-format json \
+            --report-path /reports/worktree.json /repo
+          scan_status=$?
+          if [ -f "\${RUNNER_TEMP}/gitleaks/worktree.json" ]; then
+            GITLEAKS_REPORT_PATH="\${RUNNER_TEMP}/gitleaks/worktree.json" \
+            GITLEAKS_SUMMARY_PATH="\${RUNNER_TEMP}/gitleaks/worktree-summary.json" \
+            python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(Path(os.environ["GITLEAKS_REPORT_PATH"]).read_text(encoding="utf-8"))
+          rows = report if isinstance(report, list) else report.get("findings", [])
+          safe = [
+              {
+                  "rule_id": row.get("RuleID"),
+                  "file": row.get("File"),
+                  "commit": row.get("Commit"),
+                  "line": row.get("StartLine"),
+              }
+              for row in rows
+          ]
+          Path(os.environ["GITLEAKS_SUMMARY_PATH"]).write_text(
+              json.dumps(safe, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(safe, ensure_ascii=False, indent=2))
+          PY
+          fi
+          echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Upload redacted finding metadata
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: gitleaks-redacted-findings-\${{ github.sha }}
+          path: \${{ runner.temp }}/gitleaks/*-summary.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Fail when potential secrets are detected
+        if: always()
+        env:
+          HISTORY_EXIT_CODE: \${{ steps.history-scan.outputs.exit_code }}
+          WORKTREE_EXIT_CODE: \${{ steps.worktree-scan.outputs.exit_code }}
+        run: |
+          if [ "$HISTORY_EXIT_CODE" != "0" ] || [ "$WORKTREE_EXIT_CODE" != "0" ]; then
+            echo "::error::Gitleaks detected potential secrets or the scan could not complete. Inspect the redacted metadata artifact; do not copy secret values into logs."
+            exit 1
+          fi

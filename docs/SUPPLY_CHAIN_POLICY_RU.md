@@ -42,7 +42,7 @@ Python tooling для аудита закреплён по точным верс
 - Gitleaks CLI запускается из зафиксированного по digest официального контейнера.
 - Проверяется полный доступный Git history (\`--all\`) и текущее дерево файлов.
 - Репозиторий монтируется read-only; контейнер сканирования не получает сеть, GitHub token или другие credentials.
-- Вывод Gitleaks использует redaction. Не добавлять секреты в artifacts, test fixtures, issue bodies или workflow output.
+- Вывод Gitleaks использует redaction. В artifacts сохраняются только метаданные возможной находки (правило, путь, commit и строка), без secret/match fields. Не добавлять секреты в test fixtures, issue bodies или workflow output.
 - Если находка похожа на действующий ключ, считать его скомпрометированным: отозвать/ротировать у владельца, проверить использование, затем удалить из активных файлов. Удаление из Git history — отдельная согласованная операция, не обычный cleanup commit.
 - Этот workflow не сканирует архивы старых GitHub Actions logs и внешние системы хранения. Их проверка, а также доступность GitHub Secret Scanning/Dependabot alerts, остаются отдельным административным контролем.
 
