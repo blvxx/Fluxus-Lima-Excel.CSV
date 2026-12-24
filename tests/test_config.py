@@ -66,7 +66,7 @@ accent_color = "#12abEF"
         ("", "Profile version"),
         ("version = 0", "Profile version"),
         ("version = -1", "Profile version"),
-        ("version = 2", "Profile version"),
+        ("version = 3", "Profile version"),
         ("version = 99", "Profile version"),
         ("version = 1.0", "Profile version"),
         ("version = true", "Profile version"),
@@ -192,4 +192,58 @@ def test_rejects_more_than_one_hundred_category_rules(tmp_path):
     path.write_text("\n".join(lines), encoding="utf-8")
 
     with pytest.raises(ValueError, match="at most 100 categories"):
+        load_profile(path)
+
+
+
+def test_v1_profile_remains_readable_with_conservative_numeric_defaults(tmp_path):
+    path = tmp_path / "legacy-v1.toml"
+    path.write_text(
+        "version = 1\n[columns]\nsku = \"SKU\"\nprice = \"Price\"\n",
+        encoding="utf-8",
+    )
+
+    profile = load_profile(path)
+
+    assert profile.decimal_separator == "auto"
+    assert profile.group_separator == "auto"
+
+
+def test_v2_profile_loads_explicit_numeric_separators(tmp_path):
+    path = tmp_path / "european-v2.toml"
+    path.write_text(
+        "version = 2\n"
+        "[numbers]\n"
+        'decimal_separator = ","\n'
+        'group_separator = "."\n',
+        encoding="utf-8",
+    )
+
+    profile = load_profile(path)
+
+    assert profile.decimal_separator == ","
+    assert profile.group_separator == "."
+
+
+@pytest.mark.parametrize(
+    ("numbers", "message"),
+    [
+        ('decimal_separator = ";"', "decimal_separator"),
+        ('group_separator = ";"', "group_separator"),
+        ('decimal_separator = ","\ngroup_separator = ","', "different"),
+        ('unknown = true', "Unknown key"),
+    ],
+)
+def test_v2_profile_rejects_invalid_numeric_separator_settings(
+    tmp_path,
+    numbers,
+    message,
+):
+    path = tmp_path / "invalid-v2.toml"
+    path.write_text(
+        "version = 2\n[numbers]\n" + numbers + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises((TypeError, ValueError), match=message):
         load_profile(path)

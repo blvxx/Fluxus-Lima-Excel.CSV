@@ -70,6 +70,8 @@ def build_profile_toml(settings: Any) -> str:
         "sheet_name",
         "brand_name",
         "accent_color",
+        "decimal_separator",
+        "group_separator",
     }
     unknown = set(settings) - allowed_root_keys
     if unknown:
@@ -163,12 +165,29 @@ def build_profile_toml(settings: Any) -> str:
 
     price_drop_threshold = threshold("price_drop_threshold")
     stock_drop_threshold = threshold("stock_drop_threshold")
+    decimal_separator = settings.get("decimal_separator", "auto")
+    group_separator = settings.get("group_separator", "auto")
+    if not isinstance(decimal_separator, str) or decimal_separator not in {"auto", ",", "."}:
+        raise ValueError("Decimal separator must be automatic, comma, or period.")
+    if (
+        not isinstance(group_separator, str)
+        or group_separator not in {"auto", "none", "space", ",", ".", "'"}
+    ):
+        raise ValueError("Choose a supported thousands separator.")
+    if decimal_separator in {",", "."} and group_separator == decimal_separator:
+        raise ValueError("Decimal and thousands separators must be different.")
     sheet_name = _text(settings.get("sheet_name", ""), "The worksheet name", optional=True)
     brand_name = _text(settings.get("brand_name", ""), "The report brand name", optional=True)
     accent_color_raw = settings.get("accent_color", "")
     accent_color = validate_accent_color(accent_color_raw) if accent_color_raw else ""
 
-    lines = ["version = 1"]
+    lines = [
+        "version = 2",
+        "",
+        "[numbers]",
+        f"decimal_separator = {_toml_string(decimal_separator)}",
+        f"group_separator = {_toml_string(group_separator)}",
+    ]
     if columns or required or category_rules:
         lines.extend(["", "[columns]"])
         lines.extend(
@@ -254,4 +273,6 @@ def profile_to_editor_settings(filename: str) -> dict[str, Any]:
         "sheet_name": profile.sheet_name or "",
         "brand_name": profile.brand_name or "",
         "accent_color": profile.accent_color if profile.accent_color != DEFAULT_ACCENT_COLOR else "",
+        "decimal_separator": profile.decimal_separator,
+        "group_separator": profile.group_separator,
     }

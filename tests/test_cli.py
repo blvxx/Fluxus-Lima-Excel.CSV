@@ -545,7 +545,7 @@ def test_cli_combined_audit_reports_missing_data_sheet_without_aborting(tmp_path
     from openpyxl import Workbook
 
     template = tmp_path / "template.xlsx"
-    candidate = tmp_path / "filled.xlsx"
+    candidate = tmp_path / "PRIVATE-COMBINED-AUDIT-FILENAME-CANARY-91AB.xlsx"
     output = tmp_path / "preflight.json"
     workbook = Workbook()
     products = workbook.active
@@ -566,7 +566,9 @@ def test_cli_combined_audit_reports_missing_data_sheet_without_aborting(tmp_path
         "--output", str(output),
     ])
 
-    payload = json.loads(output.read_text(encoding="utf-8"))
+    report_text = output.read_text(encoding="utf-8")
+    payload = json.loads(report_text)
+    assert "PRIVATE-COMBINED-AUDIT-FILENAME-CANARY-91AB" not in report_text
     template_codes = {item["code"] for item in payload["template_preflight"]["issues"]}
     audit_codes = {item["code"] for item in payload["catalog_audit"]["issues"]}
     assert exit_code == 1
@@ -894,3 +896,58 @@ def test_cli_runs_synthetic_marketplace_example_with_profile_and_redacts_values(
     } <= codes
     for private_value in ("DEMO-FUR-001", "SYNTH-BC-001", "Стул рабочий"):
         assert private_value not in report_text
+
+
+
+def test_cli_applies_v2_numeric_profile_to_audit_and_comparison(tmp_path):
+    import json
+
+    profile = tmp_path / "numbers.toml"
+    profile.write_text(
+        "version = 2\n"
+        "[columns]\n"
+        'sku = "SKU"\n'
+        'price = "Price"\n'
+        'stock = "Stock"\n'
+        "[numbers]\n"
+        'decimal_separator = ","\n'
+        'group_separator = "."\n',
+        encoding="utf-8",
+    )
+
+    audit_source = tmp_path / "audit.csv"
+    audit_source.write_text(
+        "SKU;Price;Stock\nA-1;1,234;1.234\n",
+        encoding="utf-8",
+    )
+    audit_report = tmp_path / "audit-report.json"
+    audit_exit = main([
+        str(audit_source),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(audit_report),
+    ])
+    audit_payload = json.loads(audit_report.read_text(encoding="utf-8"))
+
+    assert audit_exit == 0
+    assert audit_payload["summary"]["errors"] == 0
+
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    comparison_report = tmp_path / "comparison-report.json"
+    baseline.write_text("SKU;Price;Stock\nA-1;2,000;1.234\n", encoding="utf-8")
+    candidate.write_text("SKU;Price;Stock\nA-1;1,000;1.234\n", encoding="utf-8")
+
+    comparison_exit = main([
+        str(baseline),
+        "--compare", str(candidate),
+        "--profile", str(profile),
+        "--format", "json",
+        "--output", str(comparison_report),
+        "--fail-on", "warning",
+    ])
+    comparison_payload = json.loads(comparison_report.read_text(encoding="utf-8"))
+
+    assert comparison_exit == 1
+    assert comparison_payload["review_flags"]["large_price_drop"] == 1
+    assert comparison_payload["summary"]["errors"] == 0

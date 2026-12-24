@@ -4,6 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Replace heuristic numeric separator guessing with a conservative parser that reports ambiguous values such as `1,234` and `1.234`; add version-2 TOML `[numbers]` settings for explicit decimal and thousands separators while continuing to read version-1 profiles.
 - Redact original source filenames and local paths from audit, comparison, template-preflight, and combined reports in JSON, Markdown, HTML, header-inspection responses, and file-validation errors. Use stable source-role labels; filename redaction remains enabled when confidential comparison cell values are explicitly included. Add cross-renderer and error-path regression tests.
 
 ### Engineering workflow and data safety

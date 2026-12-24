@@ -220,6 +220,25 @@
                     <input id="builder-stock-threshold" type="number" min="0.01" max="100" step="0.01">
                   </label>
                   <label class="builder-field">
+                    <span data-i18n="decimalSeparatorLabel">Десятичный разделитель</span>
+                    <select id="builder-decimal-separator">
+                      <option value="auto" data-i18n="separatorAuto">Автоматически — неоднозначные значения не угадывать</option>
+                      <option value="," data-i18n="decimalSeparatorComma">Запятая (,)</option>
+                      <option value="." data-i18n="decimalSeparatorDot">Точка (.)</option>
+                    </select>
+                  </label>
+                  <label class="builder-field">
+                    <span data-i18n="groupSeparatorLabel">Разделитель тысяч</span>
+                    <select id="builder-group-separator">
+                      <option value="auto" data-i18n="separatorAuto">Автоматически</option>
+                      <option value="none" data-i18n="groupSeparatorNone">Не использовать</option>
+                      <option value="space" data-i18n="groupSeparatorSpace">Пробел</option>
+                      <option value="," data-i18n="groupSeparatorComma">Запятая (,)</option>
+                      <option value="." data-i18n="groupSeparatorDot">Точка (.)</option>
+                      <option value="&#39;" data-i18n="groupSeparatorApostrophe">Апостроф (\u0027)</option>
+                    </select>
+                  </label>
+                  <label class="builder-field">
                     <span data-i18n="brandNameLabel">Название агентства для отчёта</span>
                     <input id="builder-brand-name" type="text" data-i18n-placeholder="brandNamePlaceholder" placeholder="Например: Example Agency">
                   </label>

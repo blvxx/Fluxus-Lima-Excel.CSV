@@ -140,6 +140,24 @@ def render_comparison_markdown(
             )
     else:
         summary.append("No candidate quality findings.")
+    summary.extend(["", "## Baseline numeric format checks", ""])
+    if report.baseline_numeric_issues:
+        summary.extend([
+            "| Row | Column | Severity | Code | Finding |",
+            "|---:|---|---|---|---|",
+        ])
+        for issue in report.baseline_numeric_issues[:200]:
+            summary.append(
+                f"| {issue.row} | {_escape_markdown(issue.column)} | "
+                f"{issue.severity} | {_escape_markdown(issue.code)} | "
+                f"{_escape_markdown(issue.message)} |"
+            )
+        if len(report.baseline_numeric_issues) > 200:
+            summary.append(
+                f"|  |  |  |  | {len(report.baseline_numeric_issues) - 200} findings omitted |"
+            )
+    else:
+        summary.append("No ambiguous numeric values were detected in the baseline.")
     summary.extend(["", "## Schema changes", ""])
     summary.append(
         "- **Added columns:** " + (", ".join(_escape_markdown(value) for value in report.added_columns) or "None")

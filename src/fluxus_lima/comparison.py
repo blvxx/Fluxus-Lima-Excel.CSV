@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -11,8 +11,10 @@ from . import __version__
 from .audit import (
     ALIASES,
     AuditReport,
+    Issue,
     _barcode_key,
     _find_column,
+    _parse_number,
     _number,
     audit_table,
     canonical_header_key,
@@ -53,6 +55,7 @@ class ComparisonReport:
     removed_columns: list[str]
     renamed_columns: list[str]
     review_flags: dict[str, int]
+    baseline_numeric_issues: list[Issue] = field(default_factory=list)
 
     @property
     def changed_rows(self) -> int:
@@ -60,7 +63,12 @@ class ComparisonReport:
 
     @property
     def error_count(self) -> int:
-        return self.ambiguous_baseline_skus + self.baseline_blank_sku_rows + self.candidate_quality.error_count
+        return (
+            self.ambiguous_baseline_skus
+            + self.baseline_blank_sku_rows
+            + len(self.baseline_numeric_issues)
+            + self.candidate_quality.error_count
+        )
 
     @property
     def warning_count(self) -> int:
@@ -95,6 +103,7 @@ class ComparisonReport:
                 "ambiguous_baseline_skus": self.ambiguous_baseline_skus,
                 "ambiguous_candidate_skus": self.ambiguous_candidate_skus,
                 "baseline_blank_sku_rows": self.baseline_blank_sku_rows,
+                "baseline_numeric_format_errors": len(self.baseline_numeric_issues),
                 "candidate_quality_errors": self.candidate_quality.error_count,
                 "candidate_quality_warnings": self.candidate_quality.warning_count,
                 "errors": self.error_count,
@@ -106,6 +115,7 @@ class ComparisonReport:
                 "renamed": self.renamed_columns,
             },
             "review_flags": self.review_flags,
+            "baseline_numeric_issues": [asdict(issue) for issue in self.baseline_numeric_issues],
             "candidate_quality": self.candidate_quality.to_dict(),
             "added_products": serialize(self.added),
             "removed_products": serialize(self.removed),
@@ -152,12 +162,18 @@ def _normalized_value(
     column: str,
     numeric_columns: set[str],
     barcode_columns: set[str],
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
 ) -> str:
     if value is None:
         return ""
     normalized_column = normalize_header(column)
     if normalized_column in numeric_columns:
-        number = _number(value)
+        number = _number(
+            value,
+            decimal_separator=decimal_separator,
+            group_separator=group_separator,
+        )
         if number is not None:
             return format(number.normalize(), "f")
     if normalized_column in barcode_columns:
@@ -184,12 +200,20 @@ def _changed_values(
     columns: list[str],
     numeric_columns: set[str],
     barcode_columns: set[str],
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
 ) -> list[str]:
     return [
         column
         for column in columns
-        if _normalized_value(old_values.get(column), column, numeric_columns, barcode_columns)
-        != _normalized_value(new_values.get(column), column, numeric_columns, barcode_columns)
+        if _normalized_value(
+            old_values.get(column), column, numeric_columns, barcode_columns,
+            decimal_separator, group_separator,
+        )
+        != _normalized_value(
+            new_values.get(column), column, numeric_columns, barcode_columns,
+            decimal_separator, group_separator,
+        )
     ]
 
 
@@ -211,6 +235,8 @@ def compare_files(
     allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
     category_column: str | None = None,
     category_rules: dict[str, list[str] | tuple[str, ...]] | None = None,
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
 ) -> ComparisonReport:
     """Compare two snapshots by unique SKU and flag potentially risky changes.
 
@@ -280,7 +306,36 @@ def compare_files(
         allowed_values=allowed_values,
         category_column=candidate_requested["category"],
         category_rules=category_rules,
+        decimal_separator=decimal_separator,
+        group_separator=group_separator,
     )
+
+    baseline_numeric_issues: list[Issue] = []
+    seen_numeric_indexes: set[int] = set()
+    for kind in ("price", "stock"):
+        column_index = baseline_indexes[kind]
+        if column_index is None or column_index in seen_numeric_indexes:
+            continue
+        seen_numeric_indexes.add(column_index)
+        for row_number, row in enumerate(base_rows, start=2):
+            value = row[column_index] if column_index < len(row) else None
+            if value is None or str(value).strip() == "":
+                continue
+            _, number_status = _parse_number(
+                value,
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
+            if number_status == "ambiguous":
+                baseline_numeric_issues.append(Issue(
+                    row_number,
+                    base_headers[column_index],
+                    "ambiguous_numeric_format",
+                    "error",
+                    "Number could be read as a decimal or thousands-grouped value. "
+                    "Set [numbers].decimal_separator and [numbers].group_separator "
+                    "in a version-2 TOML profile.",
+                ))
 
     base_columns = {canonical_header_key(column): column for column in base_headers}
     new_columns = {canonical_header_key(column): column for column in new_headers}
@@ -424,6 +479,8 @@ def compare_files(
             all_columns,
             numeric_columns,
             barcode_columns,
+            decimal_separator,
+            group_separator,
         )
         if not changed_columns:
             unchanged += 1
@@ -431,11 +488,19 @@ def compare_files(
 
         row_flags: list[str] = []
         old_price = (
-            _number(old_values.get(base_headers[base_price_idx]))
+            _number(
+                old_values.get(base_headers[base_price_idx]),
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
             if base_price_idx is not None else None
         )
         new_price = (
-            _number(new_values_raw.get(new_headers[new_price_idx]))
+            _number(
+                new_values_raw.get(new_headers[new_price_idx]),
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
             if new_price_idx is not None else None
         )
         if old_price is not None and new_price is not None and old_price > 0:
@@ -446,11 +511,19 @@ def compare_files(
                 add_flag("large_price_drop", row_flags)
 
         old_stock = (
-            _number(old_values.get(base_headers[base_stock_idx]))
+            _number(
+                old_values.get(base_headers[base_stock_idx]),
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
             if base_stock_idx is not None else None
         )
         new_stock = (
-            _number(new_values_raw.get(new_headers[new_stock_idx]))
+            _number(
+                new_values_raw.get(new_headers[new_stock_idx]),
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
             if new_stock_idx is not None else None
         )
         if old_stock is not None and new_stock is not None and old_stock > 0:
@@ -518,4 +591,5 @@ def compare_files(
         removed_columns=removed_columns,
         renamed_columns=renamed_columns,
         review_flags=flags,
+        baseline_numeric_issues=baseline_numeric_issues,
     )

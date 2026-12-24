@@ -7,7 +7,7 @@ import posixpath
 import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DecimalException, InvalidOperation
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -489,29 +489,147 @@ def _is_valid_gtin(value: str) -> bool | None:
     return expected_check_digit == int(digits[-1])
 
 
-def _number(value: Any) -> Decimal | None:
-    """Parse common decimal formats, including Russian comma decimals and grouped values."""
-    if value is None or isinstance(value, bool):
-        return None
-    text = str(value).strip().replace("\u00a0", "").replace(" ", "").replace("'", "")
+def _parse_number(
+    value: Any,
+    *,
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
+) -> tuple[Decimal | None, str]:
+    """Parse common numeric text without guessing ambiguous separators."""
+    if not isinstance(decimal_separator, str) or decimal_separator not in {"auto", ",", "."}:
+        raise ValueError("decimal_separator must be 'auto', ',' or '.'")
+    if (
+        not isinstance(group_separator, str)
+        or group_separator not in {"auto", "none", "space", ",", ".", "'"}
+    ):
+        raise ValueError("Unsupported group_separator")
+    if decimal_separator in {",", "."} and group_separator == decimal_separator:
+        raise ValueError("Decimal and grouping separators must be different")
+
+    if value is None:
+        return None, "empty"
+    if isinstance(value, bool):
+        return None, "invalid"
+    if not isinstance(value, str):
+        try:
+            number = Decimal(str(value))
+        except (InvalidOperation, ValueError):
+            return None, "invalid"
+        return (number, "valid") if number.is_finite() else (None, "invalid")
+
+    text = value.strip().replace("\u00a0", " ").replace("\u202f", " ")
     if not text:
-        return None
+        return None, "empty"
 
-    if "," in text and "." in text:
-        # The last separator is treated as the decimal separator; the other is grouping.
-        if text.rfind(",") > text.rfind("."):
-            text = text.replace(".", "").replace(",", ".")
-        else:
-            text = text.replace(",", "")
-    elif "," in text:
-        text = text.replace(",", ".")
+    # Parse the mantissa with the same separator policy so scientific notation
+    # cannot bypass the ambiguity guard.
+    if "e" in text.casefold():
+        if text.casefold().count("e") != 1:
+            return None, "invalid"
+        mantissa, exponent_text = text.casefold().split("e", 1)
+        if not re.fullmatch(r"[+-]?\d+", exponent_text):
+            return None, "invalid"
+        mantissa_number, status = _parse_number(
+            mantissa,
+            decimal_separator=decimal_separator,
+            group_separator=group_separator,
+        )
+        if status != "valid" or mantissa_number is None:
+            return None, status
+        try:
+            number = mantissa_number.scaleb(int(exponent_text))
+        except (DecimalException, ValueError):
+            return None, "invalid"
+        return (number, "valid") if number.is_finite() else (None, "invalid")
 
+    sign = ""
+    if text[:1] in {"+", "-"}:
+        sign, text = text[0], text[1:]
+    if not text:
+        return None, "invalid"
+
+    punctuation = {char for char in ",." if char in text}
+    decimal_char = None
+    if decimal_separator in {",", "."}:
+        if text.count(decimal_separator) > 1:
+            return None, "invalid"
+        if decimal_separator in text:
+            decimal_char = decimal_separator
+    elif len(punctuation) == 2:
+        decimal_char = max(punctuation, key=text.rfind)
+    elif len(punctuation) == 1:
+        char = next(iter(punctuation))
+        if text.count(char) == 1:
+            left, right = text.split(char, 1)
+            if (
+                group_separator == "auto"
+                and left.isdigit()
+                and right.isdigit()
+                and 1 <= len(left) <= 3
+                and len(right) == 3
+            ):
+                return None, "ambiguous"
+            if group_separator != char:
+                decimal_char = char
+
+    if decimal_char is not None:
+        if text.count(decimal_char) != 1:
+            return None, "invalid"
+        integer_text, fractional_text = text.split(decimal_char, 1)
+        if not fractional_text or not fractional_text.isdigit():
+            return None, "invalid"
+    else:
+        integer_text, fractional_text = text, None
+
+    marks = {mark for mark in (" ", "'", ",", ".") if mark in integer_text}
+    if len(marks) > 1:
+        return None, "invalid"
+    if marks:
+        mark = next(iter(marks))
+        allowed = (
+            group_separator == "auto"
+            or (group_separator == "space" and mark == " ")
+            or group_separator == mark
+        )
+        if not allowed:
+            return None, "invalid"
+        groups = integer_text.split(mark)
+        if (
+            not groups
+            or not groups[0].isdigit()
+            or not 1 <= len(groups[0]) <= 3
+            or any(not part.isdigit() or len(part) != 3 for part in groups[1:])
+        ):
+            return None, "invalid"
+        integer_digits = "".join(groups)
+    else:
+        if not integer_text.isdigit():
+            return None, "invalid"
+        integer_digits = integer_text
+
+    normalized = sign + integer_digits
+    if fractional_text is not None:
+        normalized += "." + fractional_text
     try:
-        number = Decimal(text)
+        number = Decimal(normalized)
     except InvalidOperation:
-        return None
-    return number if number.is_finite() else None
+        return None, "invalid"
+    return (number, "valid") if number.is_finite() else (None, "invalid")
 
+
+def _number(
+    value: Any,
+    *,
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
+) -> Decimal | None:
+    """Return a parsed Decimal, or None for empty, invalid, or ambiguous text."""
+    number, status = _parse_number(
+        value,
+        decimal_separator=decimal_separator,
+        group_separator=group_separator,
+    )
+    return number if status == "valid" else None
 
 def read_table(
     filename: str | Path,
@@ -557,6 +675,8 @@ def audit_file(
     allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
     category_column: str | None = None,
     category_rules: dict[str, list[str] | tuple[str, ...]] | None = None,
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
 ) -> AuditReport:
     path, headers, rows, sheet = read_table(
         filename, sheet_name=sheet_name, header_row=header_row
@@ -576,6 +696,8 @@ def audit_file(
         allowed_values=allowed_values,
         category_column=category_column,
         category_rules=category_rules,
+        decimal_separator=decimal_separator,
+        group_separator=group_separator,
     )
 
 
@@ -595,6 +717,8 @@ def audit_table(
     allowed_values: dict[str, list[str] | tuple[str, ...]] | None = None,
     category_column: str | None = None,
     category_rules: dict[str, list[str] | tuple[str, ...]] | None = None,
+    decimal_separator: str = "auto",
+    group_separator: str = "auto",
 ) -> AuditReport:
     """Audit an already-loaded table without reading the source file again."""
     issues = validate_headers(headers, path.name)
@@ -702,6 +826,7 @@ def audit_table(
 
     seen_skus: dict[str, list[int]] = defaultdict(list)
     seen_barcodes: dict[str, list[int]] = defaultdict(list)
+    ambiguous_numeric_cells: set[tuple[int, int]] = set()
 
     for row_number, row in enumerate(rows, start=first_data_row):
         if len(row) != len(headers):
@@ -807,8 +932,25 @@ def audit_table(
             value = _cell(row, column_index)
             if value is None or str(value).strip() == "":
                 continue
-            number = _number(value)
-            if number is None:
+            number, number_status = _parse_number(
+                value,
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
+            if number_status == "ambiguous":
+                cell_key = (row_number, column_index)
+                if cell_key not in ambiguous_numeric_cells:
+                    ambiguous_numeric_cells.add(cell_key)
+                    issues.append(Issue(
+                        row_number,
+                        headers[column_index],
+                        "ambiguous_numeric_format",
+                        "error",
+                        "Number could be read as a decimal or thousands-grouped value. "
+                        "Set [numbers].decimal_separator and [numbers].group_separator "
+                        "in a version-2 TOML profile.",
+                    ))
+            elif number is None:
                 issues.append(Issue(row_number, headers[column_index], f"invalid_{kind}",
                                     "error", f"{label} must be a valid number"))
             elif number < 0:

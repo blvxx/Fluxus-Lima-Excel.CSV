@@ -99,7 +99,9 @@
       templateFiles: "Выберите оригинальный шаблон и заполненный XLSX-файл.",
       fileTooBig: "Файл превышает лимит 25 МБ.", invalidProfile: "Профиль должен быть файлом .toml.",
       loadFailed: "Не удалось выполнить проверку.", serverUnavailable: "Локальное приложение не отвечает. Запустите Fluxus Lima снова через батник или терминал, затем перезагрузите страницу.",
-      invalidPrice: "Цена указана не числом.", negativePrice: "Цена не может быть отрицательной.",
+      invalidPrice: "Цена указана не числом.",
+      ambiguousNumericFormat: "Не удалось однозначно определить десятичный и тысячный разделители.",
+      negativePrice: "Цена не может быть отрицательной.",
       invalidStock: "Остаток указан не числом.", negativeStock: "Остаток не может быть отрицательным.",
       fractionalStock: "Остаток содержит дробное значение.", emptySku: "Не заполнен артикул товара.",
       duplicateSku: "Артикул повторяется в каталоге.", duplicateBarcode: "Штрихкод повторяется.",
@@ -125,6 +127,7 @@
       stockColumnRemoved: "В новой выгрузке отсутствует столбец остатков.",
       affected: "Затронуто товаров", expected: "Ожидалось", actual: "Получено",
       helpInvalidPrice: "Укажите числовую цену. Уберите символы валюты и проверьте разделитель дробной части.",
+      helpAmbiguousNumericFormat: "Значение вроде 1,234 может быть дробным числом или тысячным разделителем. В дополнительных параметрах профиля явно выберите десятичный и тысячный разделители, затем повторите проверку.",
       helpNegativePrice: "Проверьте цену и исправьте отрицательное значение, если это не предусмотренная скидка или служебное значение.",
       helpInvalidStock: "Укажите количество числом. Проверьте разделитель и посторонние символы.",
       helpNegativeStock: "Проверьте остаток по данным склада и исправьте отрицательное значение.",
@@ -217,6 +220,8 @@
       profileDiffCategories: "Правила по категориям",
       profileDiffCategoryColumn: "Столбец категории",
       profileDiffGtin: "Проверка контрольной цифры",
+      profileDiffDecimal: "Десятичный разделитель",
+      profileDiffGroup: "Разделитель тысяч",
       profileDiffPrice: "Порог снижения цены",
       profileDiffStock: "Порог снижения остатка",
       profileDiffSheet: "Лист Excel",
@@ -234,6 +239,16 @@
       profileColumnCategory: "категория",
       profileImportFailed: "Не удалось импортировать профиль.",
       profileAdvancedSettings: "Дополнительные параметры профиля",
+      decimalSeparatorLabel: "Десятичный разделитель",
+      groupSeparatorLabel: "Разделитель тысяч",
+      separatorAuto: "Автоматически — неоднозначные значения не угадывать",
+      decimalSeparatorComma: "Запятая (,)",
+      decimalSeparatorDot: "Точка (.)",
+      groupSeparatorNone: "Не использовать",
+      groupSeparatorSpace: "Пробел",
+      groupSeparatorComma: "Запятая (,)",
+      groupSeparatorDot: "Точка (.)",
+      groupSeparatorApostrophe: "Апостроф (\u0027)",
       validateGtinLabel: "Проверять контрольную цифру GTIN/EAN",
       sheetNameLabel: "Рабочий лист Excel",
       sheetNamePlaceholder: "Например: Товары",
@@ -362,7 +377,9 @@
       fileTooBig: "A file exceeds the 25 MB limit.", invalidProfile: "The profile must be a .toml file.",
       loadFailed: "The check could not be completed.",
       serverUnavailable: "The local app is not responding. Restart Fluxus Lima from its launcher or terminal, then reload this page.",
-      invalidPrice: "Price is not a valid number.", negativePrice: "Price cannot be negative.",
+      invalidPrice: "Price is not a valid number.",
+      ambiguousNumericFormat: "The decimal and thousands separators are ambiguous.",
+      negativePrice: "Price cannot be negative.",
       invalidStock: "Stock is not a valid number.", negativeStock: "Stock cannot be negative.",
       fractionalStock: "Stock contains a fractional value.", emptySku: "Product SKU is empty.",
       duplicateSku: "A SKU appears more than once in the catalog.", duplicateBarcode: "A barcode is duplicated.",
@@ -386,6 +403,7 @@
       stockColumnRemoved: "The stock column is missing from the new export.",
       affected: "Affected products", expected: "Expected", actual: "Actual",
       helpInvalidPrice: "Enter a numeric price. Remove currency symbols and check the decimal separator.",
+      helpAmbiguousNumericFormat: "A value such as 1,234 can mean a decimal or a thousands group. Set the decimal and thousands separators in the profile settings, then run the check again.",
       helpNegativePrice: "Verify the price and correct negative values unless they are an intentional business value.",
       helpInvalidStock: "Enter stock as a number. Check the decimal separator and remove unrelated characters.",
       helpNegativeStock: "Check the warehouse data and correct the negative stock value.",
@@ -479,6 +497,8 @@
       profileDiffCategories: "Category rules",
       profileDiffCategoryColumn: "Category column",
       profileDiffGtin: "GTIN/EAN check digits",
+      profileDiffDecimal: "Decimal separator",
+      profileDiffGroup: "Thousands separator",
       profileDiffPrice: "Price-drop threshold",
       profileDiffStock: "Stock-drop threshold",
       profileDiffSheet: "Excel worksheet",
@@ -496,6 +516,16 @@
       profileColumnCategory: "category",
       profileImportFailed: "The profile could not be imported.",
       profileAdvancedSettings: "Additional profile settings",
+      decimalSeparatorLabel: "Decimal separator",
+      groupSeparatorLabel: "Thousands separator",
+      separatorAuto: "Automatic — ambiguous values are not guessed",
+      decimalSeparatorComma: "Comma (,)",
+      decimalSeparatorDot: "Period (.)",
+      groupSeparatorNone: "Do not use",
+      groupSeparatorSpace: "Space",
+      groupSeparatorComma: "Comma (,)",
+      groupSeparatorDot: "Period (.)",
+      groupSeparatorApostrophe: "Apostrophe (\u0027)",
       validateGtinLabel: "Validate GTIN/EAN check digits",
       sheetNameLabel: "Excel worksheet",
       sheetNamePlaceholder: "For example: Products",
@@ -564,7 +594,8 @@
 
   const issueTranslations = {
     empty_sku: "emptySku", duplicate_sku: "duplicateSku", duplicate_barcode: "duplicateBarcode",
-    invalid_price: "invalidPrice", negative_price: "negativePrice", invalid_stock: "invalidStock",
+    invalid_price: "invalidPrice", ambiguous_numeric_format: "ambiguousNumericFormat",
+    negative_price: "negativePrice", invalid_stock: "invalidStock",
     negative_stock: "negativeStock", fractional_stock: "fractionalStock",
     missing_required_value: "missingRequired", missing_required_column: "missingRequiredColumn",
     invalid_allowed_value: "invalidAllowed", missing_allowed_values_column: "missingAllowedColumn",
@@ -593,7 +624,8 @@
   };
 
   const issueGuidance = {
-    invalid_price: "helpInvalidPrice", negative_price: "helpNegativePrice",
+    invalid_price: "helpInvalidPrice", ambiguous_numeric_format: "helpAmbiguousNumericFormat",
+    negative_price: "helpNegativePrice",
     invalid_stock: "helpInvalidStock", negative_stock: "helpNegativeStock",
     fractional_stock: "helpFractionalStock", empty_sku: "helpEmptySku",
     duplicate_sku: "helpDuplicateSku", duplicate_barcode: "helpDuplicateBarcode",
@@ -913,7 +945,9 @@
       stock_drop_threshold: optionalNumber("builder-stock-threshold"),
       sheet_name: document.getElementById("builder-sheet-name").value.trim(),
       brand_name: document.getElementById("builder-brand-name").value.trim(),
-      accent_color: document.getElementById("builder-accent-color").value.trim()
+      accent_color: document.getElementById("builder-accent-color").value.trim(),
+      decimal_separator: document.getElementById("builder-decimal-separator").value,
+      group_separator: document.getElementById("builder-group-separator").value
     };
   }
 
@@ -934,6 +968,8 @@
       || settings.validate_gtin
       || settings.price_drop_threshold !== null
       || settings.stock_drop_threshold !== null
+      || (settings.decimal_separator || "auto") !== "auto"
+      || (settings.group_separator || "auto") !== "auto"
       || Boolean(settings.sheet_name || settings.brand_name || settings.accent_color);
   }
 
@@ -1029,6 +1065,8 @@
     const scalarSettings = [
       ["price_drop_threshold", "profileDiffPrice", (value) => value == null ? t("profileDiffUnset") : `${value}%`],
       ["stock_drop_threshold", "profileDiffStock", (value) => value == null ? t("profileDiffUnset") : `${value}%`],
+      ["decimal_separator", "profileDiffDecimal", profileDiffValue],
+      ["group_separator", "profileDiffGroup", profileDiffValue],
       ["sheet_name", "profileDiffSheet", profileDiffValue],
       ["brand_name", "profileDiffBrand", profileDiffValue],
       ["accent_color", "profileDiffAccent", profileDiffValue]
@@ -1074,6 +1112,8 @@
     document.getElementById("builder-sheet-name").value = settings.sheet_name || "";
     document.getElementById("builder-brand-name").value = settings.brand_name || "";
     document.getElementById("builder-accent-color").value = settings.accent_color || "";
+    document.getElementById("builder-decimal-separator").value = settings.decimal_separator || "auto";
+    document.getElementById("builder-group-separator").value = settings.group_separator || "auto";
 
     importedProfileColumns = { ...(settings.columns || {}) };
     selectedColumnMappings = { ...importedProfileColumns };

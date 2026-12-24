@@ -32,6 +32,8 @@ def _profile_options(profile_path: Path | None) -> dict[str, Any]:
         "category_rules": dict(profile.category_rules),
         "price_drop_threshold": profile.price_drop_threshold,
         "stock_drop_threshold": profile.stock_drop_threshold,
+        "decimal_separator": profile.decimal_separator,
+        "group_separator": profile.group_separator,
     }
 
 
@@ -56,6 +58,8 @@ def audit_catalog(
         allowed_values=options["allowed_values"],
         category_column=overrides.get("category") or options["category_column"],
         category_rules=options["category_rules"],
+        decimal_separator=options["decimal_separator"],
+        group_separator=options["group_separator"],
     )
     payload = report.to_dict()
     return {
@@ -142,9 +146,17 @@ def compare_catalogs(
         category_rules=options["category_rules"],
         price_drop_threshold=options["price_drop_threshold"],
         stock_drop_threshold=options["stock_drop_threshold"],
+        decimal_separator=options["decimal_separator"],
+        group_separator=options["group_separator"],
     )
     payload = report.to_dict(include_values=False)
-    issues = list(payload["candidate_quality"]["issues"])
+    issues = [
+        *payload["candidate_quality"]["issues"],
+        *(
+            {**issue, "source": "baseline"}
+            for issue in payload.get("baseline_numeric_issues", [])
+        ),
+    ]
     flag_messages = {
         "price_became_zero": "A product price changed to zero.",
         "large_price_drop": "A product price dropped by the configured threshold or more.",
@@ -271,6 +283,8 @@ def preflight_template(
             allowed_values=options["allowed_values"],
             category_column=options["category_column"],
             category_rules=options["category_rules"],
+            decimal_separator=options["decimal_separator"],
+            group_separator=options["group_separator"],
         )
 
     payload = json.loads(render_template_audit_json(report, catalog_report))

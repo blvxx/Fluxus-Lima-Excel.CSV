@@ -235,3 +235,60 @@ def test_header_inspection_does_not_return_the_original_filename(tmp_path):
     assert "filename" not in result
     assert filename_canary not in serialized
     assert result["columns"] == ["SKU", "Price"]
+
+
+
+def test_template_preflight_uses_numeric_profile_for_catalog_audit(tmp_path):
+    profile = tmp_path / "numbers.toml"
+    profile.write_text(
+        "version = 2\n"
+        "[columns]\n"
+        'sku = "SKU"\n'
+        'price = "Price"\n'
+        "[numbers]\n"
+        'decimal_separator = ","\n'
+        'group_separator = "."\n',
+        encoding="utf-8",
+    )
+    template = tmp_path / "template.xlsx"
+    candidate = tmp_path / "filled.xlsx"
+
+    for path, rows in (
+        (template, [["SKU", "Price"]]),
+        (candidate, [["SKU", "Price"], ["A-1", "1,234"]]),
+    ):
+        workbook = Workbook()
+        products = workbook.active
+        products.title = "Товары"
+        for row in rows:
+            products.append(row)
+        workbook.create_sheet("Инструкция")
+        workbook.save(path)
+        workbook.close()
+
+    result = preflight_template(template, candidate, profile_path=profile)
+
+    assert result["summary"]["structure_matches"] is True
+    assert result["summary"]["catalog_errors"] == 0
+    assert "ambiguous_numeric_format" not in {
+        issue["code"] for issue in result["issues"]
+    }
+
+
+
+def test_compare_catalogs_surfaces_ambiguous_numeric_values_from_both_snapshots(tmp_path):
+    baseline = tmp_path / "before.csv"
+    candidate = tmp_path / "after.csv"
+    baseline.write_text("SKU;Price\nA-1;1,234\n", encoding="utf-8")
+    candidate.write_text("SKU;Price\nA-1;1.234\n", encoding="utf-8")
+
+    result = compare_catalogs(baseline, candidate)
+
+    ambiguous = [
+        issue for issue in result["issues"]
+        if issue["code"] == "ambiguous_numeric_format"
+    ]
+    assert result["summary"]["errors"] == 2
+    assert len(ambiguous) == 2
+    assert [issue.get("source") for issue in ambiguous].count("baseline") == 1
+    assert len(result["payload"]["baseline_numeric_issues"]) == 1

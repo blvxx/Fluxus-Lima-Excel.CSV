@@ -88,8 +88,14 @@ def test_visual_profile_builder_rejects_invalid_settings(settings, error):
         build_profile_toml(settings)
 
 
-def test_visual_profile_builder_supports_an_empty_profile():
-    assert build_profile_toml({}) == "version = 1\n"
+def test_visual_profile_builder_supports_an_empty_profile(tmp_path):
+    document = build_profile_toml({})
+    assert document.startswith("version = 2\n\n[numbers]\n")
+    profile_path = tmp_path / "empty-v2.toml"
+    profile_path.write_text(document, encoding="utf-8")
+    profile = load_profile(profile_path)
+    assert profile.decimal_separator == "auto"
+    assert profile.group_separator == "auto"
 
 
 def test_visual_profile_builder_enforces_text_and_collection_limits():
@@ -143,9 +149,43 @@ def test_imported_profile_preserves_advanced_settings_when_rebuilt(tmp_path):
     assert rebuilt.sheet_name == "Товары"
     assert rebuilt.brand_name == "Example Agency"
     assert rebuilt.accent_color == "#123ABC"
+    assert rebuilt.decimal_separator == "auto"
+    assert rebuilt.group_separator == "auto"
 
 
 def load_profile_from_text_for_test(document, tmp_path):
     path = tmp_path / "rebuilt.toml"
     path.write_text(document, encoding="utf-8")
     return load_profile(path)
+
+
+
+def test_visual_profile_builder_exports_explicit_numeric_separators(tmp_path):
+    document = build_profile_toml({
+        "columns": {"sku": "SKU", "price": "Price"},
+        "decimal_separator": ",",
+        "group_separator": ".",
+    })
+    path = tmp_path / "european-profile.toml"
+    path.write_text(document, encoding="utf-8")
+
+    profile = load_profile(path)
+
+    assert 'version = 2' in document
+    assert '[numbers]' in document
+    assert profile.decimal_separator == ","
+    assert profile.group_separator == "."
+    assert profile.price_column == "Price"
+
+
+@pytest.mark.parametrize(
+    ("settings", "message"),
+    [
+        ({"decimal_separator": ";"}, "Decimal separator"),
+        ({"group_separator": ";"}, "thousands separator"),
+        ({"decimal_separator": ",", "group_separator": ","}, "must be different"),
+    ],
+)
+def test_visual_profile_builder_rejects_invalid_numeric_separators(settings, message):
+    with pytest.raises(ValueError, match=message):
+        build_profile_toml(settings)

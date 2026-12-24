@@ -192,7 +192,7 @@ def _process_form(
             raise ValueError("Visual profile settings could not be read.") from exc
         profile_content = build_profile_toml(settings).encode("utf-8")
         if route == "/api/profile/export":
-            if profile_content == b"version = 1\n":
+            if profile_content == build_profile_toml({}).encode("utf-8"):
                 raise ValueError("Add at least one rule or column mapping before downloading a profile.")
             return ProfileArtifact(profile_content)
         profile = directory / "visual-profile.toml"

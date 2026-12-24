@@ -486,3 +486,59 @@ def test_comparison_reports_redact_source_filenames_even_with_values_opted_in(tm
     assert payload["privacy"]["source_filenames_included"] is False
     assert all(baseline_canary not in item for item in rendered_reports)
     assert all(candidate_canary not in item for item in rendered_reports)
+
+
+
+def test_comparison_reports_ambiguous_numbers_in_both_snapshots(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Price;Stock\nA-1;1,234;10\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Price;Stock\nA-1;1.234;10\n",
+    )
+
+    report = compare_files(baseline, candidate)
+    payload = report.to_dict()
+
+    assert report.error_count == 2
+    assert [(issue.row, issue.column) for issue in report.baseline_numeric_issues] == [
+        (2, "Price")
+    ]
+    assert [
+        (issue.row, issue.column, issue.code)
+        for issue in report.candidate_quality.issues
+    ] == [(2, "Price", "ambiguous_numeric_format")]
+    assert payload["summary"]["baseline_numeric_format_errors"] == 1
+    assert payload["summary"]["candidate_quality_errors"] == 1
+
+    from fluxus_lima.html_reports import render_comparison_html
+
+    markdown = render_comparison_markdown(report)
+    html = render_comparison_html(report)
+    assert "ambiguous_numeric_format" in markdown
+    assert "ambiguous_numeric_format" in html
+
+
+def test_comparison_uses_explicit_profile_number_format_for_matching_and_alerts(tmp_path):
+    baseline = write_csv(
+        tmp_path / "before.csv",
+        "SKU;Price;Stock\nA-1;2,000;1.234\n",
+    )
+    candidate = write_csv(
+        tmp_path / "after.csv",
+        "SKU;Price;Stock\nA-1;1,000;1.234\n",
+    )
+
+    report = compare_files(
+        baseline,
+        candidate,
+        decimal_separator=",",
+        group_separator=".",
+    )
+
+    assert report.baseline_numeric_issues == []
+    assert report.candidate_quality.error_count == 0
+    assert report.review_flags["large_price_drop"] == 1
+    assert report.changed_rows == 1

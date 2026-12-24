@@ -6,7 +6,7 @@ This guide explains where a change belongs and the shortest path to validate it.
 
 | Path | Responsibility |
 |---|---|
-| `src/fluxus_lima/audit.py` | CSV/XLSX reading, header detection, catalog validation and column suggestions |
+| `src/fluxus_lima/audit.py` | CSV/XLSX reading, header detection, conservative numeric parsing, catalog validation and column suggestions |
 | `src/fluxus_lima/comparison.py` | Snapshot matching and change/risk flags |
 | `src/fluxus_lima/template_preflight.py` | XLSX workbook and template structure comparison |
 | `src/fluxus_lima/config.py` | TOML profile parsing and validation |
@@ -27,7 +27,7 @@ Keep business rules in the Python core. CLI and web UI should call the same appl
 1. Write down a synthetic input, expected finding, and important non-finding case.
 2. Implement the check in `audit.py` or a focused domain module. Use a stable issue code and avoid placing the bad cell value in the report.
 3. Add a focused test in the matching `tests/test_*.py` file. Include boundary cases such as blank cells, numeric zero, malformed input, and duplicate identifiers where relevant.
-4. Confirm the result appears consistently in the structured report and existing renderers. Update a renderer only if the schema needs a new presentation detail.
+4. Confirm the result appears consistently in the structured report and existing renderers. For numeric rules, test both CSV and XLSX, including ambiguous separator patterns and an explicit version-2 profile. Update a renderer only if the schema needs a new presentation detail.
 5. Update the CLI/profile/UI only when the check needs explicit options or user configuration.
 6. Document assumptions and whether the result is an error or a review heuristic.
 

@@ -57,6 +57,12 @@ def main() -> int:
         "E2E-PRIVATE-COMPARE-SKU;400;10;E2E Private Compare Item\n",
     )
 
+    write_csv(
+        args.output_dir / "numeric-ambiguous.csv",
+        "SKU;Price;Stock\n"
+        "E2E-NUMERIC-SKU;1,234;1.234\n",
+    )
+
     (args.output_dir / "profile-v1.toml").write_text(
         'version = 1\n'
         '[columns]\n'
@@ -87,7 +93,7 @@ def main() -> int:
         encoding="utf-8",
     )
     (args.output_dir / "profile-future-version.toml").write_text(
-        'version = 2\n'
+        'version = 3\n'
         '[columns]\n'
         'sku = "Будущий артикул"\n',
         encoding="utf-8",

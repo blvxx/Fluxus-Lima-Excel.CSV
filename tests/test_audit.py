@@ -108,16 +108,49 @@ def test_empty_header_name_is_reported(tmp_path):
     assert report.error_count == 1
 
 
-def test_locale_number_parsing():
+def test_locale_number_parsing_is_conservative_and_explicit():
     from decimal import Decimal
 
-    from fluxus_lima.audit import _number
+    from fluxus_lima.audit import _number, _parse_number
 
     assert _number("1 234,56") == Decimal("1234.56")
     assert _number("1.234,56") == Decimal("1234.56")
     assert _number("1,234.56") == Decimal("1234.56")
-    assert _number("1,234") == Decimal("1.234")
+    assert _number("1234") == Decimal("1234")
+    assert _number("0") == Decimal("0")
+    assert _number("-12,50") == Decimal("-12.50")
+    assert _number("1.2e3") == Decimal("1.2E+3")
+    assert _number("1e 3") is None
+    assert _parse_number("1.234e3") == (None, "ambiguous")
     assert _number("NaN") is None
+    assert _number("not-a-number") is None
+    assert _parse_number("1,234") == (None, "ambiguous")
+    assert _parse_number("1.234") == (None, "ambiguous")
+
+    # An explicit European-style profile interprets comma as decimal and
+    # period as thousands separator; no locale inference remains.
+    assert _number(
+        "1,234",
+        decimal_separator=",",
+        group_separator=".",
+    ) == Decimal("1.234")
+    assert _number(
+        "1.234",
+        decimal_separator=",",
+        group_separator=".",
+    ) == Decimal("1234")
+    assert _number(
+        "1.234,56",
+        decimal_separator=",",
+        group_separator=".",
+    ) == Decimal("1234.56")
+
+    # An explicit US-style profile uses the inverse separator roles.
+    assert _number(
+        "1,234.56",
+        decimal_separator=".",
+        group_separator=",",
+    ) == Decimal("1234.56")
 
 
 def test_corrupt_xlsx_returns_a_clear_error(tmp_path):
@@ -679,3 +712,71 @@ def test_missing_worksheet_error_does_not_disclose_source_filename(tmp_path):
     assert "Worksheet not found" in str(error.value)
     assert filename_canary not in str(error.value)
     assert str(tmp_path) not in str(error.value)
+
+
+def test_audit_marks_ambiguous_numeric_values_in_csv_and_respects_profile(tmp_path):
+    path = tmp_path / "ambiguous.csv"
+    path.write_text(
+        "SKU;Price;Stock\n"
+        "A-1;1,234;1.234\n"
+        "A-2;0;0\n",
+        encoding="utf-8",
+    )
+
+    automatic = audit_file(path)
+    ambiguous = [issue for issue in automatic.issues if issue.code == "ambiguous_numeric_format"]
+    assert {(issue.row, issue.column) for issue in ambiguous} == {
+        (2, "Price"),
+        (2, "Stock"),
+    }
+    assert automatic.error_count == 2
+
+    explicit = audit_file(
+        path,
+        decimal_separator=",",
+        group_separator=".",
+    )
+    assert not any(issue.code == "ambiguous_numeric_format" for issue in explicit.issues)
+    assert not any(issue.code == "invalid_price" for issue in explicit.issues)
+    assert not any(issue.code == "invalid_stock" for issue in explicit.issues)
+
+
+def test_audit_marks_ambiguous_numeric_values_in_xlsx_and_respects_profile(tmp_path):
+    path = tmp_path / "ambiguous.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Products"
+    sheet.append(["SKU", "Price", "Stock"])
+    sheet.append(["A-1", "1,234", "1.234"])
+    workbook.save(path)
+    workbook.close()
+
+    automatic = audit_file(path)
+    assert {issue.code for issue in automatic.issues} == {"ambiguous_numeric_format"}
+
+    explicit = audit_file(
+        path,
+        decimal_separator=",",
+        group_separator=".",
+    )
+    assert explicit.error_count == 0
+    assert explicit.warning_count == 0
+
+
+
+def test_audit_reports_one_numeric_ambiguity_when_price_and_stock_share_a_column(tmp_path):
+    path = tmp_path / "shared-number-column.csv"
+    path.write_text(
+        "SKU;Value\nA-1;1,234\n",
+        encoding="utf-8",
+    )
+
+    report = audit_file(
+        path,
+        price_column="Value",
+        stock_column="Value",
+    )
+
+    ambiguous = [issue for issue in report.issues if issue.code == "ambiguous_numeric_format"]
+    assert len(ambiguous) == 1
+    assert (ambiguous[0].row, ambiguous[0].column) == (2, "Value")

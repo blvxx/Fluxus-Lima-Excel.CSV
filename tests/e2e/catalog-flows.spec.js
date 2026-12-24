@@ -53,6 +53,31 @@ test("catalog audit uploads a CSV, displays findings and keeps cell values priva
   expect(reportText).not.toContain("E2E Private Audit Item");
 });
 
+test("ambiguous numeric separators are reported until the profile declares their meaning", async ({ page }) => {
+  await page.locator("#audit-file").setInputFiles(path.join(fixtures, "numeric-ambiguous.csv"));
+  await expect(page.locator("#mapping-panel")).toBeVisible();
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#findings-list")).toContainText(
+    "Не удалось однозначно определить десятичный и тысячный разделители."
+  );
+  await expect(page.locator("#findings-list")).toContainText(
+    "В дополнительных параметрах профиля явно выберите десятичный и тысячный разделители"
+  );
+
+  await page.locator("#visual-rules > summary").click();
+  await page.locator(".builder-advanced > summary").click();
+  await page.locator("#builder-decimal-separator").selectOption(",");
+  await page.locator("#builder-group-separator").selectOption(".");
+
+  await page.locator("#run-button").click();
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#findings-list")).not.toContainText(
+    "Не удалось однозначно определить десятичный и тысячный разделители."
+  );
+});
+
 test("snapshot comparison uploads two exports and detects a material price drop", async ({ page }) => {
   await page.locator('.task-card[data-mode="compare"]').click();
   await page.locator("#baseline-file").setInputFiles(path.join(fixtures, "before.csv"));
@@ -157,7 +182,7 @@ test("rule builder and alternate workflow panels pass WCAG 2.1 AA checks", async
 
 
 
-test("profile import protects unsaved settings and exports a validated version-1 round trip", async ({ page }) => {
+test("profile import protects unsaved settings and exports a validated version-2 numeric-format round trip", async ({ page }) => {
   await page.locator("#visual-rules > summary").click();
   await expect(page.locator("#visual-rules")).toHaveAttribute("open", "");
 
@@ -195,15 +220,27 @@ test("profile import protects unsaved settings and exports a validated version-1
   await expect(page.locator("#builder-required-columns")).toHaveValue("Название\nПоставщик");
   await expect(page.locator("#builder-category-column")).toHaveValue("");
 
+  await page.locator("#builder-decimal-separator").selectOption(",");
+  await page.locator("#builder-group-separator").selectOption(".");
+
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#download-profile").click();
   const download = await downloadPromise;
   const exportedPath = path.join(fixtures, "profile-exported.toml");
   await download.saveAs(exportedPath);
   const exported = await fs.readFile(exportedPath, "utf-8");
-  expect(exported).toContain("version = 1");
+  expect(exported).toContain("version = 2");
+  expect(exported).toContain("[numbers]");
+  expect(exported).toContain('decimal_separator = ","');
+  expect(exported).toContain('group_separator = "."');
   expect(exported).toContain('sku = "Новый артикул"');
   expect(exported).toContain('required = ["Название", "Поставщик"]');
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await importProfile.setInputFiles(exportedPath);
+  await expect(page.locator("#profile-import-status")).toContainText("Профиль загружен");
+  await expect(page.locator("#builder-decimal-separator")).toHaveValue(",");
+  await expect(page.locator("#builder-group-separator")).toHaveValue(".");
 
   await importProfile.setInputFiles(path.join(fixtures, "profile-future-version.toml"));
   await expect(page.locator("#error-box")).toBeVisible();

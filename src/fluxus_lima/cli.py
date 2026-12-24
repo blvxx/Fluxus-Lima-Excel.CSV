@@ -207,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
         stock_column = args.stock_column or profile.stock_column
         category_column = args.category_column or profile.category_column
         category_rules = dict(profile.category_rules)
+        decimal_separator = profile.decimal_separator
+        group_separator = profile.group_separator
         if category_column and not category_rules:
             raise ValueError("--category-column requires [validation.category_rules] in the profile")
         required_columns = _resolved_required_columns(profile, args.required_column)
@@ -266,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 if candidate_sheet is None:
                     catalog_report = AuditReport(
-                        source=args.input.name,
+                        source="Catalog input",
                         sheet=audit_sheet,
                         rows_checked=0,
                         columns=[],
@@ -288,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     if audit_header_row is None:
                         catalog_report = AuditReport(
-                            source=args.input.name,
+                            source="Catalog input",
                             sheet=candidate_sheet.name,
                             rows_checked=0,
                             columns=[],
@@ -316,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
                             allowed_values=allowed_values,
                             category_column=category_column,
                             category_rules=category_rules,
+                            decimal_separator=decimal_separator,
+                            group_separator=group_separator,
                         )
                 if args.format == "json":
                     content = render_template_audit_json(report, catalog_report)
@@ -375,6 +379,8 @@ def main(argv: list[str] | None = None) -> int:
                 allowed_values=allowed_values,
                 category_column=category_column,
                 category_rules=category_rules,
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
             )
             if args.format == "json":
                 content = render_comparison_json(report, include_values=args.include_values)
@@ -414,6 +420,8 @@ def main(argv: list[str] | None = None) -> int:
                 allowed_values=allowed_values,
                 category_column=category_column,
                 category_rules=category_rules,
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
             )
             if args.format == "json":
                 content = render_json(report)

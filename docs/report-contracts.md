@@ -7,6 +7,7 @@ This document records compatibility expectations for machine-readable reports. T
 - JSON uses UTF-8-compatible Unicode output and includes `tool: "Fluxus Lima"` and the package `version`.
 - `summary.errors`, `summary.warnings`, and `summary.total_issues` count findings, not unique rows or products.
 - Each issue has a stable machine-readable `code`, `severity` (`error` or `warning`), a row number where applicable, a column/sheet where applicable, and a human-readable `message`.
+- `ambiguous_numeric_format` is an error used when a text number can be interpreted as either a decimal or a thousands-grouped value. The original cell value is not copied into the finding.
 - Do not include raw cell contents, identifiers, or original source filenames in ordinary reports. Use stable role labels (for example, `Catalog input`, `Baseline catalog`, and `Filled workbook`) plus row/column references and issue codes to point users to source data.
 - User-facing file-validation errors must not echo user-supplied source filenames or local filesystem paths. Keep the error actionable by describing the file role and the required correction.
 - Treat additions to report keys as generally compatible; renames, removals, type changes, and privacy behavior changes require explicit review and regression tests.
@@ -23,7 +24,7 @@ Produced by `ComparisonReport.to_dict()` and `render_comparison_json()`.
 
 Top-level fields include `mode: "comparison"`, baseline/candidate role labels, `summary`, `columns`, `review_flags`, `candidate_quality`, added/removed/updated product change arrays, and `privacy`. The baseline and candidate values are always the stable labels `Baseline catalog` and `Candidate catalog`, never original filenames. By default, serialized changes omit SKU, `before`, and `after`. `include_values=True` is a CLI opt-in for confidential cell values; it never opts in to filename disclosure and must never be passed from the web API.
 
-The comparison `summary` has workflow-specific counts (added, removed, updated, unchanged, ambiguous identifiers, candidate quality findings, errors and warnings). Do not assume its `total_issues` matches the audit schema.
+The comparison `summary` has workflow-specific counts (added, removed, updated, unchanged, ambiguous identifiers, baseline numeric format errors, candidate quality findings, errors and warnings). Baseline numeric ambiguity is exposed in `baseline_numeric_issues`; candidate numeric ambiguity remains in `candidate_quality.issues`. Do not assume its `total_issues` matches the audit schema.
 
 ## Template preflight
 

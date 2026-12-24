@@ -392,7 +392,10 @@ def test_visual_profile_export_returns_reusable_toml_artifact(tmp_path):
     )
 
     assert isinstance(result, ProfileArtifact)
-    assert b"version = 1" in result.content
+    assert b"version = 2" in result.content
+    assert b"[numbers]" in result.content
+    assert b'decimal_separator = "auto"' in result.content
+    assert b'group_separator = "auto"' in result.content
     assert '"Цвет"'.encode() in result.content
     assert '["Белый", "Чёрный"]'.encode() in result.content
 
@@ -582,6 +585,8 @@ def test_process_form_imports_a_toml_profile_into_editable_settings(tmp_path):
     assert settings["sheet_name"] == "Товары"
     assert settings["brand_name"] == "Example Agency"
     assert settings["accent_color"] == "#123ABC"
+    assert settings["decimal_separator"] == "auto"
+    assert settings["group_separator"] == "auto"
 
 
 def test_process_form_rejects_import_of_invalid_toml_profile(tmp_path):
@@ -824,3 +829,83 @@ def test_upload_validation_errors_do_not_disclose_original_filename(tmp_path):
             )
         assert expected_message in str(error.value)
         assert filename_canary not in str(error.value)
+
+
+
+def test_visual_numeric_settings_are_used_for_audit_and_snapshot_comparison(tmp_path):
+    rules = {
+        "columns": {"sku": "SKU", "price": "Price", "stock": "Stock"},
+        "decimal_separator": ",",
+        "group_separator": ".",
+    }
+    audited = _process_form(
+        "/api/audit",
+        {
+            "file": UploadedPart(
+                "file",
+                "catalog.csv",
+                b"SKU;Price;Stock\nA-1;1,234;1.234\n",
+            ),
+            "rules": json.dumps(rules),
+        },
+        tmp_path,
+    )
+    assert audited["summary"]["errors"] == 0
+    assert not any(
+        issue["code"] == "ambiguous_numeric_format"
+        for issue in audited["issues"]
+    )
+
+    compared = _process_form(
+        "/api/compare",
+        {
+            "baseline": UploadedPart(
+                "baseline",
+                "before.csv",
+                b"SKU;Price;Stock\nA-1;2,000;1.234\n",
+            ),
+            "candidate": UploadedPart(
+                "candidate",
+                "after.csv",
+                b"SKU;Price;Stock\nA-1;1,000;1.234\n",
+            ),
+            "rules": json.dumps(rules),
+        },
+        tmp_path,
+    )
+    assert compared["summary"]["updated"] == 1
+    assert compared["payload"]["review_flags"]["large_price_drop"] == 1
+    assert compared["payload"]["baseline_numeric_issues"] == []
+    assert compared["payload"]["candidate_quality"]["summary"]["errors"] == 0
+
+
+def test_visual_profile_import_and_export_round_trip_numeric_settings(tmp_path):
+    result = _process_form(
+        "/api/profile/import",
+        {
+            "profile": UploadedPart(
+                "profile",
+                "european.toml",
+                (
+                    'version = 2\n'
+                    '[numbers]\n'
+                    'decimal_separator = ","\n'
+                    'group_separator = "."\n'
+                ).encode(),
+            )
+        },
+        tmp_path,
+    )
+    assert result["settings"]["decimal_separator"] == ","
+    assert result["settings"]["group_separator"] == "."
+
+    artifact = _process_form(
+        "/api/profile/export",
+        {
+            "rules": json.dumps(result["settings"]),
+        },
+        tmp_path,
+    )
+    assert b'version = 2' in artifact.content
+    assert b'decimal_separator = ","' in artifact.content
+    assert b'group_separator = "."' in artifact.content

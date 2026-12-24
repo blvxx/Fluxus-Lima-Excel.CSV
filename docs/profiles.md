@@ -6,19 +6,19 @@ Start with [profiles/marketplace-example.toml](../profiles/marketplace-example.t
 
 ## Schema lifecycle and migration policy
 
-Every profile must contain an integer `version`. Fluxus Lima currently supports **version 1 only**.
+Every profile must contain an integer `version`. Fluxus Lima supports **versions 1 and 2**.
 Missing versions, booleans, floating-point values, zero/negative values and every unsupported version
 are rejected. Unknown keys are also rejected; they are never silently ignored.
 
-Version 1 is frozen. Do not add a new key, section, or meaning to a version-1 profile. A future
-schema change that affects accepted keys or interpretation must introduce a new integer version.
-The loader will continue to fail closed rather than guessing how an older or newer file should be
-interpreted.
+Version 1 is frozen and remains readable. Do not add a new key, section, or meaning to a version-1
+profile. Version 2 adds an optional `[numbers]` section for explicit numeric separators. Future schema
+changes that affect accepted keys or interpretation must introduce a new integer version. The loader
+fails closed rather than guessing how an unsupported profile should be interpreted.
 
 There is no automatic migration or downgrade today:
 
 - The visual editor imports only profiles supported by the installed application.
-- Export always writes the currently supported schema version (currently `version = 1`).
+- Export writes the current schema (`version = 2`). Existing version-1 profiles continue to load and are not rewritten on disk; their numeric parsing uses the conservative `auto` policy unless exported again.
 - A profile with a missing or unsupported version is not rewritten or partially applied.
 - If a future version is introduced, an explicit, deterministic migration must be implemented and
   tested before that version is accepted. Migration must preserve every supported setting or return
@@ -94,6 +94,26 @@ Use `--category-column` to override the profile's category-column mapping for on
 
 Profiles are limited to 256 KiB and are parsed with Python's standard-library TOML parser. No code execution, external dependency, network access, or dynamic plugin loading is involved.
 
+## Schema version 2 — numeric formats
+
+Version 2 supports all version-1 settings plus this optional table:
+
+    version = 2
+
+    [numbers]
+    decimal_separator = ","
+    group_separator = "."
+
+`decimal_separator` accepts `auto`, `,`, or `.`. `group_separator` accepts `auto`, `none`, `space`, `,`, `.`, or `'`. Explicit decimal and grouping separators must differ.
+
+For a European-style export, the example above means `1,234` is 1.234 and `1.234` is 1234. For a US-style export, use `decimal_separator = "."` and `group_separator = ","`.
+
+The default `auto` mode is deliberately conservative:
+- Unambiguous forms such as `1 234,56`, `1.234,56`, `1,234.56`, and `1234` are parsed.
+- A single comma or period followed by exactly three digits (for example `1,234` or `1.234`) is reported as `ambiguous_numeric_format`. Fluxus Lima does not guess whether it is a decimal or a thousands group.
+- Set both separators in a version-2 profile and rerun the check. The same settings are used by audit, snapshot comparison, and the catalog audit inside template preflight.
+- Version-1 profiles remain readable, but now use the same safe `auto` behavior; if an older workflow depended on interpreting `1,234` as a decimal, set the intended separators in the visual editor and export a version-2 profile.
+
 ## Use a profile
 
     fluxus-lima catalog.xlsx --profile profiles/marketplace-example.toml
@@ -113,12 +133,12 @@ Comparison thresholds from the profile are used unless the corresponding command
 
 The browser editor validates a TOML file before applying it. When custom settings already exist, the
 replacement confirmation includes a field-level summary of changed column mappings, required fields,
-allowed-value dictionaries, category rules, thresholds, worksheet selection, and report branding.
+allowed-value dictionaries, category rules, thresholds, numeric separators, worksheet selection, and report branding.
 Long lists are shortened in the confirmation so the summary stays readable.
 
 Cancel keeps the current unsaved editor settings. Confirming replaces the profile-backed settings as
 a whole; the editor does not partially merge profiles or silently discard unknown schema fields.
-Export still writes the version supported by the installed application.
+Export writes version 2, including the numeric separator settings. Importing a version-1 profile sets both numeric separators to `auto`; exporting it creates a version-2 copy without modifying the original file.
 
 ## Privacy and portability
 
