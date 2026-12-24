@@ -978,3 +978,109 @@ def test_request_temporary_directory_is_cleaned_on_return_error_and_cancellation
 
     assert len(created_directories) == 1
     assert not created_directories[0].exists()
+
+
+
+def test_graceful_server_shutdown_waits_for_upload_cleanup(tmp_path, monkeypatch):
+    process_started = threading.Event()
+    release_process = threading.Event()
+    request_finished = threading.Event()
+    close_started = threading.Event()
+    close_finished = threading.Event()
+    temporary_paths = []
+    request_result = {}
+
+    def fake_process(_route, _fields, directory):
+        temporary_paths.append(directory)
+        (directory / "synthetic-upload.csv").write_bytes(b"synthetic-only")
+        process_started.set()
+        if not release_process.wait(timeout=5):
+            raise TimeoutError("test did not release the synthetic request")
+        return {"mode": "test"}
+
+    monkeypatch.setattr(webapp_module, "_process_form", fake_process)
+    original_tempdir = webapp_module.tempfile.TemporaryDirectory
+
+    def tempdir_in_test_root(*args, **kwargs):
+        kwargs["dir"] = tmp_path
+        return original_tempdir(*args, **kwargs)
+
+    monkeypatch.setattr(
+        webapp_module.tempfile,
+        "TemporaryDirectory",
+        tempdir_in_test_root,
+    )
+
+    server = create_server()
+    serving = threading.Thread(target=server.serve_forever, daemon=True)
+    serving.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+
+    def send_upload():
+        boundary = "shutdown-cleanup-boundary"
+        body = _multipart(boundary, [("file", "catalog.csv", b"SKU;Price\nA-1;10\n")])
+        request = urllib.request.Request(
+            base_url + "/api/audit",
+            data=body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "X-Fluxus-Token": token,
+                "Origin": base_url,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                request_result["status"] = response.status
+                request_result["payload"] = json.loads(response.read().decode("utf-8"))
+        except Exception as exc:  # surfaced below with a deterministic assertion
+            request_result["error"] = repr(exc)
+        finally:
+            request_finished.set()
+
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(
+            r'<meta name="fluxus-token" content="([^"]+)"',
+            page,
+        )
+        assert match is not None
+        token = match.group(1())
+
+        requester = threading.Thread(target=send_upload, daemon=True)
+        requester.start()
+        assert process_started.wait(timeout=5)
+        assert len(temporary_paths) == 1
+        assert temporary_paths[0].is_dir()
+
+        server.shutdown()
+        assert not request_finished.is_set()
+
+        def close_server():
+            close_started.set()
+            server.server_close()
+            close_finished.set()
+
+        closer = threading.Thread(target=close_server, daemon=True)
+        closer.start()
+        assert close_started.wait(timeout=5)
+        assert not close_finished.wait(timeout=0.1)
+        assert temporary_paths[0].is_dir()
+
+        release_process.set()
+        assert request_finished.wait(timeout=5)
+        assert close_finished.wait(timeout=5)
+        requester.join(timeout=5)
+        closer.join(timeout=5)
+
+        assert request_result.get("status") == 200, request_result
+        assert request_result.get("payload", {}).get("ok") is True
+        assert not temporary_paths[0].exists()
+    finally:
+        release_process.set()
+        if serving.is_alive():
+            server.shutdown()
+        serving.join(timeout=5)
+        if not close_finished.is_set():
+            server.server_close()

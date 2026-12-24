@@ -564,7 +564,10 @@ def create_server(
                 self._send(400, response, "application/json; charset=utf-8")
 
     class LocalHTTPServer(ThreadingHTTPServer):
-        daemon_threads = True
+        # Drain active request workers on graceful shutdown so their
+        # TemporaryDirectory contexts can remove uploaded files before exit.
+        daemon_threads = False
+        block_on_close = True
         allow_reuse_address = True
 
     return LocalHTTPServer((host, port), Handler)
