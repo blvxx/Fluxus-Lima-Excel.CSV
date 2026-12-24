@@ -388,6 +388,11 @@ def _load_xlsx(
         selected_header_row = 1 if header_row is None else header_row
         if selected_header_row < 1:
             raise ValueError("Header row must be a positive 1-based row number")
+        if (
+            sheet.max_row is not None
+            and sheet.max_row - selected_header_row > MAX_DATA_ROWS
+        ):
+            raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
         iterator = sheet.iter_rows(min_row=selected_header_row, values_only=True)
         try:
             raw_headers = next(iterator)

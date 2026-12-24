@@ -287,6 +287,8 @@ def preview_whitespace_fixes(
             resolved_sheet = sheet.title
             if sheet.max_column and sheet.max_column > MAX_COLUMNS:
                 raise ValueError(f"Worksheet exceeds the {MAX_COLUMNS}-column limit")
+            if sheet.max_row is not None and sheet.max_row - 1 > MAX_DATA_ROWS:
+                raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
             raw_headers = next(
                 sheet.iter_rows(min_row=1, max_row=1, values_only=True),
                 (),
