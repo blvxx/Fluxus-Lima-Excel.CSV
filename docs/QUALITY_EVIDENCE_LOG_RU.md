@@ -26,12 +26,13 @@
 | Дата | Main commit SHA | Направление | Оценка | Доказательства / CI URL | Недостающие критерии | Reviewer |
 |---|---|---|---:|---|---|---|
 | 2026-12-24 | b05481b291c839f73314b23bd2809e9f481133af | Первичная оценка всех направлений | См. таблицу выше | Репозиторий, docs/PROJECT_AUDIT.md, CI run 51087078176, Browser E2E run 51087078117 | См. ROADMAP_8_OF_10_RU.md | Предварительный экспертный обзор |
+| 2026-12-24 | 0bda7cc7593b1d850366f2d36ae1b91766b20509 | P1.1 — обезличивание имён файлов и путей в отчётах/ошибках | Checkpoint пройден; общий балл безопасности не пересчитывался | [CI run 51591992213 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51591992213); [Browser E2E 51591992134 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51591992134); filename-canary regression tests | P1.2 — числовые форматы и локаль; остальные пункты безопасности остаются в roadmap | Ревью изменения + автоматические проверки |
 
 ## Журнал изменений, влияющих на качество
 
 | Дата | Commit SHA | Изменение | Какие критерии затронуты | Тесты | Итог / rollback |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-24 | 0bda7cc7593b1d850366f2d36ae1b91766b20509 | Стандартные отчёты и file-validation errors больше не раскрывают оригинальные имена файлов/локальные пути; добавлены canary-тесты и privacy contracts | Приватность, report contract, обработка ошибок | CI: 7/7 jobs success (Python 3.11–3.14 Linux, Python 3.12 Windows/macOS, Windows demo, Team container); Browser E2E success | Публикаций релизов не было; исходные каталоги и локальная история не затрагивались | Откат — только отдельными revert commits, не переписыванием истории |
 
 ## Правила ведения
 
