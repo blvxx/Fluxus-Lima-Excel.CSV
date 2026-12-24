@@ -1255,3 +1255,45 @@ def test_local_ui_does_not_use_html_insertion_sinks_for_dynamic_content():
     assert "innerHTML" not in script
     assert "outerHTML" not in script
     assert "insertAdjacentHTML" not in script
+
+
+
+def test_server_rejects_duplicate_host_origin_and_session_token_headers():
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+
+        common = [
+            f"Host: 127.0.0.1:{server.server_port}",
+            f"Origin: {base_url}",
+            f"X-Fluxus-Token: {match.group(1)}",
+            "Content-Type: multipart/form-data; boundary=duplicate-headers",
+            "Content-Length: 1",
+        ]
+        duplicate_host = _raw_http_response(
+            server,
+            [*common, f"Host: 127.0.0.1:{server.server_port}"],
+        )
+        assert b" 421 " in duplicate_host.split(b"\r\n", 1)[0]
+
+        duplicate_origin = _raw_http_response(
+            server,
+            [*common, f"Origin: {base_url}"],
+        )
+        assert b" 403 " in duplicate_origin.split(b"\r\n", 1)[0]
+
+        duplicate_token = _raw_http_response(
+            server,
+            [*common, f"X-Fluxus-Token: {match.group(1)}"],
+        )
+        assert b" 403 " in duplicate_token.split(b"\r\n", 1)[0]
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
