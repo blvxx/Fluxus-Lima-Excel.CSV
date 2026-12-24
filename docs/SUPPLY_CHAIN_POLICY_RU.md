@@ -60,7 +60,7 @@ Workflow .github/workflows/supply-chain.yml запускается при push �
 - Отдельная macOS desktop build SBOM и audit настроены в matrix job, но её runner остаётся queued. macOS package list и audit status пока не подтверждены.
 - psycopg и psycopg-binary с metadata LGPL-3.0-only присутствуют в общей SBOM из-за extra cloud, но отсутствуют в Windows desktop build SBOM. Их не следует автоматически считать компонентами local desktop build.
 
-### 5.2 Предварительный осмотр фактического Windows bundle
+### 5.2 Фактические desktop bundles Windows/macOS и выбранные notices
 
 - Проверен sample artifact fluxus-lima-Windows из Desktop build run 51620539849, commit сборки 87e15bfc9f4352fdb72dd666f2ac8fd5535e1d2f. Внутренний FluxusLima-windows-x64.zip содержит 175 entries.
 - В bundle присутствуют каталоги модулей pythonnet и clr_loader, Python 3.12 runtime, libssl-3.dll, libcrypto-3.dll, libffi-8.dll, sqlite и Windows runtime/API DLL.
@@ -82,6 +82,12 @@ Workflow .github/workflows/supply-chain.yml запускается при push �
   - clr_loader 0.3.1 MIT license: https://github.com/pythonnet/clr-loader/blob/v0.3.1/LICENSE
   - Psycopg 3 on PyPI: https://pypi.org/project/psycopg/
   - Docutils COPYING: https://docutils.sourceforge.io/COPYING.html
+
+
+
+**Follow-up, 24.12.2026:** Desktop build code SHA `f34ff483` successfully produced Windows/macOS archives ([run 51644083192](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192)). Newer notice checkpoint `6ee5e14` is under verification: Windows job completed successfully and its uploaded archive (run 51646215976, artifact 17792419063) was inspected. It contains selected CPython/OpenSSL/Python.NET/clr_loader/CFFI/SQLite notices and separate Microsoft WebView2 license; the build job checked package versions and the SDK binary version. The macOS build and macOS SBOM/CI jobs remain queued, so no current-SHA Mac archive notice pass is claimed. Previous Mac archive showed PyObjC 13.1, CPython 3.12.10, OpenSSL 3.0.16 and copied WebView2 binaries, but it predates the new notice logic.
+
+The selected Mac notice set is prepared for CPython 3.12, OpenSSL 3.0.16 and PyObjC 13.1, with the shared WebView2 SDK 1.0.3856.49 license. Do not mark it verified until the fresh Mac archive contains the expected Resources/licenses paths. Full inventory of libffi, OS/system DLLs, all files inside PyInstaller PYZ and hooks remains a separate release gate.
 
 **Обязательный pre-release gate:** для каждого фактического Windows/macOS desktop archive сформировать inventory/SBOM, определить реально включённые hooks и бинарные компоненты, проверить LICENSE/NOTICE/attribution/source obligations и только после этого утверждать условия распространения. Наличие CycloneDX-файла само по себе не является юридическим одобрением. Это инженерная инвентаризация, не юридическое заключение.
 

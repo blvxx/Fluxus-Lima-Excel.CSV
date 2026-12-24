@@ -4,7 +4,7 @@
 **Owner:** Fluxus Lima maintainers  
 **Target commit:** `5b9b17815e0238119e2acf01c7ae37bef1a36fa3` (HTTP/browser implementation `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`)  
 **Priority:** P1  
-**Status:** Implemented; Linux/Windows/macOS Python CI and Browser E2E passed; macOS desktop bundle remains queued
+**Status:** Complete; Linux/Windows/macOS Python CI, Browser E2E and both desktop bundle builds passed
 
 ## User problem
 
@@ -41,7 +41,7 @@ The local assistant is a loopback-only browser application. Its API must reject 
 - [x] No untrusted file/header/cell canary appears in server stdout/stderr.
 - [x] Browser E2E proves a malicious CSV header appears as literal text and does not create an image element or execute an event handler.
 - [x] The web UI contains no innerHTML, outerHTML, or insertAdjacentHTML insertion sinks.
-- [x] Ruff, Linux Python 3.11–3.14, Windows Python 3.12, macOS Python 3.12, Windows demo, Browser E2E and Windows desktop bundle pass. macOS desktop bundle remains queued.
+- [x] Ruff, Linux Python 3.11–3.14, Windows Python 3.12, macOS Python 3.12, Windows demo, Browser E2E and Windows/macOS desktop bundle builds pass.
 
 ## Rollback
 
@@ -53,6 +53,6 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 - Ruff: `All checks passed`.
 - CI: [run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029) — Linux Python 3.11–3.14, Windows Python 3.12, macOS Python 3.12 and Windows sales demo all completed successfully.
 - Browser E2E: [run 51615860973 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973), 10 tests passed including DOM-XSS regression and axe accessibility checks.
-- Desktop bundles: [run 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496) — Windows bundle success; macOS bundle queued.
+- Desktop bundles: [run 51644083192](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192) — Windows and macOS bundle build/package jobs completed successfully on the newer desktop checkpoint.
 
-**Remaining verification:** the macOS desktop bundle job `159535857557` from [run 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496) remains queued and is not counted as a pass. macOS Python CI job `159539264728` completed successfully.
+**Remaining verification:** technical build/package gate is complete for Windows and macOS. This does not claim clean-device installation, signing/notarization or hands-on GUI acceptance; those belong to later pilot-readiness checks.

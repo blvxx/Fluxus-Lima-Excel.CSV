@@ -6,7 +6,7 @@
 **Windows notice follow-up:** f34ff483710838e3bb8a85bb5717856dff99dfd4
 **Verification runs:** Supply chain 51644083233, Browser E2E 51644083182, CI 51644083284, Desktop bundles 51644083192
 **Priority:** P1
-**Status:** Core automated supply-chain controls pass on the executed Linux/Windows jobs. Windows and macOS desktop archives were built successfully; the Windows archive now includes verified MIT notices for Python.NET 3.2.1 and clr_loader 0.3.1. macOS Python CI and macOS SBOM/audit remain queued; full native/runtime archive inventory, historical log scan and npm lockfile remain open gates.
+**Status:** Windows build and archive checks pass on the latest notice checkpoint; Linux CI, Browser E2E, Python/Node/Gitleaks and Windows desktop SBOM/audit jobs pass. macOS desktop build, macOS Python CI and macOS SBOM/audit remain queued; full native/runtime archive inventory, historical log scan and npm lockfile remain open gates.
 
 ## User problem
 
@@ -52,6 +52,13 @@ A green application test suite alone does not establish that dependency advisori
 - Corrected Windows archive (run 51644083192, artifact 17791748536): 176 entries; `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt` is present (3,468 bytes; SHA-256 `E62128410F13A1563042CCBA38F0FDF5449C39C590444EE7D71D919786042BE2`) and contains the exact MIT texts for Python.NET 3.2.1 and clr_loader 0.3.1. The Windows build script validates those exact installed versions and verifies the copied file hash before packaging.
 - macOS archive (same Desktop run, artifact 17792421082): 305 entries; Python.NET and clr_loader are absent. PyWebView, Bottle and vendored importlib_metadata license paths are present. Full native/runtime and hook inventory remains incomplete.
 
+### Evidence update — notice checkpoint 6ee5e14
+
+- Windows desktop run [51646215976](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215976): build/package success. Artifact 17792419063 contains the inner archive (177 entries); `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt` is present (30,750 bytes, SHA-256 `dd2c15d1e324ed384a94354b2211236f91285031933cf327b25a0f5d36de4163`) and includes selected CPython 3.12, OpenSSL 3.0.16, Python.NET 3.2.1, clr_loader 0.3.1, CFFI 2.1.1 and SQLite 3.49.1 notices. Separate `MICROSOFT_WEBVIEW2_LICENSE.txt` (1,514 bytes) is present. Both files were checked in the extracted ZIP.
+- Build code checkpoint: `6ee5e14cc34737ca51d5d5b4e2f8cbda4af2c560`. Windows build script validates dependency versions and the embedded WebView2 SDK assembly version 1.0.3856.49, copies selected notice files, and checks their SHA-256. Desktop workflow checks final ZIP paths and required notice text.
+- [Browser E2E 51646215848](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215848) success. [CI 51646215913](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215913): Linux and Windows jobs success; macOS Python job queued. [Supply chain 51646215884](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51646215884): Python all-extras, Node audit, Gitleaks and Windows desktop SBOM/audit success; macOS desktop SBOM/audit queued.
+- macOS desktop build on the new notice checkpoint is still queued in run 51646215976. The previous macOS archive (artifact 17792421082 from run 51644083192) was inspected and contains CPython 3.12.10, PyObjC 13.1, OpenSSL 3.0.16 and WebView2 DLLs, but it predates the new Mac notice-copy logic. Do not mark the Mac notice/archive gate complete until a fresh Mac ZIP is inspected.
+
 ## Acceptance criteria
 
 - [x] Python all-extras dependency audit and policy completed; 72 dependencies, 0 known advisories.
@@ -67,7 +74,9 @@ A green application test suite alone does not establish that dependency advisori
 - [ ] Scan historical GitHub Actions log archives/external stores; not covered by Gitleaks workflow.
 - [ ] Add a committed npm lockfile after choosing a stable, deliberate resolution for the browser-test dependency tree.
 - [x] Add and verify the missing Python.NET 3.2.1 and clr_loader 0.3.1 MIT notices in the corrected Windows desktop archive; inspect the macOS archive to confirm these two packages are absent.
-- [ ] Complete the full Windows/macOS release-archive inventory and verify license/notice obligations for every bundled Python/native/runtime component and PyInstaller hook. The two-package notice fix is not a complete license review.
+- [x] Verify expanded selected Windows notices and separate WebView2 license in a freshly generated Windows archive (run 51646215976, artifact 17792419063).
+- [ ] Verify macOS-specific notices and WebView2 license in a freshly generated macOS archive after the queued job completes.
+- [ ] Complete the full Windows/macOS release-archive inventory and verify license/notice obligations for every bundled Python/native/runtime component and PyInstaller hook. Selected notices are not a complete license review.
 
 ## Verification links
 
@@ -77,6 +86,6 @@ A green application test suite alone does not establish that dependency advisori
 - Desktop bundles — Windows and macOS success; corrected archives inspected: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192
 - Previous Windows sample: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51620539849
 
-**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; macOS Python CI and macOS desktop SBOM/audit remain queued. The specific Windows Python.NET/clr_loader notice gap is closed and the macOS archive lacks these two packages, but the full native/runtime and PyInstaller-hook license inventory remains incomplete and no legal sign-off is provided.
+**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; macOS desktop build, macOS Python CI and macOS SBOM/audit for this checkpoint remain queued. Windows selected notice files are verified in the uploaded archive; Mac selected notice files are not yet verified in a fresh archive. Full native/runtime and PyInstaller-hook license inventory is incomplete and no legal sign-off is provided.
 
 **Reviewer decision:** the narrow Windows notice fix is verified in the uploaded archive. Keep P1.5 open for the full archive inventory, queued macOS CI/SBOM, historical log coverage and Node dependency lockfile.

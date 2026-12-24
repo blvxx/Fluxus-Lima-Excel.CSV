@@ -63,3 +63,16 @@ Windows build script проверяет точные версии этих дв�
 - не проводились полноценные clean-device install/use/uninstall испытания и юридическое заключение.
 
 Следовательно, замечание о недостающих Python.NET/clr_loader notices в исправленном Windows ZIP закрыто. Критерий полного Windows/macOS archive inventory остаётся открытым до завершения перечисленных проверок.
+
+
+## Последний Windows notice checkpoint — run 51646215976
+
+**Code SHA:** `6ee5e14cc34737ca51d5d5b4e2f8cbda4af2c560`. Windows desktop build/package job завершился success.
+
+- Artifact `17792419063`, inner archive содержит 177 entries.
+- `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt`: 30 750 bytes, SHA-256 `dd2c15d1e324ed384a94354b2211236f91285031933cf327b25a0f5d36de4163`; внутри CPython 3.12, OpenSSL 3.0.16, Python.NET 3.2.1, clr_loader 0.3.1, CFFI 2.1.1 и SQLite 3.49.1 notices.
+- `FluxusLima/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt`: 1 514 bytes, Microsoft redistribution notice.
+- Оба файла проверены после скачивания и распаковки именно финального uploaded ZIP. Desktop job log подтверждает успешное прохождение Windows version guards и packaging.
+- Mac runner в run 51646215976 остаётся queued; новый macOS archive с `THIRD_PARTY_NOTICES_MACOS.txt` и WebView2 license пока не получен. Предыдущий Mac archive из run 51644083192 (305 entries) служит только инвентаризационной выборкой, а не доказательством нового notice-кода.
+
+Полный system/native/PYZ/PyInstaller-hook license inventory остаётся открытым. Версия libffi для `libffi-8.dll` отдельно не установлена; selected notices не являются юридическим заключением.

@@ -4,7 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
-- Bundle the upstream MIT notices for Python.NET 3.2.1 and clr_loader 0.3.1 in the Windows desktop archive; fail the build when the installed versions differ from the reviewed notices, and verify the copied file hash before packaging.
+- Bundle selected platform-specific notices for Windows/macOS desktop components, include the Microsoft WebView2 redistribution license, pin checked runtime/dependency versions in build scripts, and verify notice files survive final archive packaging.
 
 - Add OS-specific Windows/macOS desktop dependency SBOM and pip-audit jobs; pin pip in temporary build environments and record a preliminary Windows bundle inventory with outstanding third-party license-notice checks.
 

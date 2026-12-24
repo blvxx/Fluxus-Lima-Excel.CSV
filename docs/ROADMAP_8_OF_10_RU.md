@@ -85,15 +85,15 @@
 
 ### 2.2 Локальный HTTP и browser boundary
 
-- [ ] Проверить loopback-only binding и отказ от публичных bind-адресов.
-- [ ] Проверить Host, Origin, токен сессии, отсутствие токена в URL и referrer.
-- [ ] Проверить request body limits до чтения больших тел.
-- [ ] Проверить CSRF/запросы с постороннего origin и запросы без токена.
-- [ ] Проверить безопасное отображение untrusted text; не использовать innerHTML для данных пользователя.
-- [ ] Проверить Content Security Policy и security headers на всех типах ответов.
-- [ ] Проверить, что имена и содержимое файлов не попадают в серверные логи.
+- [x] Проверить loopback-only binding и отказ от публичных bind-адресов.
+- [x] Проверить Host, Origin, токен сессии, отсутствие токена в URL и referrer.
+- [x] Проверить request body limits до чтения больших тел.
+- [x] Проверить CSRF/запросы с постороннего origin и запросы без токена.
+- [x] Проверить безопасное отображение untrusted text; не использовать innerHTML для данных пользователя.
+- [x] Проверить Content Security Policy и security headers на всех типах ответов.
+- [x] Проверить, что имена и содержимое файлов не попадают в серверные логи.
 
-**Evidence / статус P1.4 (24.12.2026):** реализация внесена в `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`; дополнительная регрессия для повторяющихся Host/Origin/session-token headers — в `5b9b17815e0238119e2acf01c7ae37bef1a36fa3`. На последнем проверочном SHA прошли Linux Python 3.11–3.14, Windows Python 3.12, Windows sales demo и macOS Python 3.12; Python 3.14 — `335 passed`, Ruff — `All checks passed`. Chromium E2E — `10 passed`, включая DOM-XSS-регрессию вредоносного CSV-заголовка и axe WCAG-проверки. Windows desktop bundle прошёл на кодовом checkpoint `a46109b`; последующий commit изменил только тесты ([CI 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029), [Browser E2E 51615860973](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973), [Desktop bundles 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496)). macOS Python CI job `159539264728` завершилась успешно. macOS desktop bundle job `159535857557` остаётся в очереди и не считается успешной; поэтому P1.4 остаётся открытым только до получения результата desktop bundle.
+**Evidence / закрытие P1.4 (24.12.2026):** local HTTP/browser boundary реализован в `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`; duplicate Host/Origin/session-token regressions добавлены в `5b9b17815e0238119e2acf01c7ae37bef1a36fa3`. Python CI на SHA `5b9b178` прошёл на Linux Python 3.11–3.14, Windows Python 3.12 и macOS Python 3.12; Python 3.14 — `335 passed`, Ruff — `All checks passed`. Chromium E2E — `10 passed`, включая DOM-XSS и axe проверки ([CI 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029), [Browser E2E 51615860973](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973)). Desktop bundles run `51644083192` завершил сборку и упаковку Windows и macOS на code checkpoint `f34ff483710838e3bb8a85bb5717856dff99dfd4`; обе platform jobs success ([Desktop bundles 51644083192](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192)). P1.4 закрыт по техническим build/CI/browser критериям. Это не заменяет clean-device install, macOS signing/notarization или ручную GUI-проверку — они остаются в этапе пилотной готовности.
  
 ### 2.3 Зависимости и supply chain
 
