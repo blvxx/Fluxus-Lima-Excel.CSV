@@ -53,6 +53,26 @@ test("catalog audit uploads a CSV, displays findings and keeps cell values priva
   expect(reportText).not.toContain("E2E Private Audit Item");
 });
 
+test("untrusted CSV column markup is rendered as text, never executed", async ({ page }) => {
+  const maliciousHeader = "<img src=x onerror='window.__fluxusXssExecuted=true'>";
+  const content = [
+    "SKU;Price;" + maliciousHeader + ";" + maliciousHeader,
+    "A-1;not-a-price;one;two"
+  ].join("\n") + "\n";
+  await page.evaluate(() => { window.__fluxusXssExecuted = false; });
+  await page.locator("#audit-file").setInputFiles({
+    name: "untrusted-header.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(content, "utf8")
+  });
+  await expect(page.locator("#mapping-panel")).toBeVisible();
+  await page.locator("#run-button").click();
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#findings-list")).toContainText(maliciousHeader);
+  expect(await page.locator("#findings-list img").count()).toBe(0);
+  expect(await page.evaluate(() => window.__fluxusXssExecuted)).toBe(false);
+});
+
 test("ambiguous numeric separators are reported until the profile declares their meaning", async ({ page }) => {
   await page.locator("#audit-file").setInputFiles(path.join(fixtures, "numeric-ambiguous.csv"));
   await expect(page.locator("#mapping-panel")).toBeVisible();

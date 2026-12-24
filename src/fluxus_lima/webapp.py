@@ -402,6 +402,7 @@ def create_server(
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Frame-Options", "DENY")
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; frame-ancestors 'none'",
@@ -425,11 +426,14 @@ def create_server(
             self.wfile.write(artifact.content)
 
         def _host_is_local(self) -> bool:
-            expected = f"127.0.0.1:{self.server.server_port}"
-            return self.headers.get("Host", "").casefold() in {
-                expected.casefold(),
-                f"localhost:{self.server.server_port}".casefold(),
-            }
+            hosts = self.headers.get_all("Host", [])
+            expected = f"127.0.0.1:{self.server.server_port}".casefold()
+            localhost = f"localhost:{self.server.server_port}".casefold()
+            return len(hosts) == 1 and hosts[0].casefold() in {expected, localhost}
+
+        def _has_valid_session_token(self) -> bool:
+            values = self.headers.get_all("X-Fluxus-Token", [])
+            return len(values) == 1 and secrets.compare_digest(values[0], token)
 
         def do_GET(self) -> None:
             if not self._host_is_local():
@@ -438,10 +442,7 @@ def create_server(
 
             route = urlsplit(self.path).path
             if route in {"/api/history", "/api/history/status"}:
-                if not secrets.compare_digest(
-                    self.headers.get("X-Fluxus-Token", ""),
-                    token,
-                ):
+                if not self._has_valid_session_token():
                     self._send(403, b"Local session expired. Reload Fluxus Lima.", "text/plain; charset=utf-8")
                     return
                 try:
@@ -484,22 +485,25 @@ def create_server(
             if not self._host_is_local():
                 self._send(421, b"Local access only.", "text/plain; charset=utf-8")
                 return
-            origin = self.headers.get("Origin")
+            origins = self.headers.get_all("Origin", [])
             allowed_origins = {
                 f"http://127.0.0.1:{self.server.server_port}",
                 f"http://localhost:{self.server.server_port}",
             }
-            if origin is not None and origin not in allowed_origins:
+            if len(origins) != 1 or origins[0] not in allowed_origins:
                 self._send(403, b"Request origin rejected.", "text/plain; charset=utf-8")
                 return
-            if not secrets.compare_digest(
-                self.headers.get("X-Fluxus-Token", ""),
-                token,
-            ):
+            if not self._has_valid_session_token():
                 self._send(403, b"Local session expired. Reload Fluxus Lima.", "text/plain; charset=utf-8")
                 return
+
+            content_lengths = self.headers.get_all("Content-Length", [])
+            transfer_encodings = self.headers.get_all("Transfer-Encoding", [])
+            if len(content_lengths) != 1 or transfer_encodings:
+                self._send(411, b"A single content length is required.", "text/plain; charset=utf-8")
+                return
             try:
-                request_size = int(self.headers.get("Content-Length", ""))
+                request_size = int(content_lengths[0])
             except ValueError:
                 self._send(411, b"Content length is required.", "text/plain; charset=utf-8")
                 return

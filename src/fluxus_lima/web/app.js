@@ -759,14 +759,27 @@
     } catch (_error) { document.getElementById("history-status").textContent = t("historyLoadError"); }
   }
 
+  function setTranslatedContent(element, value) {
+    const parts = value.split("<br>");
+    if (parts.length === 1) {
+      element.textContent = value;
+      return;
+    }
+    const nodes = [];
+    parts.forEach((part, index) => {
+      if (index > 0) nodes.push(document.createElement("br"));
+      nodes.push(document.createTextNode(part));
+    });
+    element.replaceChildren(...nodes);
+  }
+
   function setLanguage(next) {
     language = next;
     document.documentElement.lang = next;
     document.querySelectorAll("[data-i18n]").forEach((element) => {
       const key = element.dataset.i18n;
       const value = t(key);
-      if (value.includes("<br>")) element.innerHTML = value;
-      else element.textContent = value;
+      setTranslatedContent(element, value);
     });
     document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
       element.setAttribute("aria-label", t(element.dataset.i18nAriaLabel));

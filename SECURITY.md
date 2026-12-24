@@ -11,7 +11,7 @@ Please do not publish secrets, private catalog files, or exploit details in a pu
 - Do not submit customer catalog exports or seller-account tokens in public issues.
 - The CLI does not make network requests or connect to marketplace accounts.
 - The optional local assistant binds only to `127.0.0.1` / `localhost`; it is not a LAN or public web server. Do not expose it through a reverse proxy or change it to listen on a public interface.
-- Local UI write requests require a temporary session token and same-origin checks. The server applies request, upload, workbook, and profile size limits.
+- Local UI write requests require exactly one Origin matching the served loopback origin and exactly one cryptographically random session token. Missing/foreign Origin, duplicate Host/Origin/token headers, duplicate Content-Length, and Transfer-Encoding uploads are rejected before body processing. The server applies request, upload, workbook, and profile size limits.
 - Uploaded files are processed in a generated temporary directory and removed when the workflow finishes. Visual rules are validated locally and stored only in the temporary profile for that run unless the user downloads a reusable TOML profile.
 - Source files are read-only and are not intentionally modified.
 - Audit reports omit raw cell values.

@@ -4,6 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Harden the local HTTP boundary: require a single same-origin Origin and session token for POSTs, reject ambiguous Host/Content-Length and Transfer-Encoding headers before body reads, align download security headers, remove the final HTML insertion sink, and add Host/Origin/body-limit/log-redaction/XSS regression tests.
 - Reject malformed quoted CSV instead of silently accepting it; enforce a dedicated XLSX shared-strings expansion cap and test path traversal, extreme worksheet dimensions, immutable failure paths, hostile upload names and temporary-directory cleanup.
 - Replace heuristic numeric separator guessing with a conservative parser that reports ambiguous values such as `1,234` and `1.234`; add version-2 TOML `[numbers]` settings for explicit decimal and thousands separators while continuing to read version-1 profiles.
 - Redact original source filenames and local paths from audit, comparison, template-preflight, and combined reports in JSON, Markdown, HTML, header-inspection responses, and file-validation errors. Use stable source-role labels; filename redaction remains enabled when confidential comparison cell values are explicitly included. Add cross-renderer and error-path regression tests.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -19,6 +20,24 @@ from fluxus_lima.webapp import (
     create_server,
     parse_multipart,
 )
+
+
+def _assert_security_headers(headers) -> None:
+    assert headers["Cache-Control"] == "no-store"
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["Referrer-Policy"] == "no-referrer"
+    assert headers["X-Frame-Options"] == "DENY"
+    assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+
+
+def _raw_http_response(server, headers: list[str]) -> bytes:
+    request = "\r\n".join(
+        ["POST /api/audit HTTP/1.1", *headers, "Connection: close", "", ""]
+    ).encode("ascii")
+    with socket.create_connection(("127.0.0.1", server.server_port), timeout=3) as client:
+        client.settimeout(3)
+        client.sendall(request)
+        return client.recv(4096)
 
 
 def _multipart(boundary: str, fields: list[tuple[str, str | None, bytes]]) -> bytes:
@@ -93,9 +112,10 @@ def test_upload_saves_only_supported_bounded_file_types(tmp_path):
         )
 
 
-def test_local_server_rejects_non_loopback_bind_addresses():
+@pytest.mark.parametrize("host", ["0.0.0.0", "::1", "192.0.2.10"])
+def test_local_server_rejects_non_loopback_bind_addresses(host):
     with pytest.raises(ValueError, match="only run on this computer"):
-        create_server(host="0.0.0.0")
+        create_server(host=host)
 
 
 def test_process_form_audits_upload_without_returning_cell_values(tmp_path):
@@ -125,6 +145,8 @@ def test_loopback_server_uses_session_token_for_file_processing():
     try:
         with urllib.request.urlopen(base_url + "/", timeout=5) as response:
             page = response.read().decode("utf-8")
+            _assert_security_headers(response.headers)
+            assert response.headers["Content-Language"] == "ru, en"
         match = re.search(
             r'<meta name="fluxus-token" content="([^"]+)"',
             page,
@@ -169,6 +191,7 @@ def test_loopback_server_uses_session_token_for_file_processing():
         with pytest.raises(urllib.error.HTTPError) as error:
             urllib.request.urlopen(missing_token, timeout=5)
         assert error.value.code == 403
+        _assert_security_headers(error.value.headers)
     finally:
         server.shutdown()
         thread.join(timeout=5)
@@ -285,6 +308,7 @@ def test_loopback_server_returns_corrected_file_as_attachment():
         with urllib.request.urlopen(apply_request, timeout=5) as response:
             corrected = response.read()
             assert response.headers["Content-Disposition"] == 'attachment; filename="fluxus-lima-corrected.csv"'
+            _assert_security_headers(response.headers)
         assert b"  Table  " not in corrected
         assert b"Table" in corrected
         assert original == b"SKU;Name\nA-1;  Table  \n"
@@ -446,6 +470,7 @@ def test_loopback_server_downloads_a_profile_created_in_the_visual_editor():
                 'attachment; filename="fluxus-lima-profile.toml"'
             )
             assert response.headers["Content-Type"].startswith("application/toml")
+            _assert_security_headers(response.headers)
         assert '"Мебель" = ["Материал", "Цвет"]' in document
     finally:
         server.shutdown()
@@ -1084,3 +1109,149 @@ def test_graceful_server_shutdown_waits_for_upload_cleanup(tmp_path, monkeypatch
         serving.join(timeout=5)
         if not close_finished.is_set():
             server.server_close()
+
+
+
+@pytest.mark.parametrize("origin", [None, "https://attacker.example"])
+def test_loopback_server_rejects_missing_or_foreign_post_origin_even_with_valid_token(
+    origin,
+):
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+        boundary = "origin-rejection-boundary"
+        body = _multipart(boundary, [("file", "catalog.csv", b"SKU;Price\nA-1;10\n")])
+        headers = {
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "X-Fluxus-Token": match.group(1),
+        }
+        if origin is not None:
+            headers["Origin"] = origin
+        request = urllib.request.Request(
+            base_url + "/api/audit",
+            data=body,
+            headers=headers,
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(request, timeout=5)
+        assert error.value.code == 403
+        _assert_security_headers(error.value.headers)
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_loopback_server_rejects_untrusted_host_header():
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        request = urllib.request.Request(base_url + "/", headers={"Host": "attacker.example"})
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(request, timeout=5)
+        assert error.value.code == 421
+        _assert_security_headers(error.value.headers)
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_post_body_limits_are_checked_before_reading_the_request_body():
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base_url = f"http://127.0.0.1:{server.server_port}"
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+
+        common = [
+            f"Host: 127.0.0.1:{server.server_port}",
+            f"Origin: {base_url}",
+            f"X-Fluxus-Token: {match.group(1)}",
+            "Content-Type: multipart/form-data; boundary=bounded-request",
+        ]
+        oversized = _raw_http_response(
+            server,
+            [*common, f"Content-Length: {webapp_module.MAX_REQUEST_SIZE + 1}"],
+        )
+        assert b" 413 " in oversized.split(b"\r\n", 1)[0]
+
+        missing_length = _raw_http_response(server, common)
+        assert b" 411 " in missing_length.split(b"\r\n", 1)[0]
+
+        duplicate_length = _raw_http_response(
+            server,
+            [*common, "Content-Length: 1", "Content-Length: 1"],
+        )
+        assert b" 411 " in duplicate_length.split(b"\r\n", 1)[0]
+
+        transfer_encoded = _raw_http_response(
+            server,
+            [*common, "Transfer-Encoding: chunked"],
+        )
+        assert b" 411 " in transfer_encoded.split(b"\r\n", 1)[0]
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_server_does_not_log_untrusted_filenames_or_uploaded_cell_values(capsys):
+    filename_canary = "PRIVATE-LOG-FILENAME-CANARY.csv"
+    value_canary = "PRIVATE-LOG-CELL-CANARY"
+    server = create_server()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(base_url + "/", timeout=5) as response:
+            page = response.read().decode("utf-8")
+        match = re.search(r'<meta name="fluxus-token" content="([^"]+)"', page)
+        assert match is not None
+        boundary = "logging-redaction-boundary"
+        body = _multipart(
+            boundary,
+            [("file", filename_canary, f"SKU;Price\nA-1;{value_canary}\n".encode())],
+        )
+        request = urllib.request.Request(
+            base_url + "/api/audit",
+            data=body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "X-Fluxus-Token": match.group(1),
+                "Origin": base_url,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            assert response.status == 200
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+    captured = capsys.readouterr()
+    assert filename_canary not in captured.out + captured.err
+    assert value_canary not in captured.out + captured.err
+
+
+def test_local_ui_does_not_use_html_insertion_sinks_for_dynamic_content():
+    from fluxus_lima.webapp import _asset_path
+
+    script = _asset_path("app.js").read_text(encoding="utf-8")
+    assert "innerHTML" not in script
+    assert "outerHTML" not in script
+    assert "insertAdjacentHTML" not in script

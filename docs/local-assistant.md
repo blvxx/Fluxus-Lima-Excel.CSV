@@ -67,13 +67,13 @@ POST /api/fixes/apply accepts the same file, the same replacement rules, a sourc
 ## Local security and file lifecycle
 
 - The HTTP server refuses non-loopback bind addresses. The default launcher binds to 127.0.0.1 and chooses an available port.
-- The browser page receives a cryptographically random session token. API writes require the token and a same-origin request.
-- Host and Origin are checked. Cross-origin requests are not enabled.
-- Content Security Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Cache-Control: no-store headers are set.
-- Request size is bounded; each catalog file is limited to 25 MiB and a profile to 256 KiB. Core-level input and XLSX archive limits remain in force.
+- The browser page receives a cryptographically random session token. Every POST requires exactly one session-token header and exactly one Origin matching the current loopback origin; missing/foreign Origin and duplicate security headers are rejected.
+- Host is checked against the exact loopback hostname and active port; duplicate Host fields are rejected. The server accepts one Content-Length only and rejects Transfer-Encoding instead of attempting to parse chunked requests.
+- Content Security Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Cache-Control: no-store headers are set on UI, assets, API errors, and downloads.
+- Request size is bounded before reading the body; each catalog file is limited to 25 MiB and a profile to 256 KiB. Core-level input and XLSX archive limits remain in force.
 - Uploaded filenames are never used as filesystem paths. Uploads are written to generated names inside a temporary directory.
-- The temporary directory is removed after the workflow returns, including when a validation error occurs.
-- The web interface uses text nodes for report content. It does not insert uploaded cell values as HTML.
+- The temporary directory is removed after the workflow returns, including validation errors. Graceful server close waits for active request workers to finish; forced OS termination or power loss can still interrupt Python cleanup.
+- Dynamic report content is rendered with text nodes and textContent; the browser UI has no HTML insertion sink for untrusted content.
 - The UI/API do not expose --include-values; comparison reports always use the privacy-safe mode.
 
 The local HTTP server is intended for use by a person at their own computer, not as a general network service. Do not bind it to a LAN/public interface or expose it through a reverse proxy.
