@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import pytest
-
 from fluxus_lima.cloud.settings import TeamSettings
+import pytest
 
 
 TEST_FINGERPRINT_SECRET = "x" * 40  # deliberately non-credential test fixture
