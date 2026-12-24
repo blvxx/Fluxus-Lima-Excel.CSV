@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 import fluxus_lima.webapp as webapp_module
-
 from fluxus_lima.fixes import FixArtifact
 from fluxus_lima.webapp import (
     ProfileArtifact,
