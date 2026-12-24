@@ -484,7 +484,10 @@ def _apply_csv(path: Path, selected_fixes: list[dict[str, Any]]) -> bytes:
         except csv.Error:
             dialect = csv.excel
             delimiter = _fallback_csv_delimiter(sample)
-        rows = list(csv.reader(stream, dialect))
+        try:
+            rows = list(csv.reader(stream, dialect, delimiter=delimiter, strict=True))
+        except csv.Error as exc:
+            raise ValueError(f"Unable to parse CSV: {exc}") from exc
 
     selected_cells = _selected_cells(selected_fixes)
     selected_by_row: dict[int, list[tuple[int, dict[str, Any]]]] = {}

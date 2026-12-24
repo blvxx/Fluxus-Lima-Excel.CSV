@@ -332,6 +332,15 @@ def _process_form(
     raise ValueError("This application action is not available.")
 
 
+def _process_form_in_temporary_directory(
+    route: str,
+    fields: dict[str, UploadedPart | str],
+) -> dict[str, Any] | FixArtifact | ProfileArtifact:
+    """Process one upload request in an isolated directory that is always cleaned up."""
+    with tempfile.TemporaryDirectory(prefix="fluxus-lima-") as temp_dir:
+        return _process_form(route, fields, Path(temp_dir))
+
+
 def _asset_path(name: str) -> Path:
     return Path(__file__).with_name("web") / name
 
@@ -517,8 +526,7 @@ def create_server(
                     deleted = history.clear()
                     result = {"deleted": deleted, **history.status()}
                 else:
-                    with tempfile.TemporaryDirectory(prefix="fluxus-lima-") as temp_dir:
-                        result = _process_form(route, fields, Path(temp_dir))
+                    result = _process_form_in_temporary_directory(route, fields)
                     if isinstance(result, dict) and result.get("mode") in {"audit", "comparison", "template"} and isinstance(result.get("summary"), dict):
                         file_types = [
                             Path(part.filename).suffix.casefold()

@@ -25,11 +25,12 @@ A synthetic regression fixture deliberately stores a cached formula result that 
 - XLSX ZIP members: at most 4,096.
 - XLSX uncompressed archive size: at most 128 MiB.
 - XLSX individual archive entry: at most 64 MiB.
+- XLSX sharedStrings.xml: at most 16 MiB uncompressed, because the reader materializes shared strings in memory.
 - Catalog rows: at most 200,000.
 - Columns: at most 512.
 - Parsed cells: at most 5,000,000.
 
-The ZIP checks are applied before reading an XLSX workbook. Regression tests accept archives exactly at each configured member, entry-size and total uncompressed-size boundary and reject the first value above it. The correction preview is bounded to 500 displayed proposals; the report retains the total number of proposals and indicates truncation.
+The ZIP checks are applied before reading an XLSX workbook. The shared-strings table has a stricter per-part cap because the workbook reader materializes it in memory. Regression tests accept archives exactly at the configured member, entry-size and total uncompressed-size boundaries and reject values above them; shared strings are covered by a dedicated regression test. The correction preview is bounded to 500 displayed proposals; the report retains the total number of proposals and indicates truncation.
 
 ## Safe correction workflow
 

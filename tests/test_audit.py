@@ -2,13 +2,25 @@ from __future__ import annotations
 
 import json
 from xml.etree import ElementTree as ET
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 from openpyxl import Workbook
 
 from fluxus_lima.audit import audit_file
 from fluxus_lima.reports import render_json, render_markdown
+
+
+def _rewrite_xlsx_archive(source, destination, *, replacements=None, extra_members=None):
+    replacements = replacements or {}
+    extra_members = extra_members or {}
+    with ZipFile(source) as original, ZipFile(
+        destination, "w", compression=ZIP_DEFLATED
+    ) as rewritten:
+        for name in original.namelist():
+            rewritten.writestr(name, replacements.get(name, original.read(name)))
+        for name, content in extra_members.items():
+            rewritten.writestr(name, content)
 
 
 def test_csv_detects_duplicates_and_invalid_numbers(tmp_path):
@@ -837,3 +849,148 @@ def test_numeric_parser_rejects_malformed_or_disallowed_grouping(
 
     assert number is None
     assert status == "invalid"
+
+
+
+def test_malformed_quoted_csv_is_rejected_without_changing_source(tmp_path):
+    source = tmp_path / "malformed.csv"
+    original = b'SKU;Name\nA-1;"unterminated value\n'
+    source.write_bytes(original)
+
+    with pytest.raises(ValueError, match="Unable to parse CSV"):
+        audit_file(source)
+
+    assert source.read_bytes() == original
+
+
+def test_xlsx_rejects_worksheet_relationship_path_traversal_without_changing_source(tmp_path):
+    base = tmp_path / "base.xlsx"
+    malicious = tmp_path / "traversal.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 10])
+    workbook.save(base)
+    workbook.close()
+
+    with ZipFile(base) as archive:
+        relationships = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+    changed = False
+    for relationship in relationships:
+        if relationship.attrib.get("Type", "").endswith("/worksheet"):
+            relationship.set("Target", "../../outside.xml")
+            changed = True
+    assert changed
+    _rewrite_xlsx_archive(
+        base,
+        malicious,
+        replacements={
+            "xl/_rels/workbook.xml.rels": ET.tostring(
+                relationships, encoding="utf-8", xml_declaration=True
+            )
+        },
+    )
+    original = malicious.read_bytes()
+
+    with pytest.raises(ValueError, match="not a valid package path"):
+        audit_file(malicious)
+
+    assert malicious.read_bytes() == original
+
+
+def test_xlsx_rejects_oversized_shared_strings_before_openpyxl_load(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    base = tmp_path / "base.xlsx"
+    source = tmp_path / "large-shared-strings.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 10])
+    workbook.save(base)
+    workbook.close()
+
+    shared_strings = (
+        b'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + b"<si><t>synthetic</t></si>" * 20
+        + b"</sst>"
+    )
+    monkeypatch.setattr(audit_module, "MAX_XLSX_SHARED_STRINGS_SIZE", 128)
+    _rewrite_xlsx_archive(
+        base,
+        source,
+        extra_members={"xl/sharedStrings.xml": shared_strings},
+    )
+    original = source.read_bytes()
+
+    with pytest.raises(ValueError, match="shared-strings table exceeds the configured size limit"):
+        audit_file(source)
+
+    assert source.read_bytes() == original
+
+
+def test_xlsx_rejects_extreme_declared_column_dimension_without_changing_source(tmp_path):
+    base = tmp_path / "base.xlsx"
+    source = tmp_path / "extreme-columns.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 10])
+    workbook.save(base)
+    workbook.close()
+
+    with ZipFile(base) as archive:
+        worksheet = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+    dimension = worksheet.find(
+        "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}dimension"
+    )
+    assert dimension is not None
+    dimension.set("ref", "A1:XFD1048576")
+    _rewrite_xlsx_archive(
+        base,
+        source,
+        replacements={
+            "xl/worksheets/sheet1.xml": ET.tostring(
+                worksheet, encoding="utf-8", xml_declaration=True
+            )
+        },
+    )
+    original = source.read_bytes()
+
+    with pytest.raises(ValueError, match="512-column limit"):
+        audit_file(source)
+
+    assert source.read_bytes() == original
+
+
+def test_xlsx_rejects_extreme_declared_row_dimension_at_row_limit(tmp_path, monkeypatch):
+    from fluxus_lima import audit as audit_module
+
+    base = tmp_path / "base.xlsx"
+    source = tmp_path / "extreme-rows.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Price"])
+    workbook.active.append(["A-1", 10])
+    workbook.save(base)
+    workbook.close()
+
+    with ZipFile(base) as archive:
+        worksheet = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+    dimension = worksheet.find(
+        "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}dimension"
+    )
+    assert dimension is not None
+    dimension.set("ref", "A1:B1048576")
+    _rewrite_xlsx_archive(
+        base,
+        source,
+        replacements={
+            "xl/worksheets/sheet1.xml": ET.tostring(
+                worksheet, encoding="utf-8", xml_declaration=True
+            )
+        },
+    )
+    original = source.read_bytes()
+    monkeypatch.setattr(audit_module, "MAX_DATA_ROWS", 2)
+
+    with pytest.raises(ValueError, match="2-row limit"):
+        audit_file(source)
+
+    assert source.read_bytes() == original

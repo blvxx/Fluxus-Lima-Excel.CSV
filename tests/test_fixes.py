@@ -546,3 +546,15 @@ def test_missing_source_errors_do_not_disclose_filename_or_path(tmp_path):
     assert filename_canary not in str(apply_error.value)
     assert str(tmp_path) not in str(preview_error.value)
     assert str(tmp_path) not in str(apply_error.value)
+
+
+
+def test_malformed_csv_correction_preview_rejects_without_changing_source(tmp_path):
+    source = tmp_path / "malformed.csv"
+    original = b'SKU;Name\nA-1;"unterminated value\n'
+    source.write_bytes(original)
+
+    with pytest.raises(ValueError, match="Unable to parse CSV"):
+        preview_whitespace_fixes(source)
+
+    assert source.read_bytes() == original

@@ -5,8 +5,11 @@ import re
 import threading
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
+
+import fluxus_lima.webapp as webapp_module
 
 from fluxus_lima.fixes import FixArtifact
 from fluxus_lima.webapp import (
@@ -909,3 +912,70 @@ def test_visual_profile_import_and_export_round_trip_numeric_settings(tmp_path):
     assert b'version = 2' in artifact.content
     assert b'decimal_separator = ","' in artifact.content
     assert b'group_separator = "."' in artifact.content
+
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "../../outside.csv",
+        r"..\\..\\outside.csv",
+        "/tmp/outside.csv",
+    ],
+)
+def test_upload_filename_never_becomes_a_storage_path(tmp_path, filename):
+    saved = _save_upload(
+        {"file": UploadedPart("file", filename, b"SKU;Price\nA-1;10\n")},
+        "file",
+        tmp_path,
+        suffixes={".csv"},
+    )
+
+    assert saved == tmp_path / "file.csv"
+    assert saved.parent == tmp_path
+    assert saved.read_bytes() == b"SKU;Price\nA-1;10\n"
+    assert not (tmp_path.parent / "outside.csv").exists()
+
+
+@pytest.mark.parametrize("outcome", ["success", "error", "cancelled"])
+def test_request_temporary_directory_is_cleaned_on_return_error_and_cancellation(
+    tmp_path, monkeypatch, outcome
+):
+    original_temporary_directory = webapp_module.tempfile.TemporaryDirectory
+    created_directories = []
+
+    def tracked_temporary_directory(*args, **kwargs):
+        kwargs["dir"] = tmp_path
+        manager = original_temporary_directory(*args, **kwargs)
+        created_directories.append(Path(manager.name))
+        return manager
+
+    monkeypatch.setattr(
+        webapp_module.tempfile,
+        "TemporaryDirectory",
+        tracked_temporary_directory,
+    )
+
+    def fake_process(_route, _fields, directory):
+        assert directory.is_dir()
+        (directory / "synthetic-upload.csv").write_bytes(b"synthetic")
+        if outcome == "error":
+            raise ValueError("synthetic processing failure")
+        if outcome == "cancelled":
+            raise KeyboardInterrupt()
+        return {"mode": "audit"}
+
+    monkeypatch.setattr(webapp_module, "_process_form", fake_process)
+
+    if outcome == "error":
+        with pytest.raises(ValueError, match="synthetic processing failure"):
+            webapp_module._process_form_in_temporary_directory("/api/audit", {})
+    elif outcome == "cancelled":
+        with pytest.raises(KeyboardInterrupt):
+            webapp_module._process_form_in_temporary_directory("/api/audit", {})
+    else:
+        result = webapp_module._process_form_in_temporary_directory("/api/audit", {})
+        assert result == {"mode": "audit"}
+
+    assert len(created_directories) == 1
+    assert not created_directories[0].exists()

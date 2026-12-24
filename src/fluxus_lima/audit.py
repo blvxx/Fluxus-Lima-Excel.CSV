@@ -27,6 +27,7 @@ MAX_DATA_CELLS = 5_000_000
 MAX_XLSX_ZIP_MEMBERS = 4_096
 MAX_XLSX_UNCOMPRESSED_SIZE = 128 * 1024 * 1024
 MAX_XLSX_ENTRY_SIZE = 64 * 1024 * 1024
+MAX_XLSX_SHARED_STRINGS_SIZE = 16 * 1024 * 1024
 
 ALIASES = {
     "sku": ("sku", "sku number", "артикул", "артикул продавца", "артикул wb", "артикул товара", "vendorcode", "vendor_code", "vendor code", "seller sku", "seller article", "product id", "product code", "product ref", "product reference", "item id", "item code", "offer id"),
@@ -183,12 +184,16 @@ def _load_csv(path: Path) -> tuple[list[str], list[list[Any]], None]:
             stream.seek(0)
             try:
                 dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-                reader = csv.reader(stream, dialect)
+                reader = csv.reader(stream, dialect, strict=True)
             except csv.Error:
                 # Sniffer often rejects inconsistent row widths. Still infer the
                 # separator so the audit can report malformed rows rather than
                 # treating each physical line as one cell.
-                reader = csv.reader(stream, delimiter=_fallback_csv_delimiter(sample))
+                reader = csv.reader(
+                    stream,
+                    delimiter=_fallback_csv_delimiter(sample),
+                    strict=True,
+                )
             try:
                 headers = next(reader)
             except StopIteration:
@@ -222,6 +227,13 @@ def _validate_xlsx_container(path: Path) -> None:
                 )
             total_uncompressed = 0
             for member in members:
+                if (
+                    member.filename == "xl/sharedStrings.xml"
+                    and member.file_size > MAX_XLSX_SHARED_STRINGS_SIZE
+                ):
+                    raise ValueError(
+                        "XLSX shared-strings table exceeds the configured size limit"
+                    )
                 if member.file_size > MAX_XLSX_ENTRY_SIZE:
                     raise ValueError(
                         f"XLSX archive entry exceeds the "
