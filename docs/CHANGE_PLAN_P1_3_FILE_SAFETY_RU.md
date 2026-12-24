@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-24  
 **Owner:** Fluxus Lima maintainers  
-**Target commit:** `696a3e747d021d922c6fab6ff9918fc2bda3ddd3` (initial implementation `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`)  
+**Target commit:** `a46109b85579813bc8484e8b1a4445f3bf2ff0fe` (initial file-safety implementation `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`; graceful-shutdown improvement `3b5cd41ff567ebd33c6eb863c3a6e2e54851f506`)  
 **Priority:** P1  
-**Status:** Implementation and executed platform checks complete; current-SHA macOS CI job remains queued
+**Status:** Implementation and all executed platform checks complete; current-SHA macOS CI job remains queued
 
 ## User problem
 
@@ -34,13 +34,13 @@ The local product processes untrusted CSV/XLSX exports. Malformed CSV quoting mu
 
 ## Acceptance checks
 
-- [ ] Strict CSV parsing rejects an unterminated quoted field in audit and correction preview.
-- [ ] XLSX worksheet relationship traversal outside the package root is rejected.
-- [ ] Shared-strings entry above the configured 16 MiB cap is rejected before workbook loading.
-- [ ] Extreme declared column and row dimensions hit existing limits without unbounded iteration.
-- [ ] Temporary upload directory is removed after success, ordinary exception and simulated cancellation.
-- [ ] Hostile POSIX/Windows filename strings cannot affect the storage path.
-- [ ] Malformed/hostile input failure leaves source bytes unchanged.
+- [x] Strict CSV parsing rejects an unterminated quoted field in audit and correction preview.
+- [x] XLSX worksheet relationship traversal outside the package root is rejected.
+- [x] Shared-strings entry above the configured 16 MiB cap is rejected before workbook loading.
+- [x] Extreme declared column and row dimensions hit existing limits without unbounded iteration.
+- [x] Temporary upload directory is removed after success, ordinary exception and simulated cancellation; graceful server close waits for active handlers.
+- [x] Hostile POSIX/Windows filename strings cannot affect the storage path.
+- [x] Malformed/hostile input failure leaves source bytes unchanged.
 - [x] Focused tests and lint pass on executed platforms; Linux Python 3.11–3.14, Windows Python 3.12, Windows demo and Browser E2E green. macOS is not complete and is not counted as a pass.
 
 ## Rollback
@@ -49,9 +49,9 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 
 ## Verification
 
-- Focused tests: Python 3.14 — 325 passed, 1 upstream Starlette/httpx deprecation warning; Python 3.11, 3.12, 3.13 and Windows Python 3.12 jobs also success.
-- Ruff: `All checks passed` on current SHA.
-- CI: [run 51611032996](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51611032996) — Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo success; macOS job queued, not executed.
-- Browser E2E: [run 51611032894 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51611032894).
+- Focused tests: Python 3.14 — 334 passed, 1 upstream Starlette/httpx deprecation warning; Python 3.11, 3.12, 3.13 and Windows Python 3.12 jobs also success.
+- Ruff: `All checks passed`.
+- CI: [run 51614836410](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836410) — Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo success; macOS job queued, not executed.
+- Browser E2E: [run 51614836285 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836285).
 
-**Known limitation:** cleanup is guaranteed when the request scope exits normally, via exception or simulated KeyboardInterrupt. No Python cleanup callback can be guaranteed after an OS-level forced kill or power loss; temporary files remain in a randomly named OS temporary directory, not beside the source workbook or in persistent app history. Current macOS CI verification remains pending.
+**Known limitation:** cleanup is guaranteed on normal return, handled error, KeyboardInterrupt in the request scope, and graceful server close after active handlers drain. No Python cleanup callback can be guaranteed after an OS-level forced kill or power loss; temporary files remain in a randomly named OS temporary directory, not beside the source workbook or in persistent app history. Current-SHA macOS verification remains pending.

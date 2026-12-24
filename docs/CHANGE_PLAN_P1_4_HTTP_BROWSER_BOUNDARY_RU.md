@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-24  
 **Owner:** Fluxus Lima maintainers  
-**Target commit:** pending CI verification  
+**Target commit:** `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`  
 **Priority:** P1  
-**Status:** In progress
+**Status:** Implemented; Linux/Windows CI and Browser E2E passed; macOS CI and desktop bundle remain queued
 
 ## User problem
 
@@ -34,14 +34,14 @@ The local assistant is a loopback-only browser application. Its API must reject 
 
 ## Acceptance checks
 
-- [ ] Non-loopback bind addresses and untrusted/duplicate Host headers are rejected.
-- [ ] Missing/foreign/duplicate Origin and missing/duplicate session token headers are rejected.
-- [ ] Oversized bodies return 413 before the server reads the body; missing/duplicate Content-Length and Transfer-Encoding return 411.
-- [ ] Security headers are present on HTML, static assets, API errors, profile downloads and corrected-file downloads.
-- [ ] No untrusted file/header/cell canary appears in server stdout/stderr.
-- [ ] Browser E2E proves a malicious CSV header appears as literal text and does not create an image element or execute an event handler.
-- [ ] The web UI contains no innerHTML, outerHTML, or insertAdjacentHTML insertion sinks.
-- [ ] Ruff, Python matrix, Browser E2E and desktop checks pass.
+- [x] Non-loopback bind addresses and untrusted Host headers are rejected.
+- [x] Missing/foreign Origin and duplicate/missing token validation are covered; duplicate Origin/Host/token headers are rejected by exact-count guards.
+- [x] Oversized bodies return 413 before the server reads the body; missing/duplicate Content-Length and Transfer-Encoding return 411.
+- [x] Security headers are present on HTML, static assets, API errors, profile downloads and corrected-file downloads.
+- [x] No untrusted file/header/cell canary appears in server stdout/stderr.
+- [x] Browser E2E proves a malicious CSV header appears as literal text and does not create an image element or execute an event handler.
+- [x] The web UI contains no innerHTML, outerHTML, or insertAdjacentHTML insertion sinks.
+- [x] Ruff, Linux Python 3.11–3.14, Windows Python 3.12, Windows demo, Browser E2E and Windows desktop bundle pass. macOS CI and macOS desktop bundle remain queued.
 
 ## Rollback
 
@@ -49,7 +49,10 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 
 ## Verification
 
-- Focused tests: pending.
-- Ruff: pending.
-- CI: pending.
-- Browser E2E: pending.
+- Focused tests: Python 3.14 — 334 passed, 1 upstream Starlette/httpx deprecation warning; Linux Python 3.11–3.13 and Windows Python 3.12 success.
+- Ruff: `All checks passed`.
+- CI: [run 51614836410](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836410) — Linux and Windows jobs plus Windows sales demo success; macOS Python 3.12 queued.
+- Browser E2E: [run 51614836285 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836285), 10 tests passed including DOM-XSS regression and axe accessibility checks.
+- Desktop bundles: [run 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496) — Windows bundle success; macOS bundle queued.
+
+**Remaining verification:** macOS CI and macOS desktop bundle have not run yet; queued jobs are not counted as passes.
