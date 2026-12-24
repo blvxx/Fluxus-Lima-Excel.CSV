@@ -51,6 +51,20 @@ jobs:
             --output-file python-sbom.cdx.json \
             .venv-supply-chain/bin/python
 
+      - name: Install exact desktop build dependency environment
+        run: |
+          python -m venv .venv-desktop-sbom
+          .venv-desktop-sbom/bin/python -m pip install --disable-pip-version-check ".[desktop,desktop-build]"
+
+      - name: Generate desktop build CycloneDX SBOM
+        run: |
+          cyclonedx-py environment \
+            --pyproject pyproject.toml \
+            --output-format JSON \
+            --spec-version 1.6 \
+            --output-file python-desktop-build-sbom.cdx.json \
+            .venv-desktop-sbom/bin/python
+
       - name: Remove local project distribution before third-party audit
         run: .venv-supply-chain/bin/python -m pip uninstall --yes fluxus-lima
 
@@ -66,6 +80,7 @@ jobs:
           name: fluxus-lima-python-supply-chain-${{ github.sha }}
           path: |
             python-sbom.cdx.json
+            python-desktop-build-sbom.cdx.json
             pip-audit.json
           if-no-files-found: warn
           retention-days: 30

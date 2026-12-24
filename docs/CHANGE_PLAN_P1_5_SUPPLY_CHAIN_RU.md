@@ -21,7 +21,7 @@ The repository needs repeatable visibility into vulnerable direct/transitive dep
 
 **In scope:**
 - Add weekly Dependabot update proposals for pip, npm, GitHub Actions and Docker.
-- Add a dedicated Python/Node dependency audit, Gitleaks Git-history/worktree scan, and CycloneDX Python SBOM workflow.
+- Add a dedicated Python/Node dependency audit, Gitleaks Git-history/worktree scan, CycloneDX all-extras Python SBOM and a separate SBOM for the exact desktop build extras.
 - Pin the one floating setup-node reference to a full commit SHA.
 - Document remediation rules, workflow permissions, secret-scan limitations and desktop license/SBOM gate.
 - Update roadmap, CHANGELOG and evidence log without marking unexecuted checks complete.
@@ -68,7 +68,7 @@ The repository needs repeatable visibility into vulnerable direct/transitive dep
 - [x] GitHub Actions reference review completed; the floating setup-node reference is pinned by full SHA.
 - [x] Existing workflow permissions reviewed; write permission remains isolated to release publishing.
 - [ ] Gitleaks scans current files and available history successfully.
-- [ ] CycloneDX SBOM is generated; manual license review remains a prerequisite to desktop distribution.
+- [ ] CycloneDX SBOMs for all extras and the exact desktop build environment are generated and reviewed; final packaged-artifact/license sign-off remains a prerequisite to desktop distribution.
 - [x] Documentation and CHANGELOG updated.
 - [x] Rollback path documented.
 

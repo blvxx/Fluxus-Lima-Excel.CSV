@@ -11,6 +11,7 @@ Workflow \`.github/workflows/supply-chain.yml\` запускается при pu
 - Сканируется фактически установленное изолированное окружение, а не только прямые строки в \`pyproject.toml\`.
 - \`pip-audit\` работает в строгом режиме: известная уязвимость или ошибка сбора дерева зависимостей проваливает job.
 - CycloneDX SBOM создаётся из того же установленного окружения. Артефакты содержат версии пакетов, граф зависимостей и доступные метаданные лицензий.
+- Дополнительно создаётся `python-desktop-build-sbom.cdx.json` из отдельного окружения с ровно теми extras (`desktop`, `desktop-build`), которые ставят `scripts/build-desktop-windows.ps1` и `scripts/build-desktop-macos.sh`. Это позволяет отделить desktop build stack от `cloud`/Team API и dev extras. SBOM описывает build environment; он не доказывает состав готового архива.
 
 **Node**
 - Проверяются зависимости Playwright/axe для browser E2E.
@@ -48,6 +49,12 @@ Python tooling для аудита закреплён по точным верс
 - Этот workflow не сканирует архивы старых GitHub Actions logs и внешние системы хранения. Их проверка, а также доступность GitHub Secret Scanning/Dependabot alerts, остаются отдельным административным контролем.
 
 ## 5. SBOM и лицензии desktop
+
+- В общей SBOM по всем extras могут присутствовать пакеты, не входящие в desktop build environment. Например, `psycopg` и `psycopg-binary` относятся к optional extra `cloud`, а не к `desktop`/ `desktop-build`; их LGPL-3.0-only metadata не следует автоматически трактовать как зависимость локального desktop-архива.
+- `pyinstaller` и `pyinstaller-hooks-contrib` относятся к desktop build tooling. PyInstaller использует GPL-2.0 с отдельным исключением для коммерческой упаковки приложений из собственного исходного кода; исключение не отменяет проверку остальных зависимостей и не разрешает распространять изменённые исходники PyInstaller без соблюдения GPL. У hooks-contrib есть файлы под GPLv2 и Apache-2.0; проверять условия конкретных включённых файлов/хуков по upstream LICENSE/COPYING.
+- `docutils` попадает в общий SBOM через dev/build tooling, но не входит в desktop extras. Его upstream сообщает, что большая часть проекта находится в public domain, с перечисленными исключениями.
+- Перед выпуском desktop distribution проверять фактический Windows/macOS archive на предмет библиотек, системных компонентов, runtime hooks и лицензий; Python environment SBOM — доказательство build-time дерева, не полный SBOM готового артефакта.
+- Ссылки на upstream metadata/license: [PyInstaller license](https://www.pyinstaller.org/en/stable/license.html), [pyinstaller-hooks-contrib on PyPI](https://pypi.org/project/pyinstaller-hooks-contrib/2026.11/), [Psycopg on PyPI](https://pypi.org/project/psycopg/), [psycopg-binary on PyPI](https://pypi.org/project/psycopg-binary/), [Docutils copying](https://docutils.sourceforge.io/COPYING.html).
 
 - Перед каждой подготовкой desktop distribution сохранять SBOM из полного Python environment, включающего \`desktop\` и \`desktop-build\`.
 - Проверять прямые и транзитивные зависимости, версии и лицензионные метаданные; отдельно вручную оценивать совместимость лицензий с предполагаемым способом распространения.
