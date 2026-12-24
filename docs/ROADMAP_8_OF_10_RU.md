@@ -74,14 +74,14 @@
 
 ### 2.1 Файлы и временное хранение
 
-- [ ] Повторно проверить лимиты входного файла, строк, колонок, ячеек и XLSX ZIP.
-- [ ] Проверить malformed CSV/XLSX, archive traversal, большие shared strings, экстремальные worksheet dimensions и ZIP-бомбы.
-- [ ] Проверить очистку временных файлов при успехе, исключении, отмене и остановке процесса.
-- [ ] Проверить, что имена пользовательских файлов не используются как пути хранения.
-- [ ] Проверить, что исходники не меняются при любой ошибке.
+- [x] Повторно проверить лимиты входного файла, строк, колонок, ячеек и XLSX ZIP.
+- [x] Проверить malformed CSV/XLSX, archive traversal, большие shared strings, экстремальные worksheet dimensions и ZIP-бомбы.
+- [x] Проверить очистку временных файлов при успехе, исключении, отмене и остановке процесса.
+- [x] Проверить, что имена пользовательских файлов не используются как пути хранения.
+- [x] Проверить, что исходники не меняются при любой ошибке.
 
 
-**Evidence / статус (24.12.2026):** функциональная реализация и регрессионные проверки включают commits `c45f758`, `7858ece`, `696a3e7`, graceful-shutdown improvement `3b5cd41`, lint fix `75dee550` и интеграционный тест `bbfa37f`. Последний проверочный SHA `5b9b17815e0238119e2acf01c7ae37bef1a36fa3` добавил только дополнительные тесты дублирующихся HTTP security headers; код P1.3 не менялся. На нём прошли Linux Python 3.11–3.14, Windows Python 3.12 и Windows sales demo; Python 3.14 сообщает `335 passed`, Ruff — `All checks passed`. Browser E2E — успешно ([CI run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029), [Browser E2E 51615860973](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973)). macOS Python 3.12 job остаётся в очереди, поэтому полная матрица на этом SHA пока не подтверждена. Пункт будет формально закрыт после результата macOS. Graceful shutdown проверен интеграционным тестом; при принудительном завершении ОС или потере питания Python cleanup не гарантируется.
+**Evidence / закрытие (24.12.2026):** реализация и регрессионные проверки включают commits `c45f758`, `7858ece`, `696a3e7`, graceful-shutdown improvement `3b5cd41`, lint fix `75dee550`, интеграционный тест `bbfa37f` и тесты дублирующихся HTTP security headers в `5b9b17815e0238119e2acf01c7ae37bef1a36fa3`. На проверочном SHA `5b9b17815e0238119e2acf01c7ae37bef1a36fa3` успешно завершились Linux Python 3.11–3.14, Windows Python 3.12, Windows sales demo и macOS Python 3.12; Python 3.14 сообщает `335 passed`, Ruff — `All checks passed`. Browser E2E также успешно: 10 тестов ([CI run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029), [Browser E2E 51615860973](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973)). macOS job `159539264728` завершилась со статусом success. P1.3 закрыт по проверенным критериям. Graceful shutdown проверен интеграционным тестом; после принудительного завершения ОС или потери питания выполнение Python cleanup не гарантируется.
 
 ### 2.2 Локальный HTTP и browser boundary
 
@@ -93,7 +93,7 @@
 - [ ] Проверить Content Security Policy и security headers на всех типах ответов.
 - [ ] Проверить, что имена и содержимое файлов не попадают в серверные логи.
 
-**Evidence / статус P1.4 (24.12.2026):** реализация внесена в `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`; дополнительная регрессия для повторяющихся Host/Origin/session-token headers — в `5b9b17815e0238119e2acf01c7ae37bef1a36fa3`. На последнем SHA прошли Linux Python 3.11–3.14, Windows Python 3.12 и Windows sales demo; Python 3.14 — `335 passed`, Ruff — `All checks passed`. Chromium E2E — `10 passed`, включая DOM-XSS-регрессию вредоносного CSV-заголовка и axe WCAG-проверки. Windows desktop bundle прошёл на кодовом checkpoint `a46109b`; последующий commit изменил только тесты ([CI 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029), [Browser E2E 51615860973](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973), [Desktop bundles 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496)). macOS Python job и macOS desktop bundle пока в очереди и не считаются успешными; P1.4 остаётся открытым до завершения этих проверок.
+**Evidence / статус P1.4 (24.12.2026):** реализация внесена в `a46109b85579813bc8484e8b1a4445f3bf2ff0fe`; дополнительная регрессия для повторяющихся Host/Origin/session-token headers — в `5b9b17815e0238119e2acf01c7ae37bef1a36fa3`. На последнем проверочном SHA прошли Linux Python 3.11–3.14, Windows Python 3.12, Windows sales demo и macOS Python 3.12; Python 3.14 — `335 passed`, Ruff — `All checks passed`. Chromium E2E — `10 passed`, включая DOM-XSS-регрессию вредоносного CSV-заголовка и axe WCAG-проверки. Windows desktop bundle прошёл на кодовом checkpoint `a46109b`; последующий commit изменил только тесты ([CI 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029), [Browser E2E 51615860973](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973), [Desktop bundles 51614836496](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51614836496)). macOS Python CI job `159539264728` завершилась успешно. macOS desktop bundle job `159535857557` остаётся в очереди и не считается успешной; поэтому P1.4 остаётся открытым только до получения результата desktop bundle.
  
 ### 2.3 Зависимости и supply chain
 

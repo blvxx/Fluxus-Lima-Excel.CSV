@@ -4,7 +4,7 @@
 **Owner:** Fluxus Lima maintainers  
 **Target commit:** `5b9b17815e0238119e2acf01c7ae37bef1a36fa3` (initial file-safety implementation `c45f758c9fb16456c0bcf7c88028ad8e9ab3c44d`; graceful-shutdown improvement `3b5cd41ff567ebd33c6eb863c3a6e2e54851f506`)  
 **Priority:** P1  
-**Status:** Implementation and all executed platform checks complete; current-SHA macOS CI job remains queued
+**Status:** Complete; Linux, Windows and macOS Python CI plus Browser E2E passed on the verification SHA
 
 ## User problem
 
@@ -41,7 +41,7 @@ The local product processes untrusted CSV/XLSX exports. Malformed CSV quoting mu
 - [x] Temporary upload directory is removed after success, ordinary exception and simulated cancellation; graceful server close waits for active handlers.
 - [x] Hostile POSIX/Windows filename strings cannot affect the storage path.
 - [x] Malformed/hostile input failure leaves source bytes unchanged.
-- [x] Focused tests and lint pass on executed platforms; Linux Python 3.11–3.14, Windows Python 3.12, Windows demo and Browser E2E green. macOS is not complete and is not counted as a pass.
+- [x] Focused tests and lint pass on Linux Python 3.11–3.14, Windows Python 3.12 and macOS Python 3.12; Windows demo and Browser E2E are green.
 
 ## Rollback
 
@@ -51,7 +51,7 @@ Revert this checkpoint with a normal revert commit. Do not rewrite main history.
 
 - Focused tests: Python 3.14 — 335 passed, 1 upstream Starlette/httpx deprecation warning; Python 3.11, 3.12, 3.13 and Windows Python 3.12 jobs also success.
 - Ruff: `All checks passed`.
-- CI: [run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029) — Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo success on current test SHA; macOS job queued, not executed.
+- CI: [run 51615861029](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615861029) — Linux Python 3.11–3.14, Windows Python 3.12, macOS Python 3.12 and Windows sales demo all completed successfully on the verification SHA.
 - Browser E2E: [run 51615860973 — success](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51615860973).
 
-**Known limitation:** cleanup is guaranteed on normal return, handled error, KeyboardInterrupt in the request scope, and graceful server close after active handlers drain. No Python cleanup callback can be guaranteed after an OS-level forced kill or power loss; temporary files remain in a randomly named OS temporary directory, not beside the source workbook or in persistent app history. Current-SHA macOS verification remains pending.
+**Known limitation:** cleanup is guaranteed on normal return, handled error, KeyboardInterrupt in the request scope, and graceful server close after active handlers drain. No Python cleanup callback can be guaranteed after an OS-level forced kill or power loss; temporary files remain in a randomly named OS temporary directory, not beside the source workbook or in persistent app history.
