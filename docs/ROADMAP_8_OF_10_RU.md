@@ -98,18 +98,17 @@
 ### 2.3 Зависимости и supply chain
 
 - [x] Добавить автоматический Python/Node dependency audit и документированную политику устранения уязвимостей.
-- [x] Закрепить все внешние GitHub Actions во всех workflow полными commit SHA и проверить используемые runtime.
-- [x] Проверить permissions workflows по принципу минимальных полномочий.
-- [x] Просканировать актуальное дерево репозитория и доступную Git-историю на секреты с помощью Gitleaks.
-- [ ] Проверить архивы исторических GitHub Actions logs и подключённые внешние хранилища на секреты.
-- [x] Сформировать и проверить CycloneDX SBOM для всех Python extras и отдельную SBOM desktop build environment.
-- [ ] Сформировать inventory/SBOM фактических Windows/macOS desktop archives и завершить проверку включённых hooks, лицензий и notice obligations до распространения.
+- [x] Закрепить все внешние GitHub Actions во всех workflow полными commit SHA и проверить минимальные permissions.
+- [x] Просканировать актуальное дерево и доступную Git-историю на секреты с помощью Gitleaks.
+- [ ] Проверить архивы исторических GitHub Actions logs и внешние хранилища на секреты.
+- [x] Сформировать CycloneDX SBOM all-extras и отдельную Windows desktop build SBOM.
+- [ ] Завершить macOS desktop SBOM/audit после запуска macOS runner.
+- [ ] Закрепить Node dependency tree коммитнутым package-lock.json после выбора воспроизводимой схемы для Browser E2E.
+- [ ] Завершить inventory фактических Windows/macOS archives и license/notice review всех bundled Python/native components до распространения.
 
-**Evidence / статус P1.5 (24.12.2026):** automated controls verified на implementation SHA `781db6c837aa5b4911053f17a1c94ab304512b48`. [Supply chain run 51623228474](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51623228474) — все три job success: Python `pip-audit` проверил 72 внешние зависимости и сообщил 0 известных уязвимостей; Node audit сообщил 0 уязвимостей всех уровней; Gitleaks просканировал 760 коммитов и текущее дерево (`no leaks found`). [Browser E2E 51623228670](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51623228670) — success. [CI 51623228455](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51623228455) — Linux Python 3.11–3.14, Windows Python 3.12 и Windows demo success; macOS Python 3.12 job `159563988145` остаётся queued и не считается pass. Все внешние `uses:` во всех пяти workflow закреплены полными SHA; используется Node 24 runtime. `contents: write` остаётся только в отдельном release publish job.
+**Evidence / статус P1.5 (24.12.2026):** основной кодовый checkpoint — 27561f48b93102eb8792393e507b2f39d80e4d56. Supply chain run 51626132227: Python all-extras audit — 72 внешние зависимости, 0 известных уязвимостей; Node audit — 5 dependencies, 0 уязвимостей всех уровней; Gitleaks — 764 коммита и текущее дерево, no leaks found; Windows desktop SBOM — 18 компонентов, Windows pip-audit — 18 зависимостей и 0 известных уязвимостей. macOS desktop SBOM job остаётся queued и не считается успешной. Browser E2E 51626132361 — success. CI 51626132362 — Linux Python 3.11–3.14, Windows Python 3.12 и Windows demo success; macOS Python job queued. Все внешние uses: в пяти workflow закреплены full SHA; test/build/audit workflows имеют contents: read, contents: write остаётся только у release publish job.
 
-CycloneDX 1.6 artifacts: общая SBOM содержит 72 компонента; отдельная SBOM окружения `.[desktop,desktop-build]` — 12 компонентов и совпадает с extras в build scripts. Psycopg/Psycopg-binary с LGPL metadata относятся к `cloud` extra и отсутствуют в desktop SBOM. PyInstaller и hooks-contrib остаются частью desktop build tooling: для hooks нужно проверить конкретные файлы, реально попавшие в bundle. SBOM окружения не заменяет inventory готовых архивов и release-level license review.
-
-**Ограничения / открытые gates:** коммитнутого `package-lock.json` пока нет, поэтому Node dependency tree не полностью воспроизводимо; старые GitHub Actions log archives не просканированы; macOS CI job queued; фактические Windows/macOS archives и их включённые бинарные/hooks/license obligations ещё не проверены. Не закрывать эти пункты на основании SBOM build environment.
+**Windows archive observation:** sample из Desktop run 51620539849 содержит 175 entries, включая Python.NET, clr_loader и platform DLL. Bottle/PyWebView license paths обнаружены; отдельные notices для Python.NET/clr_loader в archive не найдены. Подробнее — docs/DESKTOP_BUNDLE_INVENTORY_RU.md. Это оставляет artifact-level license/notice gate открытым.
 
 ### 2.4 Локальная история и Team API
 

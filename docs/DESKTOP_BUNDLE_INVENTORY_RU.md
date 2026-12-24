@@ -1,0 +1,41 @@
+# Предварительная инвентаризация desktop bundle — Windows
+
+**Дата осмотра:** 24.12.2026
+**Repository:** blvxx/Fluxus-Lima-Excel.CSV
+**Commit, из которого собран sample:** 87e15bfc9f4352fdb72dd666f2ac8fd5535e1d2f
+**GitHub Actions run:** Desktop build 51620539849
+**Artifact:** fluxus-lima-Windows, внутренний архив FluxusLima-windows-x64.zip.
+
+## Что проверено
+
+Внутренний zip содержит 175 файлов и каталогов. Это осмотр реального CI-артефакта, а не вывод только из pyproject.toml.
+
+Обнаружены:
+- Исполняемый файл FluxusLima.exe.
+- Пакетные каталоги pythonnet и clr_loader.
+- Python 3.12 runtime и модули стандартной библиотеки.
+- Windows runtime/API DLL, включая python312.dll, libssl-3.dll, libcrypto-3.dll, libffi-8.dll, sqlite и другие platform components.
+
+License-like files внутри архива обнаружены для:
+- Bottle 0.13.5 — bottle-0.13.5.dist-info/licenses/LICENSE.
+- PyWebView 6.2.1 — pywebview-6.2.1.dist-info/licenses/LICENSE.
+- Vendored importlib_metadata внутри setuptools — отдельный LICENSE path.
+
+В просмотренном архиве не найдены отдельные license/notice files для модулей Python.NET и clr_loader, хотя сами модули присутствуют. Это не утверждение об отсутствии у них лицензии: upstream указывает MIT для Python.NET, а исходный LICENSE тега clr_loader 0.3.1 содержит MIT. Обе MIT-лицензии требуют сохранять copyright и permission notices:
+- Python.NET LICENSE: https://github.com/pythonnet/pythonnet/blob/master/LICENSE
+- clr_loader 0.3.1 LICENSE: https://github.com/pythonnet/clr-loader/blob/v0.3.1/LICENSE
+
+## Что это значит для релиза
+
+1. Не выпускать текущий sample как юридически проверенный комплект. До распространения нужно обеспечить включение необходимых copyright/license notices как минимум для Python.NET и clr_loader и перепроверить результат в собранном архиве.
+2. Составить inventory всех реально bundled Python packages, native DLL, runtime components и WebView/framework files для Windows и macOS.
+3. Проверить license/NOTICE/attribution/source obligations каждого реально включённого компонента; build-time dependency list не равен runtime archive contents.
+4. Отдельно проверить, какие PyInstaller hooks действительно попали в каждый bundle. PyInstaller Community Hooks использует GPL-2.0-or-later для стандартных hooks/files и Apache-2.0 для runtime hooks; не распространять PyInstaller exception на чужие hook files автоматически.
+5. Повторить такой же осмотр для macOS .app после успешной сборки; macOS build/SBOM job пока не завершилась и не даёт подтверждённого результата.
+
+## Границы проверки
+
+- Это один Windows artifact с конкретного run/commit, не гарантия состава будущих релизов.
+- Проверялись имена файлов и наличие license-like files; не выполнялся полный юридический анализ всех DLL, системных runtime и системных компонентов.
+- Наличие MIT/GPL/Apache metadata в SBOM не заменяет license file и проверку того, какие компоненты реально попали в архив.
+- Этот документ — техническая инвентаризация, не юридическое заключение и не разрешение на распространение.
