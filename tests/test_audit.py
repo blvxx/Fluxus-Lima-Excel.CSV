@@ -116,8 +116,8 @@ def test_locale_number_parsing_is_conservative_and_explicit():
     assert _number("1 234,56") == Decimal("1234.56")
     assert _number("1.234,56") == Decimal("1234.56")
     assert _number("1,234.56") == Decimal("1234.56")
-    assert _number("1234") == Decimal("1234")
-    assert _number("0") == Decimal("0")
+    assert _number("1234") == Decimal(1234)
+    assert _number("0") == Decimal(0)
     assert _number("-12,50") == Decimal("-12.50")
     assert _number("1.2e3") == Decimal("1.2E+3")
     assert _number("1e 3") is None
@@ -138,7 +138,7 @@ def test_locale_number_parsing_is_conservative_and_explicit():
         "1.234",
         decimal_separator=",",
         group_separator=".",
-    ) == Decimal("1234")
+    ) == Decimal(1234)
     assert _number(
         "1.234,56",
         decimal_separator=",",

@@ -887,11 +887,11 @@ def test_visual_profile_import_and_export_round_trip_numeric_settings(tmp_path):
                 "profile",
                 "european.toml",
                 (
-                    'version = 2\n'
-                    '[numbers]\n'
-                    'decimal_separator = ","\n'
-                    'group_separator = "."\n'
-                ).encode(),
+                    b'version = 2\n'
+                    b'[numbers]\n'
+                    b'decimal_separator = ","\n'
+                    b'group_separator = "."\n'
+                ),
             )
         },
         tmp_path,
