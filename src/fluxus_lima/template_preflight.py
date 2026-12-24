@@ -205,7 +205,7 @@ def _inspect_workbook(
     if path.suffix.casefold() != ".xlsx":
         raise ValueError("Marketplace template preflight currently supports .xlsx files only")
     if not path.is_file():
-        raise FileNotFoundError(f"Workbook does not exist: {path}")
+        raise FileNotFoundError("Workbook does not exist.")
     if path.stat().st_size > MAX_FILE_SIZE:
         raise ValueError("Workbook exceeds the 25 MiB input limit")
 
@@ -213,7 +213,7 @@ def _inspect_workbook(
     try:
         workbook = load_workbook(path, read_only=True, data_only=True, keep_links=False)
     except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError) as exc:
-        raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
+        raise ValueError("Unable to read XLSX workbook. Check the file format and try again.") from exc
 
     try:
         if len(workbook.worksheets) > MAX_TEMPLATE_SHEETS:

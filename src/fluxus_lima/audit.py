@@ -360,14 +360,14 @@ def _load_xlsx(
     try:
         workbook = load_workbook(path, read_only=True, data_only=True)
     except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
-        raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
+        raise ValueError("Unable to read XLSX workbook. Check the file format and try again.") from exc
 
     try:
         if not workbook.worksheets:
             return [], [], ""
         if sheet_name:
             if sheet_name not in workbook.sheetnames:
-                raise ValueError(f"Worksheet not found in {path.name}: {sheet_name}")
+                raise ValueError(f"Selected worksheet was not found in the input workbook: {sheet_name}")
             sheet = workbook[sheet_name]
         else:
             sheet = workbook.worksheets[0]
@@ -522,7 +522,7 @@ def read_table(
     """Read a supported catalog with shared file and row limits."""
     path = Path(filename)
     if not path.is_file():
-        raise FileNotFoundError(f"Input file does not exist: {path}")
+        raise FileNotFoundError("Input file does not exist.")
     if path.stat().st_size > MAX_FILE_SIZE:
         raise ValueError("Input file exceeds the 25 MiB limit")
 

@@ -402,3 +402,14 @@ def test_template_and_combined_reports_redact_source_filenames_in_all_renderers(
     assert combined_payload["catalog_audit"]["source"] == "Catalog input"
     assert all(template_canary not in rendered for rendered in rendered_reports)
     assert all(filled_canary not in rendered for rendered in rendered_reports)
+
+def test_missing_template_error_does_not_disclose_source_filename_or_path(tmp_path):
+    filename_canary = "PRIVATE-MISSING-TEMPLATE-CANARY-31B8"
+    missing_template = tmp_path / f"{filename_canary}.xlsx"
+    candidate = make_workbook(tmp_path / "filled.xlsx")
+
+    with pytest.raises(FileNotFoundError) as error:
+        compare_template_files(missing_template, candidate)
+
+    assert filename_canary not in str(error.value)
+    assert str(tmp_path) not in str(error.value)

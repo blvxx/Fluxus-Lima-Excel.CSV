@@ -4,7 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
-- Redact original source filenames from audit, comparison, template-preflight, and combined reports in JSON, Markdown, HTML, and local header-inspection responses. Use stable source-role labels; filename redaction remains enabled when confidential comparison cell values are explicitly included. Add cross-renderer regression tests.
+- Redact original source filenames and local paths from audit, comparison, template-preflight, and combined reports in JSON, Markdown, HTML, header-inspection responses, and file-validation errors. Use stable source-role labels; filename redaction remains enabled when confidential comparison cell values are explicitly included. Add cross-renderer and error-path regression tests.
 
 ### Engineering workflow and data safety
 

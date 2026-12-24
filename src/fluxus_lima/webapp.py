@@ -150,11 +150,11 @@ def _save_upload(
     suffix = Path(part.filename).suffix.casefold()
     if suffix not in suffixes:
         expected = ", ".join(sorted(suffixes))
-        raise ValueError(f"'{part.filename}' has an unsupported file type. Use: {expected}.")
+        raise ValueError(f"The uploaded file has an unsupported file type. Use: {expected}.")
     if not part.content:
-        raise ValueError(f"'{part.filename}' is empty.")
+        raise ValueError("The uploaded file is empty.")
     if len(part.content) > max_size:
-        raise ValueError(f"'{part.filename}' exceeds the upload size limit.")
+        raise ValueError("The uploaded file exceeds the upload size limit.")
     destination = directory / f"{field_name}{suffix}"
     destination.write_bytes(part.content)
     return destination

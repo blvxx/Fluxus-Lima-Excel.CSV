@@ -663,3 +663,19 @@ def test_audit_reports_redact_source_filename_in_all_renderers(tmp_path):
     assert payload["source"] == "Catalog input"
     assert payload["privacy"]["source_filename_included"] is False
     assert all(filename_canary not in rendered for rendered in rendered_reports)
+
+def test_missing_worksheet_error_does_not_disclose_source_filename(tmp_path):
+    filename_canary = "PRIVATE-WORKSHEET-FILENAME-CANARY-61E1"
+    source = tmp_path / f"{filename_canary}.xlsx"
+    workbook = Workbook()
+    workbook.active.title = "Products"
+    workbook.active.append(["SKU", "Price"])
+    workbook.save(source)
+    workbook.close()
+
+    with pytest.raises(ValueError) as error:
+        audit_file(source, sheet_name="Missing Sheet")
+
+    assert "Selected worksheet was not found" in str(error.value)
+    assert filename_canary not in str(error.value)
+    assert str(tmp_path) not in str(error.value)

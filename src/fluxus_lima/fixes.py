@@ -250,7 +250,7 @@ def preview_whitespace_fixes(
     """Return bounded, privacy-sensitive before/after proposals for user review."""
     path = Path(filename)
     if not path.is_file():
-        raise FileNotFoundError(f"Input file does not exist: {path}")
+        raise FileNotFoundError("Input file does not exist.")
     if path.stat().st_size > MAX_FILE_SIZE:
         raise ValueError("Input file exceeds the 25 MiB limit")
 
@@ -392,7 +392,7 @@ def apply_whitespace_fixes(
     """Apply selected trim proposals to a separate copy after verifying its source hash."""
     path = Path(filename)
     if not path.is_file():
-        raise FileNotFoundError(f"Input file does not exist: {path}")
+        raise FileNotFoundError("Input file does not exist.")
     if path.stat().st_size > MAX_FILE_SIZE:
         raise ValueError("Input file exceeds the 25 MiB limit")
     if _source_hash(path) != expected_source_hash:

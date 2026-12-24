@@ -8,6 +8,7 @@ This document records compatibility expectations for machine-readable reports. T
 - `summary.errors`, `summary.warnings`, and `summary.total_issues` count findings, not unique rows or products.
 - Each issue has a stable machine-readable `code`, `severity` (`error` or `warning`), a row number where applicable, a column/sheet where applicable, and a human-readable `message`.
 - Do not include raw cell contents, identifiers, or original source filenames in ordinary reports. Use stable role labels (for example, `Catalog input`, `Baseline catalog`, and `Filled workbook`) plus row/column references and issue codes to point users to source data.
+- User-facing file-validation errors must not echo user-supplied source filenames or local filesystem paths. Keep the error actionable by describing the file role and the required correction.
 - Treat additions to report keys as generally compatible; renames, removals, type changes, and privacy behavior changes require explicit review and regression tests.
 
 ## Catalog audit

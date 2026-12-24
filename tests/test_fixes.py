@@ -528,3 +528,21 @@ def test_preview_summary_counts_changes_unchanged_formulas_and_oversized_text(tm
         "formula_like_cells_skipped": 1,
         "oversized_text_cells_skipped": 1,
     }
+
+def test_missing_source_errors_do_not_disclose_filename_or_path(tmp_path):
+    filename_canary = "PRIVATE-MISSING-FIX-SOURCE-CANARY-41C9"
+    missing_source = tmp_path / f"{filename_canary}.csv"
+
+    with pytest.raises(FileNotFoundError) as preview_error:
+        preview_whitespace_fixes(missing_source)
+    with pytest.raises(FileNotFoundError) as apply_error:
+        apply_whitespace_fixes(
+            missing_source,
+            ["2:2"],
+            expected_source_hash="not-used-because-source-is-missing",
+        )
+
+    assert filename_canary not in str(preview_error.value)
+    assert filename_canary not in str(apply_error.value)
+    assert str(tmp_path) not in str(preview_error.value)
+    assert str(tmp_path) not in str(apply_error.value)

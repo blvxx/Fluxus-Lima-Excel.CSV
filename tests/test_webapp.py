@@ -788,3 +788,39 @@ def test_web_ui_has_first_run_guidance_keyboard_navigation_and_recoverable_error
     assert '.skip-link:focus' in styles
     assert 'function showRequestError' in script
     assert 'reloadPageButton.addEventListener("click"' in script
+
+def test_upload_validation_errors_do_not_disclose_original_filename(tmp_path):
+    filename_canary = "PRIVATE-UPLOAD-FILENAME-CANARY-51D0"
+
+    cases = [
+        (
+            UploadedPart("file", f"{filename_canary}.exe", b"data"),
+            {".csv"},
+            1024,
+            "unsupported file type",
+        ),
+        (
+            UploadedPart("file", f"{filename_canary}.csv", b""),
+            {".csv"},
+            1024,
+            "uploaded file is empty",
+        ),
+        (
+            UploadedPart("file", f"{filename_canary}.csv", b"too large"),
+            {".csv"},
+            1,
+            "upload size limit",
+        ),
+    ]
+
+    for part, suffixes, max_size, expected_message in cases:
+        with pytest.raises(ValueError) as error:
+            _save_upload(
+                {"file": part},
+                "file",
+                tmp_path,
+                suffixes=suffixes,
+                max_size=max_size,
+            )
+        assert expected_message in str(error.value)
+        assert filename_canary not in str(error.value)
