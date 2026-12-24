@@ -69,13 +69,17 @@ jobs:
           }
           $notices = Join-Path $checkDirectory "FluxusLima/licenses/THIRD_PARTY_NOTICES.txt"
           $webviewLicense = Join-Path $checkDirectory "FluxusLima/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt"
+          $pyinstallerCopying = Join-Path $checkDirectory "FluxusLima/licenses/PYINSTALLER_COPYING.txt"
           if (-not (Test-Path -LiteralPath $notices -PathType Leaf) -or
-              -not (Test-Path -LiteralPath $webviewLicense -PathType Leaf)) {
+              -not (Test-Path -LiteralPath $webviewLicense -PathType Leaf) -or
+              -not (Test-Path -LiteralPath $pyinstallerCopying -PathType Leaf)) {
             throw "The Windows archive is missing required third-party notices."
           }
           if (-not (Select-String -LiteralPath $notices -Pattern "Python.NET 3.2.1" -Quiet) -or
               -not (Select-String -LiteralPath $notices -Pattern "OpenSSL 3.0.16" -Quiet) -or
-              -not (Select-String -LiteralPath $webviewLicense -Pattern "Microsoft Corporation" -Quiet)) {
+              -not (Select-String -LiteralPath $webviewLicense -Pattern "Microsoft Corporation" -Quiet) -or
+              -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Bootloader Exception" -Quiet) -or
+              -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Apache License" -Quiet)) {
             throw "The Windows archive notice contents are incomplete."
           }
       - name: Package macOS archive
@@ -90,11 +94,15 @@ jobs:
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/MacOS/FluxusLima"
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt"
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt"
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt"
           unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt" > "$RUNNER_TEMP/mac-notices.txt"
           unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt" > "$RUNNER_TEMP/webview2-license.txt"
+          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt" > "$RUNNER_TEMP/pyinstaller-copying.txt"
           grep -Fq "PyObjC 13.1" "$RUNNER_TEMP/mac-notices.txt"
           grep -Fq "OpenSSL 3.0.16" "$RUNNER_TEMP/mac-notices.txt"
           grep -Fq "Microsoft Corporation" "$RUNNER_TEMP/webview2-license.txt"
+          grep -Fq "Bootloader Exception" "$RUNNER_TEMP/pyinstaller-copying.txt"
+          grep -Fq "Apache License" "$RUNNER_TEMP/pyinstaller-copying.txt"
       - name: Upload desktop archive
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
