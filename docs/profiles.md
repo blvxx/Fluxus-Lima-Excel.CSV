@@ -106,10 +106,11 @@ Version 2 supports all version-1 settings plus this optional table:
 
 `decimal_separator` accepts `auto`, `,`, or `.`. `group_separator` accepts `auto`, `none`, `space`, `,`, `.`, or `'`. Explicit decimal and grouping separators must differ.
 
-For a European-style export, the example above means `1,234` is 1.234 and `1.234` is 1234. For a US-style export, use `decimal_separator = "."` and `group_separator = ","`.
+For a European-style export, the example above means `1,234` is 1.234 and `1.234` is 1234. For a US-style export, use `decimal_separator = "."` and `group_separator = ","`. Grouping may use a regular space, non-breaking space, narrow non-breaking space, or apostrophe when configured accordingly.
 
 The default `auto` mode is deliberately conservative:
-- Unambiguous forms such as `1 234,56`, `1.234,56`, `1,234.56`, and `1234` are parsed.
+- Unambiguous forms such as `1 234,56`, `1.234,56`, `1,234.56`, `1,234,567`, and `1234` are parsed. Space grouping includes regular, non-breaking, and narrow non-breaking spaces; apostrophe grouping is supported when selected.
+- Grouping marks must form valid groups of three digits after an initial group of one to three digits. Malformed grouping patterns remain invalid rather than being normalized.
 - A single comma or period followed by exactly three digits (for example `1,234` or `1.234`) is reported as `ambiguous_numeric_format`. Fluxus Lima does not guess whether it is a decimal or a thousands group.
 - Set both separators in a version-2 profile and rerun the check. The same settings are used by audit, snapshot comparison, and the catalog audit inside template preflight.
 - Version-1 profiles remain readable, but now use the same safe `auto` behavior; if an older workflow depended on interpreting `1,234` as a decimal, set the intended separators in the visual editor and export a version-2 profile.

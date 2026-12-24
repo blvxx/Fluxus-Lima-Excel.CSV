@@ -780,3 +780,60 @@ def test_audit_reports_one_numeric_ambiguity_when_price_and_stock_share_a_column
     ambiguous = [issue for issue in report.issues if issue.code == "ambiguous_numeric_format"]
     assert len(ambiguous) == 1
     assert (ambiguous[0].row, ambiguous[0].column) == (2, "Value")
+
+
+@pytest.mark.parametrize(
+    ("value", "decimal_separator", "group_separator", "expected"),
+    [
+        ("1 234,56", "auto", "auto", "1234.56"),
+        ("1 234,56", "auto", "auto", "1234.56"),
+        ("1 234,56", "auto", "auto", "1234.56"),
+        ("1 234,56", ",", "space", "1234.56"),
+        ("1'234.56", ".", "'", "1234.56"),
+        ("1,234", ",", "none", "1.234"),
+        ("1,234,567", "auto", "auto", "1234567"),
+    ],
+)
+def test_numeric_parser_supports_declared_grouping_and_unicode_spaces(
+    value,
+    decimal_separator,
+    group_separator,
+    expected,
+):
+    from decimal import Decimal
+
+    from fluxus_lima.audit import _parse_number
+
+    assert _parse_number(
+        value,
+        decimal_separator=decimal_separator,
+        group_separator=group_separator,
+    ) == (Decimal(expected), "valid")
+
+
+@pytest.mark.parametrize(
+    ("value", "decimal_separator", "group_separator"),
+    [
+        ("12,34,567", "auto", "auto"),
+        ("1,234,56", "auto", "auto"),
+        ("1..234", "auto", "auto"),
+        ("1e 3", "auto", "auto"),
+        ("1,234.56", "auto", "none"),
+        ("1 234,56", ",", "none"),
+    ],
+)
+def test_numeric_parser_rejects_malformed_or_disallowed_grouping(
+    value,
+    decimal_separator,
+    group_separator,
+):
+    from fluxus_lima.audit import _parse_number
+
+    number, status = _parse_number(
+        value,
+        decimal_separator=decimal_separator,
+        group_separator=group_separator,
+    )
+
+    assert number is None
+    assert status == "invalid"

@@ -203,10 +203,12 @@ def test_v1_profile_remains_readable_with_conservative_numeric_defaults(tmp_path
         encoding="utf-8",
     )
 
+    original = path.read_bytes()
     profile = load_profile(path)
 
     assert profile.decimal_separator == "auto"
     assert profile.group_separator == "auto"
+    assert path.read_bytes() == original
 
 
 def test_v2_profile_loads_explicit_numeric_separators(tmp_path):

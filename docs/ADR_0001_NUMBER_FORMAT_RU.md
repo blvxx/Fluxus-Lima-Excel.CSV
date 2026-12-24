@@ -36,7 +36,7 @@ Choose option 3.
 
 ## Compatibility
 
-- CLI: existing invocations remain valid; separator arguments are optional and default to conservative `auto`.
+- CLI: existing invocations remain valid. Numeric separator policy is supplied by the TOML profile `[numbers]` section; without a profile or when using a version-1 profile, both settings default to conservative `auto`. There are no separate numeric-separator CLI flags.
 - TOML profile schema: versions 1 and 2 are accepted. Version 1 remains frozen and readable with `auto` separators; version 2 adds optional `[numbers]`. No existing profile is modified in place.
 - JSON/HTML/Markdown report contracts: add `ambiguous_numeric_format`; comparison also exposes baseline numeric ambiguity separately from candidate quality findings.
 - SQLite history schema: unchanged.
@@ -56,9 +56,11 @@ Choose option 3.
 
 ## Verification
 
-- Tests: pending final CI; include parser cases, CSV/XLSX parity, v1/v2 profiles, CLI, visual editor, comparison baseline/candidate and template preflight.
-- CI: pending.
-- Manual evidence: pending.
+- Tests: parser cases cover ambiguous and malformed values, explicit separator policies, CSV/XLSX parity, version-1/version-2 profiles, CLI, visual editor import/export, comparison baseline/candidate and template preflight.
+- CI: passed on `de8fe415b9da6a8f4ad48dae5304632d9a287c17`; see run 51599092120.
+- Browser E2E: passed on the same SHA; see run 51599092015.
+- Desktop bundles: passed on feature commit `5db55a93788bb37993aaa9f785e88576ac74633d`; see run 51598771950.
+- Manual evidence: no separate human-operated acceptance session was recorded; automated profile round-trip and browser E2E tests are the available evidence.
 - Rollback: revert feature commits normally. Never overwrite source catalogs or profile files.
 
 ## Supersedes / related decisions
