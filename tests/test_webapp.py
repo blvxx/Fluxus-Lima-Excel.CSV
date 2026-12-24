@@ -1046,7 +1046,7 @@ def test_graceful_server_shutdown_waits_for_upload_cleanup(tmp_path, monkeypatch
             page,
         )
         assert match is not None
-        token = match.group(1())
+        token = match.group(1)
 
         requester = threading.Thread(target=send_upload, daemon=True)
         requester.start()
