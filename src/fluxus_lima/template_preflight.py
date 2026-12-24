@@ -73,8 +73,8 @@ class TemplateComparisonReport:
             "tool": "Fluxus Lima",
             "version": __version__,
             "mode": "template_preflight",
-            "template": self.template,
-            "candidate": self.candidate,
+            "template": "Original template",
+            "candidate": "Filled workbook",
             "marketplace_hint": self.marketplace_hint,
             "marketplace_hint_note": (
                 "Inferred from worksheet names only; this does not authenticate the "
@@ -93,6 +93,7 @@ class TemplateComparisonReport:
             "issues": [asdict(issue) for issue in self.issues],
             "privacy": {
                 "product_cell_values_included": False,
+                "source_filenames_included": False,
                 "note": (
                     "Only worksheet names, dimensions, detected header rows, and header "
                     "labels are reported. Product cell values are not included."
@@ -429,8 +430,8 @@ def compare_template_files(
                 )
 
     return TemplateComparisonReport(
-        template=template_path.name,
-        candidate=candidate_path.name,
+        template="Original template",
+        candidate="Filled workbook",
         marketplace_hint=_marketplace_hint(template_sheets),
         template_sheets=template_sheets,
         candidate_sheets=candidate_sheets,

@@ -8,6 +8,7 @@ from fluxus_lima.application import (
     audit_catalog,
     compare_catalogs,
     inspect_catalog_pair,
+    inspect_catalog_columns,
     preflight_template,
 )
 
@@ -222,3 +223,15 @@ def test_ambiguous_fuzzy_header_candidates_are_not_auto_selected():
     assert name is None
     assert confidence == 0
     assert method == "ambiguous"
+
+def test_header_inspection_does_not_return_the_original_filename(tmp_path):
+    filename_canary = "PRIVATE-INSPECTION-FILENAME-CANARY-D5E6"
+    source = tmp_path / f"{filename_canary}.csv"
+    source.write_text("SKU;Price\nA-1;100\n", encoding="utf-8")
+
+    result = inspect_catalog_columns(source)
+    serialized = json.dumps(result, ensure_ascii=False)
+
+    assert "filename" not in result
+    assert filename_canary not in serialized
+    assert result["columns"] == ["SKU", "Price"]

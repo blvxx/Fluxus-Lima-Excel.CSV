@@ -644,3 +644,22 @@ def test_xlsx_audit_uses_cached_formula_values_without_recalculation_or_source_c
     assert "negative_price" in codes
     assert "invalid_price" not in codes
     assert path.read_bytes() == original_bytes
+
+def test_audit_reports_redact_source_filename_in_all_renderers(tmp_path):
+    from fluxus_lima.html_reports import render_audit_html
+
+    filename_canary = "PRIVATE-CUSTOMER-FILENAME-CANARY-91A7"
+    source = tmp_path / f"{filename_canary}.csv"
+    source.write_text("SKU;Price\nA-1;not-a-price\n", encoding="utf-8")
+
+    report = audit_file(source)
+    rendered_reports = [
+        render_json(report),
+        render_markdown(report),
+        render_audit_html(report),
+    ]
+    payload = json.loads(rendered_reports[0])
+
+    assert payload["source"] == "Catalog input"
+    assert payload["privacy"]["source_filename_included"] is False
+    assert all(filename_canary not in rendered for rendered in rendered_reports)

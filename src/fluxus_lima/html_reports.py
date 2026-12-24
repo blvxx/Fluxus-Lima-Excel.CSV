@@ -127,7 +127,7 @@ def render_audit_html(
         _header(
             "Catalog audit",
             brand_name,
-            [("Source", report.source), ("Worksheet", report.sheet or "n/a")],
+            [("Source", "Catalog input"), ("Worksheet", report.sheet or "n/a")],
         ),
         '<div class="metrics">',
         _metric("Rows checked", report.rows_checked),
@@ -198,7 +198,7 @@ def render_comparison_html(
         _header(
             "Catalog comparison",
             brand_name,
-            [("Baseline", report.baseline), ("Candidate", report.candidate)],
+            [("Baseline", "Baseline catalog"), ("Candidate", "Candidate catalog")],
         ),
         '<div class="metrics">',
         _metric("Baseline rows", report.baseline_rows),
@@ -262,7 +262,7 @@ def render_template_comparison_html(
         _header(
             "Marketplace template preflight",
             brand_name,
-            [("Template", report.template), ("Filled workbook", report.candidate)],
+            [("Template", "Original template"), ("Filled workbook", "Filled workbook")],
         ),
         '<div class="metrics">',
         _metric("Template worksheets", len(report.template_sheets)),

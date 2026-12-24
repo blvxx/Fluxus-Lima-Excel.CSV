@@ -82,8 +82,8 @@ class ComparisonReport:
             "tool": "Fluxus Lima",
             "version": __version__,
             "mode": "comparison",
-            "baseline": self.baseline,
-            "candidate": self.candidate,
+            "baseline": "Baseline catalog",
+            "candidate": "Candidate catalog",
             "summary": {
                 "baseline_rows": self.baseline_rows,
                 "candidate_rows": self.candidate_rows,
@@ -112,6 +112,7 @@ class ComparisonReport:
             "updated_products": serialize(self.updated),
             "privacy": {
                 "raw_values_included": include_values,
+                "source_filenames_included": False,
                 "note": (
                     "Raw SKU identifiers, complete added/removed rows, and changed field values are included because --include-values was enabled."
                     if include_values
@@ -501,8 +502,8 @@ def compare_files(
         flags["stock_column_removed"] = 1
 
     return ComparisonReport(
-        baseline=base_path.name,
-        candidate=new_path.name,
+        baseline="Baseline catalog",
+        candidate="Candidate catalog",
         baseline_rows=len(base_rows),
         candidate_rows=len(new_rows),
         added=added,

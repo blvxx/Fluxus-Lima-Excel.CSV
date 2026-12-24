@@ -459,3 +459,30 @@ def test_comparison_uses_candidate_side_category_mapping_for_quality_audit(tmp_p
     assert report.candidate_quality.error_count == 1
     assert report.candidate_quality.issues[0].code == "missing_category_required_value"
     assert report.candidate_quality.issues[0].column == "Color"
+
+def test_comparison_reports_redact_source_filenames_even_with_values_opted_in(tmp_path):
+    baseline_canary = "PRIVATE-BASELINE-FILENAME-CANARY-51B2"
+    candidate_canary = "PRIVATE-CANDIDATE-FILENAME-CANARY-62C3"
+    baseline = write_csv(
+        tmp_path / f"{baseline_canary}.csv",
+        "SKU;Price\nA-1;100\n",
+    )
+    candidate = write_csv(
+        tmp_path / f"{candidate_canary}.csv",
+        "SKU;Price\nA-1;40\n",
+    )
+    report = compare_files(baseline, candidate)
+
+    rendered_reports = [
+        render_comparison_json(report),
+        render_comparison_json(report, include_values=True),
+        render_comparison_markdown(report),
+        render_comparison_markdown(report, include_values=True),
+    ]
+    payload = json.loads(rendered_reports[0])
+
+    assert payload["baseline"] == "Baseline catalog"
+    assert payload["candidate"] == "Candidate catalog"
+    assert payload["privacy"]["source_filenames_included"] is False
+    assert all(baseline_canary not in item for item in rendered_reports)
+    assert all(candidate_canary not in item for item in rendered_reports)

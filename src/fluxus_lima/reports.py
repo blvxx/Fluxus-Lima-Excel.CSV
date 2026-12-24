@@ -31,7 +31,7 @@ def render_markdown(report: AuditReport) -> str:
     lines = [
         "# Fluxus Lima — catalog audit",
         "",
-        f"- **Source:** `{_escape_markdown(report.source)}`",
+        f"- **Source:** `Catalog input`",
         f"- **Worksheet:** `{_escape_markdown(report.sheet or 'n/a')}`",
         f"- **Rows checked:** {report.rows_checked}",
         f"- **Errors:** {report.error_count}",
@@ -99,8 +99,8 @@ def render_comparison_markdown(
     summary = [
         "# Fluxus Lima — catalog comparison",
         "",
-        f"- **Baseline:** `{_escape_markdown(report.baseline)}`",
-        f"- **Candidate:** `{_escape_markdown(report.candidate)}`",
+        f"- **Baseline:** `Baseline catalog`",
+        f"- **Candidate:** `Candidate catalog`",
         f"- **Rows:** {report.baseline_rows} → {report.candidate_rows}",
         f"- **Added:** {len(report.added)}",
         f"- **Removed:** {len(report.removed)}",

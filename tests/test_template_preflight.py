@@ -8,9 +8,15 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook
 
-from fluxus_lima.html_reports import render_template_comparison_html
+from fluxus_lima.audit import audit_file
+from fluxus_lima.html_reports import render_template_audit_html, render_template_comparison_html
 from fluxus_lima.template_preflight import compare_template_files
-from fluxus_lima.template_reports import render_template_json, render_template_markdown
+from fluxus_lima.template_reports import (
+    render_template_audit_json,
+    render_template_audit_markdown,
+    render_template_json,
+    render_template_markdown,
+)
 
 
 def make_workbook(path, *, product_sheet="Товары", headers=None, product_rows=None, extra_sheets=None):
@@ -366,3 +372,33 @@ def test_synthetic_demo_generator_creates_matching_and_broken_workbooks(tmp_path
     assert matching.marketplace_hint == "possible_wildberries"
     assert mismatching.error_count == 1
     assert mismatching.issues[0].code == "worksheet_column_order_changed"
+
+def test_template_and_combined_reports_redact_source_filenames_in_all_renderers(tmp_path):
+    template_canary = "PRIVATE-TEMPLATE-FILENAME-CANARY-A1B2"
+    filled_canary = "PRIVATE-FILLED-FILENAME-CANARY-C3D4"
+    template = make_workbook(tmp_path / f"{template_canary}.xlsx")
+    candidate = make_workbook(
+        tmp_path / f"{filled_canary}.xlsx",
+        product_rows=[["A-1", "4600000000001", "100"]],
+    )
+
+    report = compare_template_files(template, candidate)
+    audit = audit_file(candidate)
+    rendered_reports = [
+        render_template_json(report),
+        render_template_markdown(report),
+        render_template_comparison_html(report),
+        render_template_audit_json(report, audit),
+        render_template_audit_markdown(report, audit),
+        render_template_audit_html(report, audit),
+    ]
+    payload = json.loads(rendered_reports[0])
+    combined_payload = json.loads(rendered_reports[3])
+
+    assert payload["template"] == "Original template"
+    assert payload["candidate"] == "Filled workbook"
+    assert payload["privacy"]["source_filenames_included"] is False
+    assert combined_payload["template_preflight"]["template"] == "Original template"
+    assert combined_payload["catalog_audit"]["source"] == "Catalog input"
+    assert all(template_canary not in rendered for rendered in rendered_reports)
+    assert all(filled_canary not in rendered for rendered in rendered_reports)

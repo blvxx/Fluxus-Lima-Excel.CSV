@@ -67,7 +67,7 @@ class AuditReport:
         return {
             "tool": "Fluxus Lima",
             "version": __version__,
-            "source": self.source,
+            "source": "Catalog input",
             "sheet": self.sheet,
             "rows_checked": self.rows_checked,
             "columns": self.columns,
@@ -77,6 +77,10 @@ class AuditReport:
                 "total_issues": len(self.issues),
             },
             "issues": [asdict(issue) for issue in self.issues],
+            "privacy": {
+                "source_filename_included": False,
+                "note": "The original source filename is not included.",
+            },
         }
 
 
@@ -596,9 +600,9 @@ def audit_table(
     issues = validate_headers(headers, path.name)
     if not headers:
         issues.append(Issue(1, "", "empty_header", "error", "The file has no header row"))
-        return AuditReport(path.name, sheet, 0, headers, issues)
+        return AuditReport("Catalog input", sheet, 0, headers, issues)
     if issues:
-        return AuditReport(path.name, sheet, len(rows), headers, issues)
+        return AuditReport("Catalog input", sheet, len(rows), headers, issues)
 
     sku_idx = _find_column(headers, sku_column, "sku")
     barcode_idx = _find_column(headers, barcode_column, "barcode")
@@ -608,7 +612,7 @@ def audit_table(
     if sku_idx is None:
         issues.append(Issue(1, sku_column or "SKU", "missing_sku_column", "error",
                             "SKU column was not found; use --sku-column to select it explicitly"))
-        return AuditReport(path.name, sheet, len(rows), headers, issues)
+        return AuditReport("Catalog input", sheet, len(rows), headers, issues)
     if validate_gtin and barcode_idx is None:
         issues.append(Issue(1, "Barcode", "missing_gtin_column", "error",
                             "GTIN validation requires a barcode column; use --barcode-column"))
@@ -830,4 +834,4 @@ def audit_table(
                                         f"Barcode occurs {len(row_numbers)} times in this catalog"))
 
     issues.sort(key=lambda item: (item.row, item.column.casefold(), item.code))
-    return AuditReport(path.name, sheet, len(rows), headers, issues)
+    return AuditReport("Catalog input", sheet, len(rows), headers, issues)

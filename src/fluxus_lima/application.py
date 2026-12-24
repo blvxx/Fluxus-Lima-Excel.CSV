@@ -93,7 +93,6 @@ def inspect_catalog_columns(
             "method": method,
         }
     return {
-        "filename": source.name,
         "sheet": sheet,
         "rows_detected": len(rows),
         "columns": headers,
@@ -226,7 +225,7 @@ def preflight_template(
         from .audit import AuditReport, Issue
 
         catalog_report = AuditReport(
-            source=candidate.name,
+            source="Catalog input",
             sheet=audit_sheet,
             rows_checked=0,
             columns=[],
@@ -244,7 +243,7 @@ def preflight_template(
         from .audit import AuditReport, Issue
 
         catalog_report = AuditReport(
-            source=candidate.name,
+            source="Catalog input",
             sheet=candidate_sheet.name,
             rows_checked=0,
             columns=[],

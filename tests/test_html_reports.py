@@ -60,3 +60,24 @@ def test_html_report_rejects_invalid_accent_color(tmp_path):
         assert "#RRGGBB" in str(exc)
     else:
         raise AssertionError("Expected invalid CSS color to be rejected")
+
+def test_html_reports_do_not_disclose_original_source_filenames(tmp_path):
+    audit_canary = "PRIVATE-AUDIT-FILENAME-CANARY-71D4"
+    source = tmp_path / f"{audit_canary}.csv"
+    source.write_text("SKU;Price\nA-1;10\n", encoding="utf-8")
+    audit_html = render_audit_html(audit_file(source))
+
+    baseline_canary = "PRIVATE-BASELINE-FILENAME-CANARY-81E5"
+    candidate_canary = "PRIVATE-CANDIDATE-FILENAME-CANARY-92F6"
+    baseline = tmp_path / f"{baseline_canary}.csv"
+    candidate = tmp_path / f"{candidate_canary}.csv"
+    baseline.write_text("SKU;Price\nA-1;100\n", encoding="utf-8")
+    candidate.write_text("SKU;Price\nA-1;40\n", encoding="utf-8")
+    comparison = compare_files(baseline, candidate)
+    comparison_html = render_comparison_html(comparison)
+    private_comparison_html = render_comparison_html(comparison, include_values=True)
+
+    for rendered in (audit_html, comparison_html, private_comparison_html):
+        assert audit_canary not in rendered
+        assert baseline_canary not in rendered
+        assert candidate_canary not in rendered
