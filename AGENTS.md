@@ -55,7 +55,7 @@ Never commit local history databases, source catalogs, client reports, credentia
 
 ## Required change workflow
 
-1. **Plan:** state the user problem, expected behavior, in-scope paths, out-of-scope paths, data touched, compatibility impact and rollback path. Use [the change plan template](templates/CHANGE_PLAN_TEMPLATE.md).
+1. **Plan:** state the user problem, expected behavior, in-scope paths, out-of-scope paths, data touched, compatibility impact and rollback path. Use [the change plan template](docs/templates/CHANGE_PLAN_TEMPLATE.md).
 2. **Inspect:** read the owning module, adjacent call sites, matching tests, report contracts and relevant docs. Trace the full path from domain logic through application orchestration to CLI/UI/report.
 3. **Protect:** use synthetic fixtures. For source-file operations, prove the original SHA-256 is unchanged. For local-history or other persistent state changes, follow the backup and restore protocol before editing.
 4. **Implement:** make the smallest change in the owning layer. Keep business rules in the Python core; avoid duplicate logic in the browser.
