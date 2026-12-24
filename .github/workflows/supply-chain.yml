@@ -120,7 +120,8 @@ jobs:
 
       - name: Remove local project distribution before third-party audit
         shell: bash
-        run: "$VENV_PY" -m pip uninstall --yes fluxus-lima
+        run: |
+          "$VENV_PY" -m pip uninstall --yes fluxus-lima
 
       - name: Audit OS-specific desktop dependencies
         shell: bash
