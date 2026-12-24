@@ -1033,7 +1033,7 @@ def test_graceful_server_shutdown_waits_for_upload_cleanup(tmp_path, monkeypatch
             with urllib.request.urlopen(request, timeout=5) as response:
                 request_result["status"] = response.status
                 request_result["payload"] = json.loads(response.read().decode("utf-8"))
-        except Exception as exc:  # surfaced below with a deterministic assertion
+        except (OSError, ValueError) as exc:  # surfaced below with a deterministic assertion
             request_result["error"] = repr(exc)
         finally:
             request_finished.set()
