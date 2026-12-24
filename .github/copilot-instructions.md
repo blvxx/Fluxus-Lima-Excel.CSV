@@ -1,12 +1,23 @@
 # GitHub Copilot instructions
 
-Follow the repository-root [AGENTS.md](../AGENTS.md) for project invariants, architecture, and change workflow. Read [docs/development.md](../docs/development.md) before adding a validation rule, workflow, or correction.
+The repository-root [AGENTS.md](../AGENTS.md) is authoritative for all coding-agent work. Read it before editing.
 
-Key requirements:
+For every non-trivial task, also read:
 
-- Keep catalog processing local and preserve privacy-safe report defaults.
-- Never overwrite an input catalog; corrections require preview, explicit selection, source revalidation, and a separate output.
-- Keep domain logic in the Python core and reuse it from CLI and web UI.
-- Add synthetic regression tests for behavior changes and update [report contracts](../docs/report-contracts.md) if a serialized report shape or privacy behavior changes.
-- Keep the web server loopback-only, uploads bounded and temporary, and render untrusted values as text.
-- Do not claim a heuristic predicts marketplace acceptance.
+- [Development control center](../docs/DEVELOPMENT_CONTROL_CENTER_RU.md)
+- [Safe change protocol](../docs/SAFE_CHANGE_PROTOCOL_RU.md)
+- [Roadmap to 8/10](../docs/ROADMAP_8_OF_10_RU.md)
+- [Quality gates](../docs/QUALITY_GATES_RU.md)
+- [Developer guide](../docs/development.md)
+
+Non-negotiable requirements:
+
+- Preserve source catalogs byte-for-byte. Corrections are opt-in, preview-first and written to a separate copy.
+- Never mutate the user's local SQLite history without explicit scope, a verified SQLite online backup, a disposable migration test and a restore plan.
+- Never use destructive Git commands, force push, broad deletion or history rewriting. Respect the main-branch workflow and expected SHA.
+- Keep local workflows loopback-only and offline with respect to marketplace accounts. No telemetry, automatic upload or silent sync.
+- Do not expose product values, SKUs, filenames, secrets or customer data in ordinary reports, logs, tests or CI.
+- Treat all uploaded content as untrusted; render as text and preserve formula-injection and XLSX formula protections.
+- Make the smallest coherent change, add synthetic regression tests, preserve profile/report/CLI compatibility and update CHANGELOG/docs.
+- Never claim a test, manual check, audit or release passed unless evidence exists.
+- Do not advance to a subsequent roadmap item without user approval when working step-by-step.

@@ -1,72 +1,110 @@
-# Instructions for coding agents
+# Fluxus Lima — repository operating rules
 
-## Before changing code
+These rules apply to every human contributor and coding agent. They are intentionally stricter than a typical prototype workflow because the product handles business catalogs and must never damage customer data.
 
-1. Read the relevant module and its matching test file before editing. Start with `docs/development.md` for the project map and implementation recipes.
-2. Trace the existing workflow end to end before adding a new one: domain/core → `application.py` → CLI or `webapp.py` → report/UI.
-3. Keep changes focused. Prefer extending an existing core function and report model over adding a parallel implementation.
+## Required reading before work
 
-## Project invariants
+Read these documents in this order:
 
-- The CLI, browser assistant, and optional desktop shell process catalogs locally. The desktop shell must reuse the authenticated loopback server only; do not add a JavaScript-to-Python bridge, telemetry, remote sync, marketplace credentials, or automatic file uploads.
-- Source catalogs are read-only. Any correction must be opt-in, previewed, revalidated against the source fingerprint and exact before-value, and written to a separate copy.
-- Do not put product cell values or SKU identifiers into ordinary audit, comparison, or template reports. Comparison's explicit `include_values` option is CLI-only; never expose it through the local web UI.
-- Keep the web server bound to loopback. Preserve session-token, same-origin, Host/Origin, request-size, file-size, and temporary-file cleanup checks.
-- Local run history must remain disabled until explicit opt-in, metadata-only, capped at 100 records, and free of filenames and product values; disabling stops writes, while deletion requires an explicit clear action.
-- The optional Team API is a separate process and deployment. Local CLI/browser/desktop workflows must not import it, sign in automatically, sync history, or upload files. Team uploads require an explicit authenticated API request.
-- Keep Team API workspace scoping on every route; verify OIDC signature/issuer/audience/expiry, enforce role permissions (viewer is read-only), use bounded temporary uploads, persist only allow-listed privacy-reduced metadata, and keep retention cleanup explicit.
-- Team backend changes require focused tests in `tests/test_cloud_*.py`; never describe the alpha service as hosted, security-reviewed, or production-ready.
-- Render untrusted values as text. Never insert catalog content, filenames, profile values, or report messages into the UI with `innerHTML`.
-- Treat price/stock thresholds and marketplace-specific rules as review heuristics unless an authoritative rule is explicitly documented.
-- Preserve CSV/XLSX input bounds, profile schema validation, documented exit codes, and existing JSON report compatibility unless the task specifically requires a versioned change.
-- XLSX correction writes must fail closed when formula cells exist anywhere in the workbook. openpyxl may retain formula expressions while discarding cached results; require a values-only working copy instead of silently rewriting formulas.
+1. [Development control center](docs/DEVELOPMENT_CONTROL_CENTER_RU.md) — source-of-truth map and current execution rules.
+2. [Safe change protocol](docs/SAFE_CHANGE_PROTOCOL_RU.md) — backups, file integrity, rollback and stop conditions.
+3. [Roadmap to 8/10](docs/ROADMAP_8_OF_10_RU.md) — approved order of work and partner-readiness gate.
+4. [Quality gates](docs/QUALITY_GATES_RU.md) — objective acceptance criteria and scoring.
+5. [Developer guide](docs/development.md) — module map and implementation recipes.
+6. [Report contracts](docs/report-contracts.md) — serialized output and privacy expectations.
+
+If any instruction conflicts with a more recent, explicit user instruction, stop and resolve the conflict before making a potentially destructive change. Never infer permission to delete or overwrite data.
+
+## Product boundaries and non-negotiable invariants
+
+- Local CLI, browser assistant and desktop workflows remain local-first. They must not silently upload files, call marketplace APIs, sync history, add telemetry, or request seller credentials.
+- The local HTTP server must remain bound to loopback. Preserve session-token, Host, Origin, request-size, file-size and temporary-file cleanup checks.
+- Source catalogs are immutable inputs. A correction must be opt-in, previewed, explicitly selected, revalidated against the source fingerprint and exact before-value, and written to a separate output copy.
+- Never overwrite an original CSV/XLSX file. Never silently normalize a complete column or workbook.
+- Ordinary reports must not contain product cell values or SKU identifiers. Filenames and other business metadata must also be minimized or anonymized by default. Any explicit inclusion must be documented, narrowly scoped and opt-in.
+- Local history is opt-in and metadata-only. It must remain capped, must never store filenames or product values, and must not be deleted or migrated without the safeguards in the safe change protocol.
+- The Team API is a separate alpha service. Do not describe it as hosted, independently security-reviewed or production-ready. Never use it with real customer data until its independent security and operational gates are closed.
+- Marketplace-specific checks and price/stock thresholds are heuristics unless backed by an authoritative, versioned specification. Never claim official marketplace certification or guaranteed acceptance.
+- Treat all uploaded files, filenames, worksheet names, profile values, report messages and catalog content as untrusted input. Render them as text. Never place untrusted content into HTML sinks.
+- Do not weaken file/resource limits, formula guards, ZIP validation, path validation or security checks for convenience.
+- Preserve documented CLI exit codes, TOML profile versioning, report JSON compatibility and public API behavior. Breaking changes require an explicit migration/versioning plan.
+
+## Data preservation and local state
+
+The application may create local history at these per-user paths:
+
+- Windows: LOCALAPPDATA/FluxusLima/history.sqlite3 (normally under the user's local AppData directory).
+- macOS: ~/Library/Application Support/FluxusLima/history.sqlite3.
+- Linux: XDG_DATA_HOME/FluxusLima/history.sqlite3, or ~/.local/share/FluxusLima/history.sqlite3 when XDG_DATA_HOME is unset.
+
+Do not read, copy, delete, reset, migrate, replace or restore a user's local database unless the task explicitly requires it and the user has authorized the exact operation. Before any database schema or retention change, use SQLite's online backup API, verify the backup with PRAGMA integrity_check, and test the migration/restore against a disposable copy. Never rely on a plain filesystem copy of a database while it may be open.
+
+Never commit local history databases, source catalogs, client reports, credentials, environment files, private profiles or generated customer data. Test only with synthetic fixtures or approved anonymized data kept outside the repository. Do not print catalog values, filenames, access tokens or secrets in CI logs.
+
+## Safe repository workflow
+
+- The repository's default branch is main. Respect the user's established preference to keep accepted work on main unless the user explicitly requests a separate branch.
+- Before editing, record the current main commit SHA, inspect the target files and their tests, and check for uncommitted/untracked user work in any local checkout.
+- Never discard or overwrite pre-existing user changes. If a local checkout is not clean, stop and report the exact paths; do not stash, reset or clean it automatically.
+- Make the smallest coherent change. Keep one logical improvement per commit/checkpoint.
+- Never use destructive history or workspace commands such as git reset --hard, git clean -fdx, force push, branch deletion, tag deletion or broad recursive deletion.
+- Do not replace a file from memory or a partial snippet. Fetch/read the current full file first, preserve its existing valid content, and use the current blob/expected SHA when updating GitHub content.
+- Use fast-forward updates only. If the expected main SHA changes, re-fetch and reconcile; never force an update to make the write succeed.
+- Prefer a revert commit for rollback. Do not rewrite shared history.
+- Do not publish a release, package, installer, binary or public announcement without explicit user authorization.
+
+## Required change workflow
+
+1. **Plan:** state the user problem, expected behavior, in-scope paths, out-of-scope paths, data touched, compatibility impact and rollback path. Use [the change plan template](templates/CHANGE_PLAN_TEMPLATE.md).
+2. **Inspect:** read the owning module, adjacent call sites, matching tests, report contracts and relevant docs. Trace the full path from domain logic through application orchestration to CLI/UI/report.
+3. **Protect:** use synthetic fixtures. For source-file operations, prove the original SHA-256 is unchanged. For local-history or other persistent state changes, follow the backup and restore protocol before editing.
+4. **Implement:** make the smallest change in the owning layer. Keep business rules in the Python core; avoid duplicate logic in the browser.
+5. **Test:** add deterministic positive, negative, boundary and regression cases. Verify both CSV and XLSX where the behavior is shared. Test error paths and unchanged input bytes.
+6. **Review:** check privacy, formula injection, path traversal, resource limits, HTML escaping, accessibility, compatibility and dependency impact.
+7. **Verify:** run the focused tests first, then relevant full checks. Do not report a check as passed unless it actually ran and passed.
+8. **Document:** update the relevant README/guide, report contract, CHANGELOG and roadmap evidence when applicable.
+9. **Checkpoint:** report the exact commit, files, tests, CI evidence, known limitations and rollback method. Do not claim completion based only on code inspection.
 
 ## Where changes belong
 
-- Catalog parsing and audit rules: `src/fluxus_lima/audit.py`
-- Snapshot matching and change flags: `src/fluxus_lima/comparison.py`
-- XLSX template structure: `src/fluxus_lima/template_preflight.py`
-- Profile loading and validation: `src/fluxus_lima/config.py`
-- Shared workflow orchestration: `src/fluxus_lima/application.py`
-- CLI behavior and exit codes: `src/fluxus_lima/cli.py`
-- Local HTTP routes and upload handling: `src/fluxus_lima/webapp.py`
-- Visual profile validation/export: `src/fluxus_lima/profile_builder.py`
-- Opt-in local metadata history: `src/fluxus_lima/history.py`
-- Preview-first corrections: `src/fluxus_lima/fixes.py`
-- Renderers: `reports.py`, `template_reports.py`, `html_reports.py`
-- Browser interface: `src/fluxus_lima/web/`
-- Optional native desktop wrapper and its lifecycle: `src/fluxus_lima/desktop.py`
-- Optional Team identity, workspace, API, and retention service: `src/fluxus_lima/cloud/`, `cloud_api.py`, `cloud_main.py`, and `cloud_cleanup.py`
-- Tests are organized by module in `tests/test_*.py`; real-browser scenarios live in `tests/e2e/*.spec.js` and must use the generated synthetic fixtures.
+- CSV/XLSX parsing, audit rules and numeric parsing: src/fluxus_lima/audit.py
+- Snapshot matching and risk flags: src/fluxus_lima/comparison.py
+- XLSX template structure: src/fluxus_lima/template_preflight.py
+- TOML profile loading and validation: src/fluxus_lima/config.py
+- Shared workflow orchestration: src/fluxus_lima/application.py
+- CLI and exit codes: src/fluxus_lima/cli.py
+- Local HTTP routes and upload handling: src/fluxus_lima/webapp.py
+- Browser UI: src/fluxus_lima/web/
+- Preview-first corrections: src/fluxus_lima/fixes.py
+- Local history: src/fluxus_lima/history.py
+- Report renderers: reports.py, html_reports.py and template_reports.py
+- Optional desktop wrapper: src/fluxus_lima/desktop.py
+- Optional Team service: src/fluxus_lima/cloud/, cloud_api.py, cloud_main.py and cloud_cleanup.py
+- Unit/regression tests: tests/test_*.py
+- Real-browser tests: tests/e2e/*.spec.js; use generated synthetic fixtures only.
 
-Keep business rules in the Python core. The CLI and web UI should call the same application/core logic rather than duplicate validation.
+## Minimum verification commands
 
-## Change workflow
+Run the commands relevant to the change, then the full applicable suite:
 
-1. State the expected behavior with a small synthetic example, including a boundary or negative case.
-2. Implement the smallest change in the owning layer.
-3. Add or update a focused regression test. Avoid real customer data; use invented headers and values.
-4. Update user-facing documentation when behavior, limits, configuration, or commands change.
-5. Run relevant checks. Before handing off, run `ruff check .` and `pytest -q`; if UI code changed, also run `node --check src/fluxus_lima/web/app.js`. For browser-facing changes, run the Chromium end-to-end and axe accessibility suite with `npm install`, `npx playwright install chromium`, `python tests/e2e/create_fixtures.py`, and `npm run test:e2e`. For packaging changes, run the build and Twine checks from `CONTRIBUTING.md`.
-6. Report files changed, checks run, checks blocked, and any remaining product decision. Do not claim checks passed if they were not run.
+    ruff check .
+    pytest -q
+    node --check src/fluxus_lima/web/app.js
+    python -m build --sdist --wheel
+    python -m twine check dist/*
 
-## Conventions
+For browser changes, also run the Chromium Playwright and axe suite as documented in docs/development.md. For Team API changes, install the cloud extra and run the focused cloud tests. For packaging changes, install the built wheel in a fresh environment outside the source checkout and smoke-test all advertised entry points.
 
-- Use stable, descriptive issue codes and keep report messages useful without exposing cell values.
-- Prefer deterministic behavior and explicit ambiguity errors over guessing.
-- Keep public examples synthetic and small. Generated template demo workbooks are ignored by Git.
-- Update `CHANGELOG.md` under `Unreleased` for user-visible behavior changes.
-- Do not commit, push, publish, or contact pilot users unless the user explicitly asks for that action.
+## Completion report
 
-## Useful references
+Every completed task must state:
 
-- [Developer guide](docs/development.md)
-- [Report contracts](docs/report-contracts.md)
-- [Local assistant architecture and security notes](docs/local-assistant.md)
-- [Optional Team API deployment and security](docs/team-edition.md)
-- [Profile schema](docs/profiles.md)
-- [Catalog comparison behavior](docs/catalog-comparison.md)
-- [Template preflight limits](docs/marketplace-template-preflight.md)
-- [Pilot runbook](docs/pilot-runbook.ru.md)
-- [Release checklist](docs/release-checklist.md)
-- [Security policy](SECURITY.md)
+- What changed and why.
+- Files changed.
+- Tests/checks run and exact outcomes.
+- CI run URL and commit SHA, when available.
+- Whether source files and local persistent data were touched (normally: no).
+- Remaining risks, accepted limitations and follow-up tasks.
+- Rollback method.
+
+Do not advance to the next roadmap item until the user accepts the current checkpoint when the user has requested step-by-step approval.

@@ -4,54 +4,48 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+### Engineering workflow and data safety
+
+- Add a repository-wide operating contract for coding agents and contributors, including narrow changes, evidence-based completion reports and explicit stop conditions.
+- Add a safe change protocol covering immutable source catalogs, SHA-256 checks, SQLite online backups, persistent-state migrations, Git rollback and prohibited destructive operations.
+- Add the 8/10 readiness roadmap, measurable quality gates and a quality evidence log before commercial partner outreach.
+- Add reusable change-plan and architecture-decision templates; extend contributor and pull request checklists for data, privacy, compatibility and rollback impact.
+
+### Existing product changes
+
 - Protect unsaved visual profile settings with an explicit replacement confirmation that summarizes changed mappings, required fields, dictionaries, category rules, thresholds, worksheet and report settings; add browser coverage for diff contents, cancel, replacement, export round-trip and unsupported schema rejection. Document the version-1 freeze and fail-closed migration policy.
-
 - Increase muted-text contrast across the local assistant, align the brand link's accessible name with visible text, and add axe-core WCAG 2.1 AA scans for the initial workspace, expanded rule builder, comparison and template workflows.
-
 - Add a dedicated Chromium end-to-end workflow for the local browser assistant, with synthetic CSV/XLSX fixtures covering audit, comparison, template preflight, report redaction, keyboard navigation, responsive layout, and local-server recovery; include an automated axe-core WCAG 2.1 AA scan.
-
 - Add bilingual first-run guidance, a keyboard skip link, visible focus states, file-selection announcements, focused validation errors, and a reload path with explicit local-server restart guidance.
-
 - Add a documented synthetic multi-category marketplace-style CSV example, a CSV-specific TOML profile, and a CLI integration test for catalog rules and report redaction; the fixture is original demo data, not an official marketplace export.
-
 - Add an XLSX regression fixture proving read-only audit consumes saved cached formula values without recalculation or source modification.
-
 - Add an optional, separately deployed Team API alpha with OIDC authentication, PostgreSQL workspaces, role-based access, one-time invitations, bounded temporary uploads, privacy-reduced run history, Alembic migrations, and Docker Compose deployment. The backend is not hosted or security-reviewed; local workflows remain local-only.
 - Enforce read-only viewer permissions for run deletion and return an empty-body HTTP 204 when a workspace is deleted; add regression tests for both behaviors.
-
 - Add an optional local check history with explicit opt-in, private per-user SQLite storage, metadata-only summaries, a 100-record cap, and user-controlled clearing.
-
 - Add an optional native Windows/macOS desktop shell over the authenticated loopback assistant, with PyInstaller bundle scripts and cross-platform build checks.
-
 - Add privacy-safe correction review counts for unchanged text cells, formula-like values left untouched and oversized values skipped; display the counts in the bilingual local UI.
 - Reject XLSX merged ranges that intersect the selected catalog table before audit or correction preview; allow merged title rows above an explicitly selected header row.
 - Add XLSX regression fixtures for merged table ranges, blank and duplicate headers, and exact ZIP member/entry/expanded-size resource boundaries.
 - Refuse to save corrected XLSX workbooks containing formula cells on any worksheet, preventing silent loss of cached formula results; document the values-only-copy workaround and add a hidden-sheet regression test.
 - Publish a CSV/XLSX compatibility matrix covering formula behavior, resource limits, worksheet selection and unsupported/unverified workbook features.
-- Apply formula-injection protection consistently to explicit replacement sources and targets for `=`, `+`, `-` and `@` prefixes across CSV/XLSX; add regression tests for all prefix families.
+- Apply formula-injection protection consistently to explicit replacement sources and targets for =, +, - and @ prefixes across CSV/XLSX; add regression tests for all prefix families.
 - Verify corrected CSV/XLSX copies reopen and pass the same configured allowed-value profile after selected replacements, without changing source bytes.
 - Add a bilingual visual profile editor for required columns, allowed-value dictionaries, and category-specific required fields; import/edit/export existing version-1 TOML profiles while preserving advanced settings.
 - Inspect baseline and candidate exports independently and map different physical headers to the same semantic field for SKU matching, price/stock risk checks, barcode checks, and renamed-column reporting.
 - Add conservative synonym and typo-tolerant header suggestions with confidence metadata; ambiguous candidates stay unselected.
 - Add preview-first exact dictionary replacement corrections for CSV/XLSX, with per-cell selection, formula protection, source fingerprint validation, and separate output copies.
-
 - Add a bilingual local web assistant with guided catalog audit, snapshot comparison, XLSX template preflight, privacy-safe JSON report downloads, and a loopback-only authenticated server.
 - Add preview-first whitespace corrections for CSV/XLSX text cells: inspect before/after values, select individual fixes, download a separate copy, and automatically re-audit it without modifying the source.
 - Reject stale correction previews across CSV and XLSX, including source changes during corrected-copy generation; regression tests verify that no artifact is returned for changed source content.
 - Add an application service layer shared by the local web UI and future desktop wrapper; package static UI assets and expose the fluxus-lima-app launcher.
-
-- Add TOML `[validation.category_rules]` to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
-
+- Add TOML [validation.category_rules] to require different product attributes by configured category, across audits, candidate snapshot checks, and combined XLSX template preflight; support custom category-column mapping and privacy-safe findings.
 - Add per-column allowed-value dictionaries to TOML profiles. Apply case-insensitive checks to catalog audits, candidate quality checks in snapshot comparisons, and combined XLSX template preflight; unexpected cell values are not copied into reports.
-
-- Add opt-in `--audit-catalog` to combine marketplace XLSX template structure checks with SKU, barcode, price, stock, required-column, and optional GTIN validation in one JSON/Markdown/offline HTML report.
+- Add opt-in --audit-catalog to combine marketplace XLSX template structure checks with SKU, barcode, price, stock, required-column, and optional GTIN validation in one JSON/Markdown/offline HTML report.
 - Support explicit XLSX header-row offsets in the catalog audit, preserving actual worksheet row numbers in findings.
 - Reject catalog validation options in template-only mode instead of silently ignoring them.
-
 - Compare filled XLSX workbooks with original marketplace templates: worksheet presence/order, product header row, blank header slots, and column names/order.
 - Add JSON, Markdown, and offline white-label HTML reports for template preflight; product cell values are excluded.
 - Detect common Wildberries/Ozon workbook layouts by worksheet names and allow explicit data-sheet/header-row selection for custom templates.
-
 - Add local CSV and XLSX catalog audits, including automatic detection of UTF-8, UTF-16, and Windows-1251 CSV input.
 - Detect empty/duplicate SKU values, duplicate barcodes, malformed row widths, invalid/negative prices and stock, fractional stock, and optional required-field omissions.
 - Recover CSV delimiter detection for inconsistent row widths so malformed records can be reported instead of silently parsed as a single column.

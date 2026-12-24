@@ -1,13 +1,15 @@
 # Fluxus Lima — development plan
 
+> **Current execution source of truth:** [Roadmap to 8/10](ROADMAP_8_OF_10_RU.md). It defines the current sequence, partner-readiness gate and required evidence. This document remains the historical technical implementation checklist and must not be used to bypass the current roadmap.
+
 **Plan date:** 2026-12-20  
 **Product boundary:** local-first catalog inspection plus a separate optional Team API alpha backend. The Team API is not hosted and does not add automatic cloud sync or seller-account integration.
 
 ## P0 — safe correction integrity
 
-<badge>Completed in maintenance pass</badge>
+Status from the previous maintenance pass; revalidate on the current main before relying on these checks.
 
-- [x] Skip formula-like text values during whitespace trimming for `=`, `+`, `-` and `@` prefixes.
+- [x] Skip formula-like text values during whitespace trimming for =, +, - and @ prefixes.
 - [x] Reject explicit replacement values that could become spreadsheet formulas.
 - [x] Test stale source fingerprints and source mutation during corrected-copy generation for CSV and XLSX.
 - [x] Preserve source bytes and return no correction artifact when a source file changes during the operation.
