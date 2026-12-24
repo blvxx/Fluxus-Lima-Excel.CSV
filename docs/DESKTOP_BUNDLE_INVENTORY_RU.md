@@ -39,3 +39,27 @@ License-like files внутри архива обнаружены для:
 - Проверялись имена файлов и наличие license-like files; не выполнялся полный юридический анализ всех DLL, системных runtime и системных компонентов.
 - Наличие MIT/GPL/Apache metadata в SBOM не заменяет license file и проверку того, какие компоненты реально попали в архив.
 - Этот документ — техническая инвентаризация, не юридическое заключение и не разрешение на распространение.
+
+
+## Повторная проверка архивов после исправления — 24.12.2026
+
+**Кодовый checkpoint:** `f34ff483710838e3bb8a85bb5717856dff99dfd4`  
+**GitHub Actions — Desktop bundles:** [run 51644083192](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192), обе platform jobs завершились успешно.  
+**Windows artifact:** `fluxus-lima-Windows`, artifact ID `17791748536`; вложенный `FluxusLima-windows-x64.zip` содержит 176 entries.
+
+Внутри Windows ZIP подтверждено наличие `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt`:
+- размер — 3 468 байт;
+- SHA-256 — `E62128410F13A1563042CCBA38F0FDF5449C39C590444EE7D71D919786042BE2`;
+- присутствуют тексты MIT и copyright notices для Python.NET 3.2.1 и clr_loader 0.3.1.
+
+Windows build script проверяет точные версии этих двух установленных пакетов, копирует notice в bundle и сравнивает SHA-256 исходного и скопированного файла. Шаг сборки и последующая упаковка Windows ZIP завершились успешно. Это подтверждает доставку этих двух уведомлений в конкретном CI-артефакте, но не полный legal review всего приложения.
+
+**macOS artifact:** `fluxus-lima-macOS`, artifact ID `17792421082`; вложенный `FluxusLima-macos.zip` содержит 305 entries. В этом архиве не обнаружены Python.NET и clr_loader, поэтому два вышеуказанных notice для него не требуются. Найдены license paths для PyWebView, Bottle и vendored importlib_metadata.
+
+**Оставшиеся границы проверки:**
+- полный inventory всех Python packages, native DLL, OS/runtime и WebView/framework components для обоих архивов;
+- проверка licenses/NOTICE/attribution/source obligations каждого реально включённого компонента и фактических PyInstaller hooks;
+- macOS SBOM/audit и macOS Python CI на новом commit остаются queued в проверочных runs;
+- не проводились полноценные clean-device install/use/uninstall испытания и юридическое заключение.
+
+Следовательно, замечание о недостающих Python.NET/clr_loader notices в исправленном Windows ZIP закрыто. Критерий полного Windows/macOS archive inventory остаётся открытым до завершения перечисленных проверок.

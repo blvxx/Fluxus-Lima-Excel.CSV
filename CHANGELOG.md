@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Bundle the upstream MIT notices for Python.NET 3.2.1 and clr_loader 0.3.1 in the Windows desktop archive; fail the build when the installed versions differ from the reviewed notices, and verify the copied file hash before packaging.
+
 - Add OS-specific Windows/macOS desktop dependency SBOM and pip-audit jobs; pin pip in temporary build environments and record a preliminary Windows bundle inventory with outstanding third-party license-notice checks.
 
 - Add weekly supply-chain checks for Python/Node dependencies, Gitleaks repository/history scans and CycloneDX SBOMs for all extras and the exact desktop build environment; configure weekly Dependabot proposals, pin all third-party GitHub Actions by full commit SHA, and document least-privilege/remediation/license gates.
