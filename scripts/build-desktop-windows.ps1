@@ -16,37 +16,64 @@ if (-not (Test-Path -LiteralPath $bundle -PathType Leaf)) {
     throw "The expected desktop executable was not created: $bundle"
 }
 
-# Keep the bundled notices tied to the exact dependency versions reviewed in
-# the Windows desktop SBOM. Fail closed when an upstream update needs a review.
-$expectedDesktopDependencies = @(
-    @{ Name = "pythonnet"; Version = "3.2.1" },
-    @{ Name = "clr_loader"; Version = "0.3.1" }
+# Pin the runtime/dependency versions whose selected notices are bundled.
+@'
+import importlib.metadata as metadata
+import sqlite3
+import ssl
+import sys
+
+if sys.version_info[:2] != (3, 12):
+    raise SystemExit(f"Expected CPython 3.12, got {sys.version.split()[0]}")
+if ssl.OPENSSL_VERSION != "OpenSSL 3.0.16 11 Feb 2025":
+    raise SystemExit(f"Review OpenSSL notice for: {ssl.OPENSSL_VERSION}")
+if sqlite3.sqlite_version != "3.49.1":
+    raise SystemExit(f"Review SQLite notice for: {sqlite3.sqlite_version}")
+expected = {
+    "pythonnet": "3.2.1",
+    "clr_loader": "0.3.1",
+    "cffi": "2.1.1",
+    "pywebview": "6.2.1",
+}
+for package, version in expected.items():
+    actual = metadata.version(package)
+    if actual != version:
+        raise SystemExit(f"Review {package} notice: expected {version}, got {actual}")
+'@ | python -
+if ($LASTEXITCODE -ne 0) {
+    throw "A pinned Windows runtime/dependency version changed; review its notice before packaging."
+}
+
+$bundleRoot = Join-Path (Get-Location) "dist/FluxusLima"
+$webviewDlls = @(
+    Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter "Microsoft.Web.WebView2.Core.dll"
+    Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter "Microsoft.Web.WebView2.WinForms.dll"
 )
-foreach ($dependency in $expectedDesktopDependencies) {
-    $versionOutput = & python -c "import importlib.metadata, sys; print(importlib.metadata.version(sys.argv[1]))" $dependency.Name
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not read the installed version of $($dependency.Name)."
+if ($webviewDlls.Count -ne 2) {
+    throw "Expected both Microsoft WebView2 SDK assemblies in the bundle."
+}
+foreach ($dll in $webviewDlls) {
+    $binaryText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($dll.FullName))
+    if (-not $binaryText.Contains("1.0.3856.49")) {
+        throw "Unexpected WebView2 SDK version in $($dll.Name); review MICROSOFT_WEBVIEW2_LICENSE.txt."
     }
-    $actualVersion = ([string]$versionOutput).Trim()
-    if ($actualVersion -ne $dependency.Version) {
-        throw "Unexpected $($dependency.Name) version $actualVersion; review its license before updating the bundled notice."
+}
+
+$licenseDirectory = Join-Path $bundleRoot "licenses"
+New-Item -ItemType Directory -Force -Path $licenseDirectory | Out-Null
+foreach ($name in @("THIRD_PARTY_NOTICES.txt", "MICROSOFT_WEBVIEW2_LICENSE.txt")) {
+    $source = Join-Path (Get-Location) "licenses/$name"
+    $destination = Join-Path $licenseDirectory $name
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+        throw "Required license file is missing: $source"
+    }
+    Copy-Item -LiteralPath $source -Destination $destination
+    $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    $bundleHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
+    if ($sourceHash -ne $bundleHash) {
+        throw "The bundled license file does not match its reviewed source: $name"
     }
 }
 
-$noticesSource = Join-Path (Get-Location) "licenses/THIRD_PARTY_NOTICES.txt"
-if (-not (Test-Path -LiteralPath $noticesSource -PathType Leaf)) {
-    throw "The reviewed third-party license notice file is missing: $noticesSource"
-}
-
-$noticesDestination = Join-Path (Get-Location) "dist/FluxusLima/licenses/THIRD_PARTY_NOTICES.txt"
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $noticesDestination) | Out-Null
-Copy-Item -LiteralPath $noticesSource -Destination $noticesDestination
-
-$sourceHash = (Get-FileHash -LiteralPath $noticesSource -Algorithm SHA256).Hash
-$bundleHash = (Get-FileHash -LiteralPath $noticesDestination -Algorithm SHA256).Hash
-if ($sourceHash -ne $bundleHash) {
-    throw "The third-party license notices in the desktop bundle do not match the reviewed source file."
-}
-
-Write-Host "Verified third-party notices for pythonnet 3.2.1 and clr_loader 0.3.1."
+Write-Host "Verified selected Windows notices and pinned runtime versions."
 Write-Host "Desktop bundle created: $bundle"

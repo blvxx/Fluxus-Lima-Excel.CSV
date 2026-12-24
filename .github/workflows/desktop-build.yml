@@ -11,6 +11,7 @@ on:
       - "src/fluxus_lima/web/**"
       - "scripts/desktop_entry.py"
       - "scripts/build-desktop-*"
+      - "licenses/**"
   pull_request:
     paths:
       - ".github/workflows/desktop-build.yml"
@@ -20,6 +21,7 @@ on:
       - "src/fluxus_lima/web/**"
       - "scripts/desktop_entry.py"
       - "scripts/build-desktop-*"
+      - "licenses/**"
   workflow_dispatch:
 
 permissions:
@@ -65,6 +67,17 @@ jobs:
           if (-not (Test-Path (Join-Path $checkDirectory "FluxusLima/FluxusLima.exe"))) {
             throw "The Windows archive does not contain FluxusLima.exe."
           }
+          $notices = Join-Path $checkDirectory "FluxusLima/licenses/THIRD_PARTY_NOTICES.txt"
+          $webviewLicense = Join-Path $checkDirectory "FluxusLima/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt"
+          if (-not (Test-Path -LiteralPath $notices -PathType Leaf) -or
+              -not (Test-Path -LiteralPath $webviewLicense -PathType Leaf)) {
+            throw "The Windows archive is missing required third-party notices."
+          }
+          if (-not (Select-String -LiteralPath $notices -Pattern "Python.NET 3.2.1" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "OpenSSL 3.0.16" -Quiet) -or
+              -not (Select-String -LiteralPath $webviewLicense -Pattern "Microsoft Corporation" -Quiet)) {
+            throw "The Windows archive notice contents are incomplete."
+          }
       - name: Package macOS archive
         if: runner.os == 'macOS'
         shell: bash
@@ -75,6 +88,13 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent dist/FluxusLima.app "$archive"
           unzip -tq "$archive"
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/MacOS/FluxusLima"
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt"
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt"
+          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt" > "$RUNNER_TEMP/mac-notices.txt"
+          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt" > "$RUNNER_TEMP/webview2-license.txt"
+          grep -Fq "PyObjC 13.1" "$RUNNER_TEMP/mac-notices.txt"
+          grep -Fq "OpenSSL 3.0.16" "$RUNNER_TEMP/mac-notices.txt"
+          grep -Fq "Microsoft Corporation" "$RUNNER_TEMP/webview2-license.txt"
       - name: Upload desktop archive
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
