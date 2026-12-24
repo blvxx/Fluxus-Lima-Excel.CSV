@@ -28,8 +28,8 @@ def render_template_markdown(report: TemplateComparisonReport) -> str:
     lines = [
         "# Fluxus Lima — marketplace template preflight",
         "",
-        f"- **Original template:** `Original template`",
-        f"- **Filled workbook:** `Filled workbook`",
+        "- **Original template:** `Original template`",
+        "- **Filled workbook:** `Filled workbook`",
         f"- **Layout hint:** {_escape(report.marketplace_hint)}",
         f"- **Template worksheets:** {len(report.template_sheets)}",
         f"- **Candidate worksheets:** {len(report.candidate_sheets)}",

@@ -274,10 +274,10 @@ def compare_template_files(
     """
     if header_row is not None and not 1 <= header_row <= MAX_HEADER_SCAN_ROWS:
         raise ValueError(f"Header row must be between 1 and {MAX_HEADER_SCAN_ROWS}")
-    template_path, template_sheets = _inspect_workbook(
+    _, template_sheets = _inspect_workbook(
         template_file, selected_sheet=sheet_name, header_row=header_row
     )
-    candidate_path, candidate_sheets = _inspect_workbook(
+    _, candidate_sheets = _inspect_workbook(
         candidate_file, selected_sheet=sheet_name, header_row=header_row
     )
 

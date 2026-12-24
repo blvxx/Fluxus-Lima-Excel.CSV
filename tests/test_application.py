@@ -7,8 +7,8 @@ from openpyxl import Workbook
 from fluxus_lima.application import (
     audit_catalog,
     compare_catalogs,
-    inspect_catalog_pair,
     inspect_catalog_columns,
+    inspect_catalog_pair,
     preflight_template,
 )
 
