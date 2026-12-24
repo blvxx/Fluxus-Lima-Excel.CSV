@@ -1,0 +1,18 @@
+# Narrow allowlist for a known synthetic fixture in historical commits.
+# The old 32-hex value is a public test sentinel, not a credential.
+# Both the exact value and the exact fixture path must match.
+title = "Fluxus Lima Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Historical non-secret test fixture; exact match only"
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^0123456789abcdef0123456789abcdef$''',
+]
+paths = [
+  '''(^|/)tests/test_cloud_settings\.py$''',
+]

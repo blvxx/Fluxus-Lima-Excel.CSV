@@ -125,7 +125,7 @@ jobs:
           docker run --rm --platform linux/amd64 --network none \
             --volume "${GITHUB_WORKSPACE}:/repo:ro" \
             --volume "${RUNNER_TEMP}/gitleaks:/reports:rw" \
-            "$GITLEAKS_IMAGE" git --redact --report-format json \
+            "$GITLEAKS_IMAGE" --config /repo/.gitleaks.toml git --redact --report-format json \
             --report-path /reports/history.json --log-opts="--all" /repo
           scan_status=$?
           if [ -f "${RUNNER_TEMP}/gitleaks/history.json" ]; then
@@ -146,7 +146,7 @@ jobs:
           docker run --rm --platform linux/amd64 --network none \
             --volume "${GITHUB_WORKSPACE}:/repo:ro" \
             --volume "${RUNNER_TEMP}/gitleaks:/reports:rw" \
-            "$GITLEAKS_IMAGE" dir --redact --report-format json \
+            "$GITLEAKS_IMAGE" --config /repo/.gitleaks.toml dir --redact --report-format json \
             --report-path /reports/worktree.json /repo
           scan_status=$?
           if [ -f "${RUNNER_TEMP}/gitleaks/worktree.json" ]; then

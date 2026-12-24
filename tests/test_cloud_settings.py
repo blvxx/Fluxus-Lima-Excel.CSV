@@ -5,13 +5,16 @@ import pytest
 from fluxus_lima.cloud.settings import TeamSettings
 
 
+TEST_FINGERPRINT_SECRET = "x" * 40  # deliberately non-credential test fixture
+
+
 def valid_env(monkeypatch):
     values = {
         "TEAM_DATABASE_URL": "postgresql+psycopg://user:pass@db.example/team",
         "TEAM_OIDC_JWKS_URL": "https://issuer.example/.well-known/jwks.json",
         "TEAM_OIDC_ISSUER": "https://issuer.example/",
         "TEAM_OIDC_AUDIENCE": "fluxus-lima-team",
-        "TEAM_FILE_FINGERPRINT_SECRET": "0123456789abcdef0123456789abcdef",
+        "TEAM_FILE_FINGERPRINT_SECRET": TEST_FINGERPRINT_SECRET,
         "TEAM_ALLOWED_HOSTS": "team.example.com,localhost",
     }
     for key, value in values.items():
@@ -73,7 +76,7 @@ def test_team_settings_restricts_sqlite_to_isolated_tests():
         oidc_jwks_url="https://issuer.example/jwks",
         oidc_issuer="https://issuer.example/",
         oidc_audience="team",
-        file_fingerprint_secret="0123456789abcdef0123456789abcdef",
+        file_fingerprint_secret=TEST_FINGERPRINT_SECRET,
     )
     with pytest.raises(ValueError, match="SQLite is allowed only"):
         settings.validate()

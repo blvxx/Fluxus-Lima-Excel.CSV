@@ -74,7 +74,7 @@ The repository needs repeatable visibility into vulnerable direct/transitive dep
 
 ## Review and handoff
 
-- Commit SHA: pending workflow result follow-up.
+- Commit SHA: pending after narrow historical test-fixture allowlist and fresh CI run.
 - CI URL: pending.
-- Known limitations: no committed npm lockfile; Gitleaks does not scan historical Actions logs; Python SBOM does not fully represent OS frameworks or the final desktop archive.
+- Known limitations: no committed npm lockfile; historical Gitleaks finding is a confirmed synthetic fixture value in tests/test_cloud_settings.py and is narrowly allowlisted by both exact value and path; Gitleaks does not scan historical Actions logs; Python SBOM does not fully represent OS frameworks or the final desktop archive.
 - Reviewer decision: await workflow evidence.
