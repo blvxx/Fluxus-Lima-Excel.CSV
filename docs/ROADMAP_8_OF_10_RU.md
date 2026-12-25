@@ -285,3 +285,16 @@ Detailed evidence is in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTOR
 - [ ] Wait for current-SHA macOS desktop and CI jobs; do not mark them successful while queued.
 
 Evidence: [Desktop 51774548748](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548748), artifact 17844303015. Full hashes and remaining limits are recorded in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md) and [CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md](CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md). This checkpoint does not change any of the six 8/10 readiness scores.
+
+
+## Windows UCRT/API-set source hash checkpoint — 25.12.2026
+
+On code checkpoint `7ad260a8740d506c7bcaed4f422135f60f97ef84`, Desktop bundles [run 51837831566](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831566) completed successfully on both Windows and macOS. The Windows artifact `17867634410` was downloaded and inspected: the nested ZIP contains 114 entries, and the archived runtime inventory was parsed and verified.
+
+The PyInstaller-resolved UCRT source is the Temurin JDK toolcache path. The UCRT source SHA-256 matches the bundled UCRT. The new API-set audit found **42/42** same-name source files beside that UCRT and verified exact SHA-256 equality for all 42; there are no missing candidates or hash mismatches. The Windows inventory contains 61 PE files. No runtime files were removed or replaced.
+
+This closes the immediate CI source-directory/hash-comparison sub-checkpoint. It does **not** close the legal redistribution gate: exact Windows SDK 10.0.26100.1742 Redist files have not yet been independently downloaded and hash-compared, and the applicable Microsoft REDIST/license terms have not yet been retained. A clean Windows 10/11 acceptance test is also still required before deciding whether app-local UCRT/API-set files should remain.
+
+On the same SHA, CI [run 51837831552](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831552) and Browser E2E [run 51837831545](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831545) succeeded. Supply-chain [run 51837831689](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831689) was still queued at the last status check and is not counted as passed.
+
+**P1.5 remains open.** Continue with exact SDK/REDIST provenance and licensing, then the remaining native/PYZ/runtime-hook and macOS static-link provenance, historical Actions log coverage, and Node lockfile. No six-dimension quality score is changed by this checkpoint.
