@@ -142,6 +142,9 @@ jobs:
 
           psapi = ctypes.WinDLL("psapi", use_last_error=True)
           kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+          kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+          psapi.EnumProcessModules.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p), ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong)]
+          psapi.EnumProcessModules.restype = ctypes.c_int
           process = kernel32.GetCurrentProcess()
           modules = (ctypes.c_void_p * 2048)()
           needed = ctypes.c_ulong()
