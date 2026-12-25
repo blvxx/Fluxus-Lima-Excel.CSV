@@ -455,3 +455,27 @@ The Temurin path identified by the PyInstaller log is a staging location, not ev
 **Still not a legal sign-off:** the current CI runner's installed SDK candidate was version 10.0.26100.9457 and did not hash-match. The exact original SDK Redist file for 10.0.26100.1742 has not yet been downloaded and independently compared byte-for-byte, and the applicable SDK license/REDIST list for this exact component has not yet been retained in the repository. The Microsoft documentation confirms that app-local deployment is supported in principle, but the applicable redistribution list and license terms still govern the exact file and distribution.
 
 **Decision remains unchanged:** no UCRT or API-set DLL is removed, replaced or approved for release by this finding. The next verification should obtain the exact 10.0.26100.1742 SDK/DevKit payload from its documented source, compare hashes for the complete UCRT/API-set set, and retain the relevant Microsoft redistribution terms alongside the evidence.
+
+
+## Windows UCRT/API-set source hash checkpoint — 25.12.2026
+
+**Code checkpoint:** `7ad260a8740d506c7bcaed4f422135f60f97ef84` (`Fix Windows API-set provenance audit script`).  
+**Desktop workflow:** [run 51837831566](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831566) — Windows and macOS jobs both succeeded.  
+**Windows artifact:** `fluxus-lima-Windows`, artifact ID `17867634410`; uploaded artifact SHA-256 `e8bc22ebbdfa674e410d30e635e7aa4e790a6e6575c2c8d05dbd697d9724055d`. Downloaded archive was independently hashed and inspected. Outer artifact contains one nested Windows ZIP; nested ZIP has 114 entries and passed Python ZIP integrity/read checks. The archived `metadata/windows-runtime-inventory.json` was parsed directly.
+
+### Verified result
+
+- PyInstaller-resolved UCRT source: `C:\\hostedtoolcache\\windows\\Java_Temurin-Hotspot_jdk\\17.0.21-100000002\\x64\\bin\\ucrtbase.dll`.
+- Bundled UCRT: one copy; exact source SHA-256 match: one candidate.
+- ProductVersion: `10.0.26100.1742`.
+- Bundled API-set DLLs: **42**.
+- Same-name source DLLs found beside the resolved UCRT: **42**.
+- Exact SHA-256 matches: **42 of 42**.
+- Hash mismatches: **0**; missing source candidates: **0**.
+- Windows PE inventory: **61** files; schema version 1.
+
+This establishes that, for this CI build, the bundled UCRT and all 42 bundled API-set DLLs are byte-identical to the corresponding files in the same Temurin JDK toolcache directory used by PyInstaller. It is a reproducible build-path/hash finding, not proof that Temurin authored the Microsoft binaries or that copying the files into a separately distributed application is permitted.
+
+The Adoptium documentation cited in the preceding section identifies the corresponding UCRT payload as originating from Windows 11 SDK 10.0.26100.1742. The exact SDK Redist package has **not** yet been independently downloaded and hash-compared against all 43 files, and the applicable Microsoft SDK REDIST list/license has not yet been retained as release evidence. Therefore the legal redistribution gate remains open.
+
+**Decision:** no UCRT or API-set DLL was removed, replaced or modified. Do not mark the Windows runtime/legal packaging gate complete until the exact SDK payload and redistribution terms are verified and a clean Windows 10/11 acceptance test informs the packaging decision.
