@@ -127,3 +127,21 @@ A green application test suite alone does not establish that dependency advisori
 **Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; the corrected macOS desktop job, Mac Python CI and Mac desktop SBOM/audit remain queued. The latest Windows archive passed platform-specific PYZ/runtime-hook checks (673 modules, 4 hooks, 112 ZIP entries); the corrected macOS runtime criteria have not yet been verified in a final ZIP. The prior Mac SBOM/audit (19 components, 0 known vulnerabilities) and prior Mac archive apply to the earlier packaging rule. Full native/runtime, PYZ/frozen-module, hook provenance, static-linked Mac component provenance and Windows VC++/UCRT review remain incomplete; the previously inspected Mac archive is arm64-only; no legal sign-off is provided.
 
 **Reviewer decision:** the current Windows archive PYZ/hook pruning and selected notices are verified. The corrected macOS verifier is ready, but its final archive is still queued; keep P1.5 open for that artifact, full bundled-component/frozen-module/hook provenance, clean-device checks, historical log coverage and Node dependency lockfile.
+
+
+## Evidence update — corrected macOS platform checkpoint (25.12.2026)
+
+**This update supersedes the earlier status statements above that described the corrected macOS bundle, Mac Python CI and Mac SBOM jobs as queued.** All three have now completed successfully after targeted reruns.
+
+| Gate | Verified result |
+|---|---|
+| macOS desktop bundle | Desktop run [51756210454](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756210454), job `160017651665`, success; artifact `17837939968`; nested ZIP 204 entries; SHA-256 `5a37cfa4651f406644bff501e6715aab0bb30bdc9e93109b5f45d17e706b2ba5`. |
+| macOS frozen runtime | Build verifier: 533 PYZ modules, 3 runtime hooks; archive contains macOS JS resources, selected notices and PyInstaller COPYING; no Windows WebView2/JAR resources or `webview/lib`. |
+| macOS native architecture | 65 Mach-O files, all arm64, minimum macOS 11.0; no x86_64/universal slice. Clean-device launch and signing/notarization are not verified. |
+| macOS Python CI | CI run [51756665483](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665483), job `160017658640`: 335 passed, one Starlette/httpx deprecation warning. Linux Python 3.11–3.14 and Windows Python 3.12 jobs passed; Windows Sales Demo passed. |
+| macOS desktop SBOM/audit | Supply run [51756665492](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665492), job `160017666079`: CycloneDX 1.6, 19 components / 20 dependency relationships; pip-audit checked 19 dependencies, zero known vulnerabilities. |
+| Other current checks | Same supply run: Windows desktop SBOM, Python audit/SBOM, Node audit and Gitleaks all passed. Browser E2E [51756665486](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665486): 10 passed. |
+
+**P1.5 remains open.** The targeted macOS packaging and CI blockers are closed for these exact artifacts/runs; they do not prove full release readiness. Remaining work includes the complete inventory and licensing/provenance of every bundled native/runtime/PYZ component and hook; exact Windows `libffi-8.dll` provenance and VC++/UCRT terms; macOS static-linked component provenance; historical GitHub Actions log/archive scan; committed Node lockfile; clean-device installation/use/uninstall tests; and macOS Developer ID signing/notarization. No complete legal review or legal sign-off has been performed.
+
+Customer/source CSV/XLSX catalogs, customer files, profiles and local SQLite history were not changed during these build, test, artifact-download and documentation checks.

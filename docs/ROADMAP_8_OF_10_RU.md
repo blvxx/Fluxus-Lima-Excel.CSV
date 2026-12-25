@@ -234,3 +234,14 @@
 - Не менять приоритет ради новой идеи без фиксации причины.
 - Если найден дефект сохранности или безопасности, остановить текущий этап и устранить его первым.
 - После каждого checkpoint показать diff, тесты и остаточные риски; при пошаговом режиме ждать пользовательского «ок».
+
+
+## Supply-chain evidence update — 25.12.2026
+
+The corrected macOS packaging gate now has a fresh, downloaded and inspected artifact: desktop run [51756210454](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756210454), artifact `17837939968`. The nested ZIP has 204 entries and passed integrity checks; the platform verifier reports 533 PYZ modules and 3 runtime hooks. Manual inspection confirms macOS WebView JS resources and notices are present, Windows WebView2/JAR resources are absent, and all 65 Mach-O files are arm64 with minimum macOS 11.0. The archive is not an Intel/universal build, and clean-device launch, Developer ID signing and notarization are not established.
+
+The macOS Python CI retry passed 335 tests with one Starlette/httpx deprecation warning (CI run 51756665483). The macOS desktop CycloneDX SBOM/audit passed (supply run 51756665492): 19 components, 20 dependency relationships, 19 pip-audit dependencies and zero known vulnerabilities. The same run passed Python audit/SBOM, Windows desktop SBOM, Node audit and Gitleaks; Browser E2E run 51756665486 passed 10 tests. Linux Python 3.11–3.14, Windows Python 3.12 and Windows Sales Demo passed.
+
+**Priority decision:** close only the targeted corrected macOS build/verifier/selected-notice and current CI/SBOM sub-gates. Do not mark the overall P1.5 supply-chain milestone, full archive/legal inventory, clean-device acceptance or Stage 6 distribution readiness as complete. Remaining P1.5 work includes full native/runtime/PYZ/hook provenance and licensing, Windows VC++/UCRT and exact libffi provenance, macOS static-linked component provenance, historical Actions log/archive coverage and the Node lockfile. Release readiness additionally requires clean Windows/macOS device checks and proper macOS signing/notarization.
+
+The automated build/test/artifact process and documentation update did not alter customer/source CSV/XLSX files, profiles or local SQLite history. No legal sign-off is implied.

@@ -204,3 +204,39 @@ The current Windows build verifier reported **673 PYZ modules and 4 runtime hook
 Commit `d7fa672f853bbc554028003cf0d920e1b45786a4` corrects the verifier: Windows requires setuptools and `pyi_rth_setuptools`, while macOS requires neither; both require the three common hooks. The macOS third-party notice no longer lists setuptools because it is not part of this runtime. A new macOS job `160000465709` in run `51756210454` is queued; **no final ZIP from the corrected macOS build is available yet**. The previously inspected macOS artifact and earlier macOS SBOM do not verify this revised packaging rule.
 
 **Remaining boundary:** no clean-device macOS launch, signing/notarization or Intel/universal Mac build is established. Windows VC++/UCRT, exact libffi DLL provenance, static-linked macOS component provenance, full frozen-module/hook licensing and legal review remain open.
+
+
+## Corrected macOS archive verification — 25.12.2026
+
+**This section supersedes the earlier queued-status note above.** The corrected platform-specific verifier was rerun and the final uploaded archive was downloaded and inspected.
+
+- **Code checkpoint:** `d7fa672f853bbc554028003cf0d920e1b45786a4`.
+- **Desktop workflow:** [run 51756210454](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756210454), macOS job `160017651665` — success; Windows job `160000466504` — success.
+- **Artifact:** `fluxus-lima-macOS`, artifact ID `17837939968`, 12,010,221 bytes; SHA-256 `b5c2e95e1efe51fc87dd6012daf6acf1c2ba0fcc44a3df02867e4fa5a319c673`.
+- **Nested ZIP:** `FluxusLima-macos.zip`, 12,116,002 bytes, **204 entries**, SHA-256 `5a37cfa4651f406644bff501e6715aab0bb30bdc9e93109b5f45d17e706b2ba5`. Outer and inner ZIP integrity checks passed.
+- The executable `FluxusLima.app/Contents/MacOS/FluxusLima` is present (4,304,672 bytes, executable mode). The app includes the macOS PyWebView JavaScript resources and both required notice files.
+
+Selected files checked in the downloaded inner archive:
+
+| Path inside archive | Size | SHA-256 |
+|---|---:|---|
+| `FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt` | 39,311 bytes | `659bd55b6dd060bfe02aa968159c5b63c7de2004a050fb450f36cedd80011250` |
+| `FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt` | 32,604 bytes | `0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64` |
+
+The macOS notice contains the selected PyObjC 13.1, OpenSSL 3.0.16, SQLite and liblzma notices; it correctly does not list setuptools as a macOS runtime component. The PyInstaller COPYING contains the Apache License text. No Microsoft WebView2 DLLs, WebView2Loader, Android JAR, WebBrowserInterop DLLs or `webview/lib` directory were found in this macOS archive. The selected JavaScript resources under `webview/js` are present.
+
+The build-time verifier reported **533 PYZ modules and 3 runtime hooks** (`pyi_rth_inspect`, `pyi_rth_pkgutil`, `pyi_rth_multiprocessing`); the platform-specific checks passed without requiring setuptools on macOS.
+
+### Native architecture inspection
+
+The downloaded app contains **65 Mach-O files**. All 65 have the arm64 CPU type and macOS platform load-command metadata; no x86_64 slice or universal/fat binary was found. All declare minimum macOS **11.0**: 56 use SDK 12.1 and 9 use SDK 27.2. The GitHub macOS runner used CPython 3.12.10 arm64.
+
+This confirms the artifact is **arm64-only**; do not claim Intel Mac support from this ZIP. No clean-device launch/use/uninstall test was performed. The workflow did not run Developer ID signing or notarization; the presence of a `_CodeSignature/CodeResources` file alone is not proof of a trusted Developer ID signature or notarization.
+
+### macOS CI and SBOM evidence
+
+- CI run [51756665483](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665483): macOS Python 3.12 job `160017658640` succeeded; **335 tests passed**, with one Starlette/httpx deprecation warning. The Linux Python 3.11–3.14 and Windows Python 3.12 jobs and Windows Sales Demo also passed.
+- Supply-chain run [51756665492](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665492): macOS desktop SBOM/audit job `160017666079` succeeded; artifact `17838983028`. The downloaded CycloneDX 1.6 SBOM contains **19 components and 20 dependency relationships**. The accompanying pip-audit report checks **19 dependencies with zero known vulnerabilities**.
+- The same supply-chain run's Python audit/SBOM, Windows desktop SBOM, Node audit and Gitleaks jobs all succeeded. Browser E2E run [51756665486](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665486) passed **10 tests**.
+
+This closes the narrow corrected macOS packaging, selected-notice, PYZ/runtime-hook, macOS Python CI and macOS desktop SBOM/audit checkpoints for these exact runs and artifacts. It does **not** close the full legal/native inventory or release-readiness gate: Windows VC++/UCRT terms and exact libffi DLL provenance, complete native/static-linked component provenance, full licensing review, historical Actions log archives, committed Node lockfile, clean-device acceptance and macOS signing/notarization remain open. No legal sign-off is implied.
