@@ -51,6 +51,15 @@ Alpha local-first CLI/browser/desktop assistant for CSV/XLSX catalog quality, sn
 - Windows and macOS desktop bundle jobs passed. The tagged GitHub Release workflow and SHA-256 checksum generation are present; no public release has been created because no `desktop-v*` tag has been pushed.
 - Stacked local-assistant/profile/mapping PRs #11–#14 and desktop/Team PRs #16, #17 and #23 were closed as superseded after confirming their feature areas are represented by current main. No stale branch was merged over main.
 
+## Windows CPython runtime provenance checkpoint (2026-12-25)
+
+- The diagnostic-only CI inventory was corrected to separate x64 and x86 files and to distinguish a single discovered source from an actual cross-source hash match.
+- On both Windows CPython 3.14.11 and 3.12 CI jobs, a live process-module inspection after importing `ssl` and `sqlite3` confirmed that the loaded UCRT module resolves to `C:\\Windows\\System32\\ucrtbase.dll` (64-bit process).
+- Both jobs also loaded `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll` from their respective CPython installation directories.
+- The Windows inventory reported system UCRT version `10.0.26100.34029` and Windows SDK UCRT Redist version `10.0.26100.9457`; these are distinct versioned copies, not a same-version hash mismatch. No same-version hash differences were reported in the inventory.
+- The module inspection did not list API-set contract names as separate loaded module paths. This is not proof that no API-set contracts are used: Windows may resolve API-set contracts through its loader without exposing them as ordinary separately loaded DLL paths.
+- The diagnostic did not copy, replace or modify runtime files. This is CI-runner evidence only, not a guarantee about every user's Windows installation.
+
 ## Immediate focus
 
 Validate the new Chromium end-to-end workflow, then complete manual keyboard/screen-reader acceptance and narrow-screen checks, and launch the Windows/macOS desktop artifacts on clean supported OS images. Before any Team API pilot with real customer data, arrange an independent multi-tenant security review and add invitation delivery, rate limiting, backup/restore drills, monitoring and scheduled cleanup. Complete signing/notarization and update-delivery work before treating desktop archives as production installers. Do not describe the product as marketplace-certified or release-ready until the remaining release and pilot gates have evidence.
