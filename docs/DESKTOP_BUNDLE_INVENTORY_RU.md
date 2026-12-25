@@ -96,4 +96,28 @@ The Windows script completed successfully with exact CPython **3.12.10** and pin
 
 This closes the narrow Windows archive-notice checkpoint for the selected components. It does **not** close the full legal/native inventory: exact libffi DLL build provenance, Windows VC++/UCRT redistribution terms, complete PYZ/frozen-module inventory and all runtime-hook origins still require review.
 
-The macOS bundle job in run 51647607213 remains queued. Do not mark the Mac notice/archive gate complete until a fresh Mac ZIP from this code checkpoint is downloaded and inspected. The previous Mac artifact is an inventory sample only, not evidence for the current packaging logic.
+The macOS bundle job in run 51647607213 completed successfully; its fresh artifact 17792614996 has now been downloaded and inspected. The selected macOS notices, Microsoft WebView2 license and full PyInstaller COPYING are present in the final 309-entry ZIP. Full native/runtime and hook inventory remains open.
+
+
+## macOS archive verification — CPython 3.12.10 and PyInstaller notices
+
+**Desktop workflow run:** [51647607213](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607213)  
+**Build code checkpoint:** `d859e6ce966c8e94346c0453d868ca3a697dc408`  
+**macOS job:** `159645352510` — success.  
+**macOS artifact:** `fluxus-lima-macOS`, artifact ID `17792614996`. The downloaded artifact contains one nested `FluxusLima-macos.zip`; the inner archive contains **309 entries** and `ZipFile.testzip()` reported no corrupt entry. Inner ZIP SHA-256: `7746422940de7637ba4374f95c336edc831df6b03319dd434168740a8e5ef79a`.
+
+The final nested archive was extracted and the following files were verified:
+
+| Path inside archive | Size | SHA-256 |
+|---|---:|---|
+| `FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt` | 39,312 bytes | `8452cb39ab618ec063c75bd3626d1cb308d4cbb87d279b8b3eeb6c932b4f58ed` |
+| `FluxusLima.app/Contents/Resources/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt` | 1,487 bytes | `b536eb907403edf38a02fa2954a005d0adbc339c8e505149165fb25a8e40407d` |
+| `FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt` | 32,604 bytes | `0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64` |
+
+The Mac notices contain the selected CPython 3.12.10/PSF, OpenSSL 3.0.16, PyObjC 13.1/MIT, Expat, bzip2, zlib, XZ/liblzma, libmpdec, openpyxl, et-xmlfile and proxy_tools notices. The Microsoft notice is present for the WebView2 SDK redistributable files (version 1.0.3856.49). The PyInstaller COPYING file contains both **Bootloader Exception** and **Apache License** text.
+
+The archive metadata confirms PyObjC core 13.1, PyWebView 6.2.1, Bottle 0.13.5 and vendored importlib_metadata 8.7.1. Their package license files remain present for PyWebView, Bottle and vendored importlib_metadata. The bundled PyWebView `webview/lib` tree also contains WebView2Loader DLL variants, Microsoft WebView2 assemblies, WebBrowserInterop DLLs and an Android JAR; the separate Microsoft notice is therefore retained in the Mac app bundle as well.
+
+The app contains CPython extension modules `_bz2`, `_lzma`, `zlib`, `pyexpat`, `_decimal` and `_sqlite3`, plus `libssl.3.dylib` and `libcrypto.3.dylib`. The archive inspection did not identify separate `libbz2`, `libz`, `liblzma`, SQLite or libffi dylibs. This does not establish their actual static/dynamic linkage or the precise system-library versions resolved on supported macOS installations; that still requires `otool -L` and/or a link map on a clean macOS host.
+
+This closes the narrow macOS selected-notice and PyInstaller-COPYING archive checkpoint for this artifact. It does **not** close the full legal/native inventory: exact PYZ/frozen-module membership, all PyInstaller runtime-hook origins, dynamic/system library linkage, clean-device install/use/uninstall and legal review remain open. No legal sign-off is implied.
