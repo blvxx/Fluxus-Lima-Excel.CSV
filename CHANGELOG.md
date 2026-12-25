@@ -4,6 +4,8 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Verify the macOS desktop dependency SBOM/audit (19 components, 0 known vulnerabilities) and statically inventory Mach-O architecture, minimum OS and linked system/bundled libraries in the uploaded application archive.
+
 - Verify selected CPython 3.12.10/macOS dependency notices, the Microsoft WebView2 redistribution license and full PyInstaller COPYING in the freshly uploaded macOS desktop archive; keep the remaining native/runtime, frozen-module and hook review explicitly open.
 
 - Add selected CPython 3.12 runtime, compression/decimal library, imported-module and PyInstaller bootloader/runtime-hook notices to Windows/macOS desktop bundles; pin CPython 3.12.10 and selected package versions, and verify notices survive final archive packaging.
