@@ -395,3 +395,23 @@ The archive also contains Microsoft-signed API-set DLLs under `_internal`, mostl
 Other packaging observations: `WebBrowserInterop.x64.dll` and `.x86.dll` are both IL-only AnyCPU managed assemblies; the WebView package's Android JAR is not represented in the PE inventory and remains a platform-extraneous candidate. No deletion was performed.
 
 **Next diagnostic:** the Windows build will record candidate source paths and SHA-256 matches for the bundled UCRT, including Windows WinSxS, System32/SysWOW64, the active Python installation and Windows SDK Redist. This is read-only. The macOS desktop and SBOM jobs in the same workflow family remain queued at this checkpoint, so no new macOS result is claimed.
+
+## Windows UCRT source-hash checkpoint — 25.12.2026
+
+**Diagnostic build:** [Desktop workflow run 51815352878](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815352878), Windows job `160189641207` — success; macOS job `160189641445` — success.  
+**Build script commit:** `81a7dd849ed8aa9bbab7054c63bb0063491deeb1`.  
+**Windows artifact:** `fluxus-lima-Windows`, artifact ID `17859744850`; downloaded outer ZIP contains the nested `FluxusLima-windows-x64.zip` and schema-1 PE inventory.
+
+The read-only source scan found one bundled UCRT copy:
+
+- Bundle path: `_internal\ucrtbase.dll`
+- ProductVersion: `10.0.26100.1742`
+- SHA-256: `2E5FB14B7BF8540278F3614A12F0226E56A7CC9E64B81CBD976C6FCF2F71CBFB`
+
+It compared this file against **11 source candidates** on the Windows runner: Windows System32/SysWOW64, WinSxS, the active Python installation and Windows SDK UCRT Redist. **No candidate matched the bundled SHA-256.** The inspected candidates included Windows System32/WinSxS UCRT `10.0.26100.34029`, SDK Redist `10.0.26100.9457`, and older SDK Redist `10.0.10240.16384`. The inventory records all candidate paths, versions and hashes; `MatchingSourceCandidates` is empty.
+
+This result narrows the search but does not establish that the private UCRT is unnecessary, modified, or unsafe. The separately observed CPython process loading `C:\Windows\System32\ucrtbase.dll` proves only which runtime that CI process loaded; it does not identify the source of the private bundled copy. **Do not remove, replace or redistribute the bundled UCRT on this evidence.** Its exact source package and applicable Microsoft redistribution terms remain unresolved.
+
+The corrected desktop workflow and the subsequent validation workflow both succeeded on Windows and macOS. On the latest validation commit `1303815827ccf6bd563409026ebe8af411fdb262`, CI [run 51815387620](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387620), Browser E2E [run 51815387511](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387511) and Desktop bundles [run 51815387541](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387541) succeeded. Supply-chain [run 51815387587](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387587) had its macOS desktop SBOM job cancelled; Windows SBOM/audit, Python and Node audits, and Gitleaks succeeded. The overall supply-chain run is therefore not marked successful.
+
+**Next safe investigation:** identify the exact distribution/build source of the `10.0.26100.1742` payload and verify its redistribution terms before any packaging decision. No DLL was deleted, replaced or modified by this checkpoint.
