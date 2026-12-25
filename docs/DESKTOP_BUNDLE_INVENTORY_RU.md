@@ -415,3 +415,27 @@ This result narrows the search but does not establish that the private UCRT is u
 The corrected desktop workflow and the subsequent validation workflow both succeeded on Windows and macOS. On the latest validation commit `1303815827ccf6bd563409026ebe8af411fdb262`, CI [run 51815387620](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387620), Browser E2E [run 51815387511](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387511) and Desktop bundles [run 51815387541](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387541) succeeded. Supply-chain [run 51815387587](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51815387587) had its macOS desktop SBOM job cancelled; Windows SBOM/audit, Python and Node audits, and Gitleaks succeeded. The overall supply-chain run is therefore not marked successful.
 
 **Next safe investigation:** identify the exact distribution/build source of the `10.0.26100.1742` payload and verify its redistribution terms before any packaging decision. No DLL was deleted, replaced or modified by this checkpoint.
+
+
+## Windows UCRT provenance confirmed by PyInstaller — 25.12.2026
+
+**Diagnostic workflow:** [Desktop bundles run 51822791603](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51822791603), Windows job `160213395441` — success; macOS job `160213396064` — success.  
+**Code checkpoint:** `89b7e04306f47cfd3e215283b4d6219244755e2c`.  
+**Windows artifact:** `fluxus-lima-Windows`, artifact ID `17862658288`; the downloaded outer artifact contains `FluxusLima-windows-x64.zip` (114 entries). The uploaded artifact digest is `sha256:26d16470d2ff9337a121f6d05f9ec2b1e02ab1d72528a86c6d88ef2e0d29275c`.
+
+The PyInstaller DEBUG dependency log records the resolved source path:
+
+`C:\\hostedtoolcache\\windows\\Java_Temurin-Hotspot_jdk\\17.0.21-100000002\\x64\\bin\\ucrtbase.dll`
+
+The downloaded archive's `metadata/windows-runtime-inventory.json` confirms an exact SHA-256 match between this source and the single bundled copy:
+
+- Bundle path: `_internal\\ucrtbase.dll`
+- ProductVersion: `10.0.26100.1742`
+- SHA-256 (both source and bundle): `2E5FB14B7BF8540278F3614A12F0226E56A7CC9E64B81CBD976C6FCF2F71CBFB`
+- Matching source candidates: **1** (the Temurin JDK path above).
+- The other 12 scanned System32/SysWOW64, WinSxS, Python and Windows SDK candidates do not match.
+
+This closes the technical question of which file PyInstaller selected for this specific build: the bundled UCRT is byte-identical to the UCRT file in the hosted Temurin JDK 17 toolcache. It does **not** prove that the JDK is the original publisher/source of that Microsoft binary, nor that the JDK's redistribution terms authorize copying this file into Fluxus Lima. The prior CI process-module inspection still shows CPython loading `C:\\Windows\\System32\\ucrtbase.dll`; this remains distinct from the private copy collected by PyInstaller.
+
+**Decision:** keep the bundled DLL unchanged for now. Before deciding whether to retain or exclude it, verify the Temurin distribution's packaging/provenance and the applicable Microsoft redistribution terms, then run a clean Windows 10/11 launch test with a controlled comparison. No DLL was removed, replaced or modified.
+
