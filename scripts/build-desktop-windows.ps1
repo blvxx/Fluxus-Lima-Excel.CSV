@@ -231,6 +231,70 @@ Write-Host "Bundled ucrtbase.dll copies: $($bundledUcrt.Count)"
 Write-Host "Matching UCRT source candidates: $($matchingUcrtSources.Count)"
 foreach ($match in $matchingUcrtSources) { Write-Host "UCRT_SOURCE_MATCH: $($match.Path) [$($match.ProductVersion)]" }
 
+# Compare every bundled API-set forwarder with files next to the exact PyInstaller-resolved UCRT.
+# This is a read-only provenance check; it does not change the bundle.
+$bundledApiSetFiles = @($peInventory | Where-Object { $_.FileName -match '^(api|ext)-ms-win-.*\.dll    SchemaVersion = 1
+    GeneratedAtUtc = [DateTime]::UtcNow.ToString("o")
+    Python = "CPython 3.14.11 x64"
+    BundleRoot = "FluxusLima/"
+    SystemRuntime = @(
+        [ordered]@{
+            Name = "ucrtbase.dll"
+            Resolution = "CPython loaded the Windows system UCRT in CI; a separate private copy is also present in the desktop bundle."
+            VerifiedLoadedPath = "C:\Windows\System32\ucrtbase.dll"
+            VerifiedBy = "Windows CPython 3.14.11 and 3.12 CI process-module inspection"
+            BundledCopies = $bundledUcrt
+            SourceCandidates = $ucrtSourceCandidates
+            MatchingSourceCandidates = $matchingUcrtSources
+            BuildEnvironment = [ordered]@{
+                WindowsSdkDir = $env:WindowsSdkDir
+                UniversalCRTSdkDir = $env:UniversalCRTSdkDir
+                VCToolsInstallDir = $env:VCToolsInstallDir
+                VCToolsRedistDir = $env:VCToolsRedistDir
+                VSINSTALLDIR = $env:VSINSTALLDIR
+            }
+            PyInstallerResolvedSourcePath = $pyinstallerUcrtPath
+            ApiSetBundledFileCount = $bundledApiSetFiles.Count
+            ApiSetSourceCandidates = $apiSetSourceCandidates
+            ApiSetMatchingFiles = $apiSetMatchingFiles
+            Note = "PyInstaller DEBUG resolved source path and UCRT hash are recorded; every bundled API-set DLL is compared by SHA-256 with a same-name file beside that resolved source. No payload files are modified."
+        }
+    )
+    Files = $peInventory
+}
+$inventoryPath = Join-Path $metadataDirectory "windows-runtime-inventory.json"
+$runtimeInventory | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $inventoryPath -Encoding utf8
+Write-Host "Windows PE runtime inventory: $($peInventory.Count) files"
+Write-Host "Windows PE inventory SHA-256: $((Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash)"
+
+Write-Host "Desktop bundle created: $bundle"
+ })
+$apiSetSourceCandidates = @()
+$apiSetMatchingFiles = @()
+if ($pyinstallerUcrtPath -and (Test-Path -LiteralPath $pyinstallerUcrtPath -PathType Leaf)) {
+    $pyinstallerSourceDirectory = Split-Path $pyinstallerUcrtPath -Parent
+    foreach ($bundledApiSet in $bundledApiSetFiles) {
+        $source = Join-Path $pyinstallerSourceDirectory $bundledApiSet.FileName
+        if (Test-Path -LiteralPath $source -PathType Leaf) {
+            $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToUpperInvariant()
+            $matchesBundle = $sourceHash -eq $bundledApiSet.SHA256
+            $candidate = [ordered]@{
+                BundlePath = $bundledApiSet.Path
+                SourcePath = $source
+                ProductVersion = (Get-Item -LiteralPath $source).VersionInfo.ProductVersion
+                SourceSHA256 = $sourceHash
+                BundleSHA256 = $bundledApiSet.SHA256
+                MatchesBundledCopy = [bool]$matchesBundle
+            }
+            $apiSetSourceCandidates += $candidate
+            if ($matchesBundle) { $apiSetMatchingFiles += $candidate }
+        }
+    }
+}
+Write-Host "Bundled API-set DLLs: $($bundledApiSetFiles.Count)"
+Write-Host "API-set source files found beside PyInstaller UCRT: $($apiSetSourceCandidates.Count)"
+Write-Host "API-set exact SHA-256 matches: $($apiSetMatchingFiles.Count)"
+
 $runtimeInventory = [ordered]@{
     SchemaVersion = 1
     GeneratedAtUtc = [DateTime]::UtcNow.ToString("o")
