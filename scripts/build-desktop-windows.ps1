@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Could not install the optional desktop dependencies."
 }
 
-python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all webview --collect-all bottle --collect-data fluxus_lima --collect-submodules pythonnet --collect-submodules clr_loader --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
+python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all bottle --collect-data fluxus_lima --collect-submodules pythonnet --collect-submodules clr_loader --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
 if ($LASTEXITCODE -ne 0) {
     throw "The Windows desktop bundle could not be built."
 }
@@ -35,6 +35,7 @@ expected = {
     "cffi": "2.1.1",
     "pywebview": "6.2.1",
     "pyinstaller": "6.22.3",
+    "setuptools": "84.2.1",
     "openpyxl": "3.1.5",
     "et-xmlfile": "2.0.0",
     "proxy_tools": "0.1.0",
@@ -87,7 +88,7 @@ foreach ($name in @("THIRD_PARTY_NOTICES.txt", "MICROSOFT_WEBVIEW2_LICENSE.txt",
 }
 
 Write-Host "Verified selected Windows notices, PyInstaller licensing and pinned runtime versions."
-python scripts/build-desktop-verify.py $bundle windows
+python scripts/build-desktop-verify.py $bundle windows --runtime-root (Join-Path $bundleRoot "_internal")
 if ($LASTEXITCODE -ne 0) {
     throw "The Windows frozen archive contains unexpected build-time modules or is missing required runtime modules."
 }

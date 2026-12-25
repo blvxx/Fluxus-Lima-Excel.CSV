@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python -m pip install ".[desktop,desktop-build]"
 
-python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all webview --collect-all bottle --collect-data fluxus_lima --collect-all objc --collect-submodules Foundation --collect-submodules AppKit --collect-submodules WebKit --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
+python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all bottle --collect-data fluxus_lima --collect-all objc --collect-submodules Foundation --collect-submodules AppKit --collect-submodules WebKit --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
 
 bundle="dist/FluxusLima.app"
 executable="$bundle/Contents/MacOS/FluxusLima"
@@ -31,6 +31,7 @@ expected = {
     "pyobjc-framework-UniformTypeIdentifiers": "13.1",
     "pywebview": "6.2.1",
     "pyinstaller": "6.22.3",
+    "setuptools": "84.2.1",
     "openpyxl": "3.1.5",
     "et-xmlfile": "2.0.0",
     "proxy_tools": "0.1.0",
@@ -44,22 +45,16 @@ PY
 python - <<'PY'
 from pathlib import Path
 
-webview_dir = Path("dist/FluxusLima.app/Contents/Resources/webview/lib")
-expected_files = (
-    "Microsoft.Web.WebView2.Core.dll",
-    "Microsoft.Web.WebView2.WinForms.dll",
-)
-for filename in expected_files:
-    path = webview_dir / filename
-    if not path.is_file():
-        raise SystemExit(f"Expected bundled WebView2 SDK file is missing: {path}")
-    if b"1.0.3856.49" not in path.read_bytes():
-        raise SystemExit(f"Review WebView2 notice: unexpected version in {filename}")
+webview_lib = Path("dist/FluxusLima.app/Contents/Resources/webview/lib")
+if webview_lib.exists():
+    raise SystemExit(
+        "macOS must not bundle the Windows WebView2 redistributable directory."
+    )
 PY
 
 license_dir="$bundle/Contents/Resources/licenses"
 mkdir -p "$license_dir"
-for name in THIRD_PARTY_NOTICES_MACOS.txt MICROSOFT_WEBVIEW2_LICENSE.txt PYINSTALLER_COPYING.txt; do
+for name in THIRD_PARTY_NOTICES_MACOS.txt PYINSTALLER_COPYING.txt; do
   source="licenses/$name"
   destination="$license_dir/$name"
   if [[ ! -f "$source" ]]; then
@@ -79,5 +74,5 @@ if ! grep -Fq "Bootloader Exception" "$license_dir/PYINSTALLER_COPYING.txt" || !
 fi
 
 echo "Verified macOS runtime notices, PyInstaller licensing and pinned runtime versions."
-python scripts/build-desktop-verify.py "$executable" macos
+python scripts/build-desktop-verify.py "$executable" macos --runtime-root "$bundle/Contents/Resources"
 echo "Desktop app bundle created: $bundle"

@@ -30,6 +30,7 @@ REQUIRED_RUNTIME_HOOKS = {
 
 COMMON_RUNTIME_MODULES = {
     "fluxus_lima",
+    "setuptools",
     "openpyxl",
     "et_xmlfile",
     "webview",
@@ -46,10 +47,17 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("executable", type=Path)
     parser.add_argument("platform", choices=tuple(PLATFORM_RUNTIME_MODULES))
+    parser.add_argument("--runtime-root", type=Path, required=True)
     args = parser.parse_args()
 
     if not args.executable.is_file():
         parser.error(f"PyInstaller executable does not exist: {args.executable}")
+
+    hook_package_dir = args.runtime_root / "webview" / "__pyinstaller"
+    if hook_package_dir.exists():
+        raise SystemExit(
+            f"Build-time PyInstaller hook files remain in the runtime bundle: {hook_package_dir}"
+        )
 
     archive = CArchiveReader(str(args.executable))
     pyz_names = [
