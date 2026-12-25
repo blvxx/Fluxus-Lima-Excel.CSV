@@ -118,27 +118,3 @@ jobs:
           path: release/*.zip
           if-no-files-found: error
           retention-days: 7
-; then
-            echo "Windows/Android WebView payload found in macOS archive." >&2
-            exit 1
-          fi
-          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/MacOS/FluxusLima"
-          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt"
-          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt"
-          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt" > "$RUNNER_TEMP/mac-notices.txt"
-          if grep -Eiq 'archive also contains Microsoft WebView2|MICROSOFT_WEBVIEW2_LICENSE\\.txt' "$RUNNER_TEMP/mac-notices.txt"; then
-            echo "macOS notice contains a stale Microsoft WebView2 redistribution claim." >&2
-            exit 1
-          fi
-          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt" > "$RUNNER_TEMP/pyinstaller-copying.txt"
-          grep -Fq "PyObjC 13.1" "$RUNNER_TEMP/mac-notices.txt"
-          grep -Fq "OpenSSL 3.0.16" "$RUNNER_TEMP/mac-notices.txt"
-          grep -Fq "Bootloader Exception" "$RUNNER_TEMP/pyinstaller-copying.txt"
-          grep -Fq "Apache License" "$RUNNER_TEMP/pyinstaller-copying.txt"
-      - name: Upload desktop archive
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: fluxus-lima-${{ runner.os }}
-          path: release/*.zip
-          if-no-files-found: error
-          retention-days: 7
