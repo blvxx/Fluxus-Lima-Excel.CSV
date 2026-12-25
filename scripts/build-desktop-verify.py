@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Verify the runtime contents of a PyInstaller desktop executable.
 
 This check runs in the build environment, not inside the frozen application.
