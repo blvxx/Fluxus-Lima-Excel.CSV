@@ -189,3 +189,18 @@ The Windows notices now include the MIT license for the actually bundled `setupt
 This closes the narrow Windows PYZ/build-hook pruning checkpoint. It does not complete the entire archive license inventory: the Windows VC++/UCRT redistribution terms, exact `libffi-8.dll` binary provenance, full native/runtime mapping and third-party obligations of every remaining asset still require separate review.
 
 **macOS status:** the new build script now relies on PyWebView's native platform hook and explicitly rejects a macOS `webview/lib` directory (Windows WebView2 redistributables). The updated macOS build has not yet completed; the prior Mac artifact is not evidence for this new packaging rule. Its next fresh ZIP must be checked for absence of WebView2 DLL/JAR files, presence of the macOS notice and PyInstaller COPYING, and the same PYZ/runtime-hook verifier.
+
+
+## Platform-specific runtime verifier retry — 25.12.2026
+
+**Code checkpoint:** `d7fa672f853bbc554028003cf0d920e1b45786a4`.  
+**Desktop workflow:** [run 51756210454](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756210454), Windows job `160000466504` — success; macOS job `160000465709` — queued at the last status check.  
+**Windows artifact:** `17836714274`, outer size 14,676,215 bytes, SHA-256 `12773b7b6c84a7c2a8bfad549c47077acce95371fc6fd2b11fa6a820dba70040`. Nested `FluxusLima-windows-x64.zip`: 14,718,097 bytes, **112 entries**, SHA-256 `920a19f6e9b8d0e8efb8409937c888cee7d77827595b2885cdce2ddde7c76084`; ZIP integrity validation passed.
+
+The current Windows build verifier reported **673 PYZ modules and 4 runtime hooks**. Manual inspection of the freshly downloaded nested ZIP found no runtime directories for PyInstaller, altgraph, macholib, pefile or pyinstaller-hooks-contrib. The build command now uses `--hidden-import bottle` instead of `--collect-all bottle`; the final archive keeps Bottle and the PyWebView-required JavaScript/WebView2 resources. Windows `THIRD_PARTY_NOTICES.txt` remains 49,564 bytes (SHA-256 `d686a474c5d4f5462adeffd521186966c94baee86bd4dcadea0d40ac91c96218`) and includes the MIT notice for the bundled `setuptools 84.2.1`; Windows still includes the fourth `pyi_rth_setuptools` runtime hook.
+
+**macOS attempt and correction:** desktop run [51755269475](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51755269475), job `159997435597`, created the macOS app and passed the earlier WebView/notices/build steps, but exited at the archive verifier with `Expected runtime modules are missing from the PYZ: setuptools`. The build log showed only the three common runtime hooks (`pyi_rth_inspect`, `pyi_rth_pkgutil`, `pyi_rth_multiprocessing`); the current macOS bundle did not include setuptools. This was an incorrect cross-platform verifier assumption, not an app build failure.
+
+Commit `d7fa672f853bbc554028003cf0d920e1b45786a4` corrects the verifier: Windows requires setuptools and `pyi_rth_setuptools`, while macOS requires neither; both require the three common hooks. The macOS third-party notice no longer lists setuptools because it is not part of this runtime. A new macOS job `160000465709` in run `51756210454` is queued; **no final ZIP from the corrected macOS build is available yet**. The previously inspected macOS artifact and earlier macOS SBOM do not verify this revised packaging rule.
+
+**Remaining boundary:** no clean-device macOS launch, signing/notarization or Intel/universal Mac build is established. Windows VC++/UCRT, exact libffi DLL provenance, static-linked macOS component provenance, full frozen-module/hook licensing and legal review remain open.
