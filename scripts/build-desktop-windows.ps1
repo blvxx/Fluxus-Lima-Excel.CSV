@@ -171,16 +171,26 @@ $bundledUcrt = @($peInventory | Where-Object { $_.FileName -ieq "ucrtbase.dll" }
 # Compare the bundled UCRT against likely runner sources. This is diagnostic only.
 $ucrtSourceFiles = @()
 $pythonRoot = Split-Path (Get-Command python).Source -Parent
+$optionalSourceRoots = @()
+if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles(x86))) {
+    $optionalSourceRoots += Join-Path $env:ProgramFiles(x86) "Windows Kits/10/Redist"
+}
+foreach ($sdkRoot in @($env:WindowsSdkDir, $env:UniversalCRTSdkDir)) {
+    if (-not [string]::IsNullOrWhiteSpace($sdkRoot)) {
+        $optionalSourceRoots += Join-Path $sdkRoot "Redist"
+    }
+}
+if (-not [string]::IsNullOrWhiteSpace($env:VSINSTALLDIR)) {
+    $optionalSourceRoots += Join-Path $env:VSINSTALLDIR "VC/Redist"
+}
+if (-not [string]::IsNullOrWhiteSpace($env:VCToolsRedistDir)) {
+    $optionalSourceRoots += $env:VCToolsRedistDir
+}
 $sourceRoots = @(
     (Join-Path $env:WINDIR "System32"),
     (Join-Path $env:WINDIR "SysWOW64"),
-    $pythonRoot,
-    (Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/Redist"),
-    (Join-Path $env:WindowsSdkDir "Redist"),
-    (Join-Path $env:UniversalCRTSdkDir "Redist"),
-    (Join-Path $env:VSINSTALLDIR "VC/Redist"),
-    $env:VCToolsRedistDir
-) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique
+    $pythonRoot
+) + $optionalSourceRoots | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique
 foreach ($root in $sourceRoots) {
     if (Test-Path -LiteralPath $root -PathType Container) {
         $ucrtSourceFiles += Get-ChildItem -LiteralPath $root -Filter "ucrtbase.dll" -File -Recurse -ErrorAction SilentlyContinue
