@@ -46,10 +46,17 @@ jobs:
         run: |
           $ErrorActionPreference = "Continue"
           $pythonDir = Split-Path (Get-Command python).Source
-          $systemDirs = @(
-            (Join-Path $env:WINDIR "System32"),
-            (Join-Path $env:WINDIR "SysWOW64")
-          ) | Where-Object { Test-Path -LiteralPath $_ }
+          $pythonArch = python -c "import struct; print('x64' if struct.calcsize('P') == 8 else 'x86')"
+
+          $systemRoots = @()
+          $system32 = Join-Path $env:WINDIR "System32"
+          $syswow64 = Join-Path $env:WINDIR "SysWOW64"
+          if (Test-Path -LiteralPath $system32) {
+            $systemRoots += [pscustomobject]@{ Kind = "Windows"; Architecture = "x64"; Path = $system32 }
+          }
+          if (Test-Path -LiteralPath $syswow64) {
+            $systemRoots += [pscustomobject]@{ Kind = "Windows"; Architecture = "x86"; Path = $syswow64 }
+          }
 
           $sdkRoots = @()
           $kitsRoot = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Windows Kits\10\Redist"
@@ -59,18 +66,14 @@ jobs:
                 Get-ChildItem -LiteralPath (Join-Path $_.FullName "ucrt\DLLs") -Directory -ErrorAction SilentlyContinue
               } |
               Where-Object { $_.Name -in @("x64", "x86") } |
-              Select-Object -ExpandProperty FullName
+              ForEach-Object {
+                [pscustomobject]@{ Kind = "Windows-SDK-UCRT-Redist"; Architecture = $_.Name; Path = $_.FullName }
+              }
           }
 
           $sourceRoots = @(
-            [pscustomobject]@{ Kind = "Python"; Path = $pythonDir }
-          )
-          foreach ($dir in $systemDirs) {
-            $sourceRoots += [pscustomobject]@{ Kind = "Windows"; Path = $dir }
-          }
-          foreach ($dir in $sdkRoots) {
-            $sourceRoots += [pscustomobject]@{ Kind = "Windows-SDK-UCRT-Redist"; Path = $dir }
-          }
+            [pscustomobject]@{ Kind = "Python"; Architecture = $pythonArch; Path = $pythonDir }
+          ) + $systemRoots + $sdkRoots
 
           $dlls = @{}
           foreach ($source in $sourceRoots) {
@@ -82,12 +85,14 @@ jobs:
               } |
               ForEach-Object {
                 $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
-                $key = $_.Name.ToLowerInvariant()
+                $name = $_.Name.ToLowerInvariant()
+                $key = "$($source.Architecture)|$name"
                 if (-not $dlls.ContainsKey($key)) {
                   $dlls[$key] = @()
                 }
                 $dlls[$key] += [pscustomobject]@{
                   Name = $_.Name
+                  Architecture = $source.Architecture
                   Kind = $source.Kind
                   Path = $_.FullName
                   SHA256 = $hash
@@ -97,21 +102,24 @@ jobs:
               }
           }
 
-          Write-Host "=== UCRT / API-set provenance inventory ==="
-          Write-Host "Python directory: $pythonDir"
-          Write-Host "Windows directories: $($systemDirs -join '; ')"
-          Write-Host "Windows SDK UCRT redist directories: $($sdkRoots -join '; ')"
+          Write-Host "=== UCRT / API-set provenance inventory (architecture-aware) ==="
+          Write-Host "Python directory: $pythonDir ($pythonArch)"
+          Write-Host "Windows directories: $($systemRoots.Path -join '; ')"
+          Write-Host "Windows SDK UCRT redist directories: $($sdkRoots.Path -join '; ')"
           foreach ($key in ($dlls.Keys | Sort-Object)) {
             $entries = @($dlls[$key])
             Write-Host "--- $key ---"
             foreach ($entry in $entries) {
-              Write-Host "Source=$($entry.Kind); Path=$($entry.Path); FileVersion=$($entry.FileVersion); ProductVersion=$($entry.ProductVersion); SHA256=$($entry.SHA256)"
+              Write-Host "Source=$($entry.Kind); Architecture=$($entry.Architecture); Path=$($entry.Path); FileVersion=$($entry.FileVersion); ProductVersion=$($entry.ProductVersion); SHA256=$($entry.SHA256)"
             }
             $hashes = @($entries.SHA256 | Sort-Object -Unique)
-            if ($hashes.Count -gt 1) {
-              Write-Host "AUDIT DIFFERENCE: $key has $($hashes.Count) distinct SHA-256 values across discovered sources."
+            $versions = @($entries.FileVersion | Where-Object { $_ } | Sort-Object -Unique)
+            if ($hashes.Count -gt 1 -and $versions.Count -gt 1) {
+              Write-Host "AUDIT VERSIONED DIFFERENCE: $key has distinct hashes across file versions/builds; review as provenance data, not an automatic integrity failure."
+            } elseif ($hashes.Count -gt 1) {
+              Write-Host "AUDIT SAME-VERSION HASH DIFFERENCE: $key has multiple SHA-256 values with the same reported file version; investigate."
             } else {
-              Write-Host "AUDIT MATCH: all discovered copies of $key have the same SHA-256."
+              Write-Host "AUDIT MATCH: all discovered same-architecture copies of $key have the same SHA-256."
             }
           }
           if ($dlls.Count -eq 0) {
