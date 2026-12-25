@@ -4,6 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Move the Windows desktop runtime to CPython 3.14.11 with VCRUNTIME 14.51.36247.0; pin the VCRUNTIME and OpenSSL 3.5.10 DLL hashes, update SQLite/OpenSSL/zlib-ng/zstd notices, and verify the frozen Windows archive.
 - Add the CPython libffi 3.4.4 MIT notice to the Windows bundle and pin the SHA-256 hashes of the verified amd64 libffi/OpenSSL binaries against the CPython binary-dependency tags. Correct the macOS notice's stale WebView2 claim, pin its SQLite runtime version, and add build/archive guards against Windows and Android WebView payloads in the macOS app.
 - Use PyWebView's platform hook rather than collecting the whole WebView package; prune build-only hook modules from runtime PYZ and verify platform-specific runtime hooks. Add the setuptools 84.2.1 MIT notice to the Windows bundle, where it is present at runtime.
 

@@ -312,3 +312,54 @@ Recorded dynamic dependencies include:
 - Desktop Windows/macOS build guards both passed and both final uploaded archives were downloaded and inspected.
 
 **Remaining release boundary:** source/build provenance and Microsoft redistribution terms for app-local Windows UCRT/API-set and VC runtime DLLs; actual per-binary MSVC toolset-to-Redistributable compatibility (including the 14.42 versus linker 14.43/14.51 observation); full PYZ/runtime-hook license/provenance inventory; exact macOS static SQLite/liblzma provenance; clean-device installation/use/uninstall; macOS Developer ID signing/notarization; historical Actions log archives; and committed Node lockfile. No full legal review or legal sign-off is implied.
+
+
+## Windows supported VC runtime checkpoint — 25.12.2026
+
+**This section supersedes the earlier Windows runtime warning about VCRUNTIME 14.42.34438.0.** Windows desktop now uses CPython 3.14.11 x64 from the official Python distribution. macOS remains on CPython 3.12.10; no macOS runtime change is implied.
+
+- **Code commit:** `bd293d061873fdd1b62629067c383a73c5c08704`.
+- **Desktop workflow:** [run 51773719026](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51773719026), Windows job `160056959754` — success.
+- **Artifact:** `fluxus-lima-Windows`, ID `17843717566`, outer ZIP 16,213,496 bytes, SHA-256 `1b0d0741ca7d4432e54830c3869cbf0ba07b218e19ca39842c40506e58c5345c`.
+- **Inner ZIP:** `FluxusLima-windows-x64.zip`, 16,248,113 bytes, 113 entries, SHA-256 `1127ebffc7ab1a3da13f4ac61facfaa711b4582c8dc5f5d66ee98531ff775683`; ZIP integrity check passed.
+- Archive inventory: 60 DLL, 20 PYD and 1 EXE. The frozen archive verifier reports **712 PYZ modules and 4 runtime hooks**, with build-only PyInstaller/hook packages excluded.
+- Build notices and pinned runtime checks passed before packaging. The final archive contains the app executable, JavaScript resources, selected notices, Microsoft WebView2 license and full PyInstaller COPYING.
+
+### Python and native runtime versions
+
+The Windows CI probe and the final uploaded archive agree on these exact versions/hashes:
+
+| Component | Version / SHA-256 |
+|---|---|
+| CPython | 3.14.11 x64; `python314.dll` SHA-256 `b197419fe856549a3615d2040de386aca089b8c4a76905079dd2fed2bad528b4` |
+| `VCRUNTIME140.dll` | 14.51.36247.0; SHA-256 `d1f4225df2cd877dbf130d5668a021dce3f94118455ff5ec952061c30afc9ce7` |
+| `VCRUNTIME140_1.dll` | 14.51.36247.0; SHA-256 `a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e` |
+| `libcrypto-3.dll` | OpenSSL 3.5.10; SHA-256 `2e9c9fc7863e9eeb8bc5a75b6e149425fe89e55bd6215928daeedba495baa01a` |
+| `libssl-3.dll` | OpenSSL 3.5.10; SHA-256 `bb341d208efc9bd568ee39200c7fe590057a4ffc08f1553978e11cd740e0caa9` |
+| `libffi-8.dll` | libffi 3.4.4; SHA-256 `eff52743773eb550fcc6ce3efc37c85724502233b6b002a35496d828bd7b280a` |
+
+The CI probe also confirmed `sqlite3.sqlite_version == 3.50.4` and `ssl.OPENSSL_VERSION == "OpenSSL 3.5.10 1 Dec 2026"`. CPython 3.14.11's `PCbuild/get_externals.bat` pins bzip2 1.0.8, libffi 3.4.4, OpenSSL 3.5.10, SQLite 3.50.4.0, XZ Utils 5.2.5, zlib-ng 2.2.5, mpdecimal 4.0.0 and zstd 1.6.0. The Windows notice now identifies these inputs and includes Zstandard BSD and zlib-ng license text.
+
+### VC toolset compatibility — previous mismatch resolved
+
+PE headers in the final archive report linker version 14.44 for `python314.dll`, `_ctypes.pyd`, `_sqlite3.pyd` and `_ssl.pyd`; `FluxusLima.exe` reports 14.51. Both app-local VCRUNTIME DLLs have product version 14.51.36247.0. The Windows build script checks the exact VCRUNTIME version and SHA-256, and the final artifact contains those exact files. Therefore the previously observed 14.42 runtime / 14.43 and 14.51 linker mismatch is no longer present in this build. Microsoft's current guidance requires the installed Redistributable to be at least as recent as the MSVC Build Tools used and recommends the latest supported v14 runtime:
+- [Microsoft: latest supported Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-180)
+- [Microsoft: determine which DLLs to redistribute](https://learn.microsoft.com/en-us/cpp/windows/determining-which-dlls-to-redistribute?view=msvc-170)
+
+This closes the narrow version-compatibility check for the observed CPython/launcher binaries. It does **not** close the separate Microsoft redistribution-license review for the VCRUNTIME files.
+
+### Remaining Windows system-runtime question
+
+The archive still contains `ucrtbase.dll` and 42 app-local API-set forwarder DLLs (29 `api-ms-win-core-*`, 13 `api-ms-win-crt-*`). Their exact source package and redistribution path remain to be documented. Microsoft states that Windows 10/11 use the system-directory UCRT even if an app-local copy is present, and that app-local UCRT deployment is supported but not recommended:
+- [Microsoft: Universal CRT deployment](https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment?view=msvc-170)
+
+Do not remove these files without a dependency/launch check on a clean Windows 10/11 device. Conversely, do not treat their presence as proof of a supported redistribution path. The current gate remains open for UCRT/API-set provenance, redistribution terms and a decision on whether those local copies are needed.
+
+### Verification on this code checkpoint
+
+- CI [run 51773719014](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51773719014): Windows Python 3.14.11 job `160056959646` passed **335 tests**, one Starlette/httpx deprecation warning; Windows Python 3.12, Linux Python 3.11–3.14 and Windows Sales Demo also passed. macOS Python 3.12 job `160056959727` was still queued at the last status check.
+- Browser E2E [run 51773719008](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51773719008): **10 passed**.
+- Supply chain [run 51773719054](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51773719054): Windows/macOS desktop SBOM/audit, Python audit/SBOM, Node audit and Gitleaks all succeeded.
+- Windows desktop build and final uploaded ZIP were independently inspected; the macOS desktop job in the same desktop run remained queued at last check. The previously inspected macOS 3.12.10 artifact remains the accepted Mac evidence until this run's Mac job completes.
+
+No customer/source CSV/XLSX catalogs, customer files, profiles or local SQLite history were changed.

@@ -260,3 +260,16 @@ Current CI run 51767284140: all eight jobs passed; macOS Python CI had 335 passe
 Remaining P1.5 work: Windows UCRT/API-set/VC runtime source and licensed redistribution path; validate toolset/runtime compatibility; full native/PYZ/hook licensing and provenance; macOS static-linked SQLite/liblzma source provenance; historical GitHub Actions log archives; Node lockfile. Distribution readiness still additionally needs clean Windows/macOS device checks and proper macOS Developer ID signing/notarization.
 
 Detailed evidence and official Microsoft references are recorded in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md) and [CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md](CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md). P1.5 remains open; quality scores are not raised by this packaging checkpoint alone.
+
+
+## Windows VC runtime remediation — 25.12.2026
+
+Windows desktop now builds with CPython 3.14.11 x64; macOS remains on CPython 3.12.10. The new Windows archive [artifact 17843717566](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51773719026) was downloaded and inspected: outer ZIP SHA-256 `1b0d0741ca7d4432e54830c3869cbf0ba07b218e19ca39842c40506e58c5345c`, inner ZIP SHA-256 `1127ebffc7ab1a3da13f4ac61facfaa711b4582c8dc5f5d66ee98531ff775683`, 113 entries, ZIP integrity passed. Frozen verifier: 712 PYZ modules and 4 runtime hooks.
+
+The prior runtime mismatch is technically resolved for the inspected Windows binaries: the Python runtime and native extensions report PE linker 14.44, the Fluxus Lima launcher reports 14.51, and both app-local VCRUNTIME DLLs are version 14.51.36247.0 with exact SHA-256 pins in the CI probe and build script. Python 3.14.11 uses OpenSSL 3.5.10 and SQLite 3.50.4; the notice also includes zlib-ng 2.2.5 and zstd 1.6.0 licensing. The official Microsoft guidance requires a v14 Redistributable at least as recent as the MSVC Build Tools used and recommends the latest supported v14 runtime.
+
+Current CI run 51773719014: Windows Python 3.14.11 passed 335 tests with one Starlette/httpx deprecation warning; Windows Python 3.12 and Linux Python 3.11–3.14 passed. The Mac Python 3.12 job was queued at the last status check. Browser E2E run 51773719008 passed 10 tests. Supply run 51773719054 passed both Windows/macOS desktop SBOM/audits, Python audit/SBOM, Node audit and Gitleaks.
+
+**Remaining Windows blocker:** the final ZIP still contains `ucrtbase.dll` and 42 app-local API-set forwarder DLLs. Their exact source and redistribution rights must be established, and the project must decide whether to remove local UCRT/API-set payloads after a clean Windows 10/11 launch check. Microsoft's documentation says Windows 10/11 use the system UCRT even when an app-local copy exists and that app-local deployment is not recommended. The VCRUNTIME redistribution terms also require review. P1.5 remains open for these legal/provenance checks, complete native/PYZ/hook inventory, macOS static-link provenance, historical Actions log archives, Node lockfile, clean-device acceptance and macOS signing/notarization.
+
+Detailed evidence is in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md) and [CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md](CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md). Do not raise quality scores or mark partner readiness on the basis of this runtime checkpoint alone.

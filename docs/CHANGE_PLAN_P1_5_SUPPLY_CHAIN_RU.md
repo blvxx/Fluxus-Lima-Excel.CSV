@@ -6,7 +6,7 @@
 **Windows notice follow-up:** f34ff483710838e3bb8a85bb5717856dff99dfd4
 **Verification runs:** Supply chain 51644083233, Browser E2E 51644083182, CI 51644083284, Desktop bundles 51644083192
 **Priority:** P1
-**Status (25.12.2026):** Windows and macOS desktop bundles both pass the updated platform-specific verifier and final uploaded ZIP checks on code checkpoint `33d711d103b613cb07e1a5ffb0239792bc8a2391`. Exact upstream binary provenance and SHA-256 pins are now verified for Windows `libffi-8.dll`, `libcrypto-3.dll` and `libssl-3.dll`; the Windows MIT notice for libffi is included in the archive. The stale macOS WebView2 notice was corrected and the Mac build/package now rejects Windows/Android WebView payloads. Current CI (all 8 jobs), Browser E2E (10 tests), Windows SBOM/audit, Python/Node audits and Gitleaks pass. The macOS SBOM job in latest supply run 51767284064 is still queued. **P1.5 remains open** for Windows UCRT/VC runtime source and redistribution terms, the observed toolset/runtime version relationship, full native/PYZ/hook licensing and provenance, macOS static-link provenance, historical Actions logs and npm lockfile.
+**Status (25.12.2026):** Windows desktop now uses CPython 3.14.11 x64 with app-local VCRUNTIME 14.51.36247.0, pinned by SHA-256; the previous 14.42 versus linker 14.43/14.51 mismatch is resolved for the inspected binaries. The final Windows artifact and updated notice pass the platform verifier. Exact Windows UCRT/API-set provenance and redistribution terms remain open. macOS remains on the previously verified CPython 3.12.10 build; its corrected WebView exclusion guard remains in place. Current Windows/Linux CI, Windows Sales Demo, Browser E2E (10 tests), both desktop SBOM/audits, Python/Node audits and Gitleaks pass; the latest macOS Python CI job is still queued. **P1.5 remains open** for UCRT/API-set and all other native/system component licensing, macOS static-link provenance, historical Actions logs, npm lockfile, clean-device acceptance and macOS signing/notarization.
 
 ## User problem
 
@@ -173,3 +173,31 @@ Microsoft guidance references:
 - [Latest supported VC++ Redistributable downloads](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-180)
 
 These findings are technical inventory and provenance evidence, not a complete legal review. No customer/source CSV/XLSX, customer files, profiles or local SQLite history were changed.
+
+
+## Windows CPython 3.14.11 / supported VC runtime checkpoint — 25.12.2026
+
+See [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md), section “Windows supported VC runtime checkpoint”, for the final artifact hashes, VCRUNTIME/OpenSSL/libffi hashes, PE linker versions and exact run evidence.
+
+**Closed technical sub-gates:**
+- [x] Move the Windows desktop build from CPython 3.12.10 to CPython 3.14.11; keep macOS on CPython 3.12.10.
+- [x] Verify Python 3.14.11's app-local `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll` are both version 14.51.36247.0 and pin their SHA-256 in CI and the Windows build script.
+- [x] Pin the CPython 3.14.11 OpenSSL 3.5.10 DLLs and retain the libffi 3.4.4 pin.
+- [x] Update the Windows notice for CPython 3.14.11, OpenSSL 3.5.10, SQLite 3.50.4, zlib-ng 2.2.5 and zstd 1.6.0; verify notice files survive packaging.
+- [x] Rebuild, download and inspect the final Windows ZIP; build verifier reports 712 PYZ modules and 4 runtime hooks.
+- [x] Confirm PE linker 14.44 for CPython runtime/extensions and 14.51 for the launcher, with app-local VCRUNTIME 14.51.36247.0.
+
+**Still open — no legal release approval:**
+- [ ] Establish the exact source and redistribution terms for the 42 app-local Windows API-set forwarders and `ucrtbase.dll`; decide whether to retain or remove them after clean Windows 10/11 launch tests.
+- [ ] Complete Microsoft's VCRUNTIME redistribution-rights/terms review for the app-local files copied from the official CPython distribution.
+- [ ] Complete full PYZ/frozen-module and PyInstaller-hook source/license mapping and remaining native/system component review.
+- [ ] Verify macOS static-linked SQLite/liblzma provenance.
+- [ ] Scan historical GitHub Actions log archives/external stores and commit a deliberate Node lockfile.
+- [ ] Perform clean-device launch/install/use/uninstall checks and macOS Developer ID signing/notarization.
+
+Microsoft guidance:
+- [Latest supported Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-180)
+- [Determine which DLLs to redistribute](https://learn.microsoft.com/en-us/cpp/windows/determining-which-dlls-to-redistribute?view=msvc-170)
+- [Universal CRT deployment](https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment?view=msvc-170)
+
+This is technical inventory, not a complete legal review. No customer/source CSV/XLSX, customer files, profiles or local SQLite history were changed.
