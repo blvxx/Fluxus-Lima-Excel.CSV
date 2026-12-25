@@ -4,7 +4,7 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
-- Use PyWebView's platform hook rather than collecting the whole WebView package in desktop builds; prune build-only hook modules from runtime PYZ, verify the embedded CArchive/PYZ and keep the required runtime hooks. Add the bundled setuptools 84.2.1 MIT notice.
+- Use PyWebView's platform hook rather than collecting the whole WebView package; prune build-only hook modules from runtime PYZ and verify platform-specific runtime hooks. Add the setuptools 84.2.1 MIT notice to the Windows bundle, where it is present at runtime.
 
 - Verify the macOS desktop dependency SBOM/audit (19 components, 0 known vulnerabilities) and statically inventory Mach-O architecture, minimum OS and linked system/bundled libraries in the uploaded application archive.
 

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python -m pip install ".[desktop,desktop-build]"
 
-python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all bottle --collect-data fluxus_lima --collect-all objc --collect-submodules Foundation --collect-submodules AppKit --collect-submodules WebKit --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
+python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --hidden-import bottle --collect-data fluxus_lima --collect-all objc --collect-submodules Foundation --collect-submodules AppKit --collect-submodules WebKit --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
 
 bundle="dist/FluxusLima.app"
 executable="$bundle/Contents/MacOS/FluxusLima"
@@ -31,7 +31,6 @@ expected = {
     "pyobjc-framework-UniformTypeIdentifiers": "13.1",
     "pywebview": "6.2.1",
     "pyinstaller": "6.22.3",
-    "setuptools": "84.2.1",
     "openpyxl": "3.1.5",
     "et-xmlfile": "2.0.0",
     "proxy_tools": "0.1.0",

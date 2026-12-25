@@ -25,12 +25,15 @@ REQUIRED_RUNTIME_HOOKS = {
     "pyi_rth_inspect",
     "pyi_rth_pkgutil",
     "pyi_rth_multiprocessing",
-    "pyi_rth_setuptools",
+}
+
+PLATFORM_RUNTIME_HOOKS = {
+    "windows": {"pyi_rth_setuptools"},
+    "macos": set(),
 }
 
 COMMON_RUNTIME_MODULES = {
     "fluxus_lima",
-    "setuptools",
     "openpyxl",
     "et_xmlfile",
     "webview",
@@ -38,7 +41,7 @@ COMMON_RUNTIME_MODULES = {
 }
 
 PLATFORM_RUNTIME_MODULES = {
-    "windows": {"pythonnet", "clr_loader", "cffi"},
+    "windows": {"pythonnet", "clr_loader", "cffi", "setuptools"},
     "macos": {"objc", "Foundation", "AppKit", "WebKit"},
 }
 
@@ -94,7 +97,8 @@ def main() -> int:
         name for name in archive.toc
         if name.startswith("pyi_rth_")
     }
-    missing_hooks = sorted(REQUIRED_RUNTIME_HOOKS - runtime_hooks)
+    expected_hooks = REQUIRED_RUNTIME_HOOKS | PLATFORM_RUNTIME_HOOKS[args.platform]
+    missing_hooks = sorted(expected_hooks - runtime_hooks)
     if missing_hooks:
         raise SystemExit(
             "Required PyInstaller runtime hooks are missing: " + ", ".join(missing_hooks)
