@@ -14,10 +14,11 @@ vendored importlib_metadata carry their own license paths in their .dist-info
 directories. The Windows archive contains `libffi-8.dll` from CPython's
 `python/cpython-bin-deps` tag `libffi-3.4.4`, and `libcrypto-3.dll` /
 `libssl-3.dll` matching the amd64 files from tag `openssl-bin-3.5.10`.
-The build script checks their exact SHA-256 values before packaging. The
-libffi MIT license is reproduced below. This verifies these three files for
-the inspected CPython 3.14.11 x64 build; it does not identify the source of
-the separately bundled Windows UCRT/VC runtime files.
+The build script pins exact SHA-256 values for these three native dependencies
+and for both app-local VCRUNTIME DLLs. The VCRUNTIME files come from the
+official CPython 3.14.11 Windows x64 distribution, version 14.51.36247.0.
+The source and redistribution terms for app-local Windows UCRT and API-set
+forwarders remain open. The libffi MIT license is included below.
 
 This is not a complete SBOM or a legal approval of every bundled Windows API,
 system runtime, native library or PyInstaller hook. Bottle, PyWebView and
@@ -771,7 +772,7 @@ Expat embedded in CPython — MIT LICENSE
 -------------------------------------------------------------------------------
 
 Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper
-Copyright (c) 2001-2022 Expat maintainers
+Copyright (c) 2001-2025 Expat maintainers
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
