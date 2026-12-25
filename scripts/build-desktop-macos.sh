@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python -m pip install ".[desktop,desktop-build]"
 
-python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all webview --collect-all bottle --collect-data fluxus_lima --collect-all objc --collect-submodules Foundation --collect-submodules AppKit --collect-submodules WebKit --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
+python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --collect-all webview --collect-all bottle --collect-data fluxus_lima --collect-all objc --collect-submodules Foundation --collect-submodules AppKit --collect-submodules WebKit --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
 
 bundle="dist/FluxusLima.app"
 executable="$bundle/Contents/MacOS/FluxusLima"
@@ -79,4 +79,5 @@ if ! grep -Fq "Bootloader Exception" "$license_dir/PYINSTALLER_COPYING.txt" || !
 fi
 
 echo "Verified macOS runtime notices, PyInstaller licensing and pinned runtime versions."
+python scripts/build-desktop-verify.py "$executable" macos
 echo "Desktop app bundle created: $bundle"
