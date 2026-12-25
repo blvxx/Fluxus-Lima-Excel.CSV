@@ -6,7 +6,8 @@ if ($LASTEXITCODE -ne 0) {
     throw "Could not install the optional desktop dependencies."
 }
 
-python -m PyInstaller --log-level DEBUG --clean --noconfirm --onedir --windowed --name FluxusLima --hidden-import bottle --collect-data fluxus_lima --collect-submodules pythonnet --collect-submodules clr_loader --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
+$pyinstallerLog = Join-Path $env:RUNNER_TEMP "pyinstaller-windows-debug.log"
+python -m PyInstaller --log-level DEBUG --clean --noconfirm --onedir --windowed --name FluxusLima --hidden-import bottle --collect-data fluxus_lima --collect-submodules pythonnet --collect-submodules clr_loader --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py 2>&1 | Tee-Object -FilePath $pyinstallerLog
 if ($LASTEXITCODE -ne 0) {
     throw "The Windows desktop bundle could not be built."
 }
@@ -170,6 +171,16 @@ $bundledUcrt = @($peInventory | Where-Object { $_.FileName -ieq "ucrtbase.dll" }
 
 # Compare the bundled UCRT against likely runner sources. This is diagnostic only.
 $ucrtSourceFiles = @()
+$pyinstallerUcrtPath = $null
+if (Test-Path -LiteralPath $pyinstallerLog -PathType Leaf) {
+    $resolution = Select-String -LiteralPath $pyinstallerLog -Pattern "resolved path: '([^']*ucrtbase\.dll)'" | Select-Object -First 1
+    if ($resolution -and $resolution.Matches[0].Groups[1].Value) {
+        $pyinstallerUcrtPath = $resolution.Matches[0].Groups[1].Value
+        if (Test-Path -LiteralPath $pyinstallerUcrtPath -PathType Leaf) {
+            $ucrtSourceFiles += Get-Item -LiteralPath $pyinstallerUcrtPath
+        }
+    }
+}
 $pythonRoot = Split-Path (Get-Command python).Source -Parent
 $optionalSourceRoots = @()
 if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)})) {
@@ -241,7 +252,8 @@ $runtimeInventory = [ordered]@{
                 VCToolsRedistDir = $env:VCToolsRedistDir
                 VSINSTALLDIR = $env:VSINSTALLDIR
             }
-            Note = "PyInstaller DEBUG build output records the dependency-resolution source path; candidate scan includes runner SDK and Visual Studio redist roots."
+            PyInstallerResolvedSourcePath = $pyinstallerUcrtPath
+            Note = "PyInstaller DEBUG resolved source path is captured and its file hash is compared with the bundled copy; candidate scan also includes runner SDK and Visual Studio redist roots."
         }
     )
     Files = $peInventory
