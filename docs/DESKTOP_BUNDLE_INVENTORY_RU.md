@@ -408,7 +408,7 @@ The read-only source scan found one bundled UCRT copy:
 - ProductVersion: `10.0.26100.1742`
 - SHA-256: `2E5FB14B7BF8540278F3614A12F0226E56A7CC9E64B81CBD976C6FCF2F71CBFB`
 
-It compared this file against **11 source candidates** on the Windows runner: Windows System32/SysWOW64, WinSxS, the active Python installation and Windows SDK UCRT Redist. **No candidate matched the bundled SHA-256.** The inspected candidates included Windows System32/WinSxS UCRT `10.0.26100.34029`, SDK Redist `10.0.26100.9457`, and older SDK Redist `10.0.10240.16384`. The inventory records all candidate paths, versions and hashes; `MatchingSourceCandidates` is empty.
+It compared this file against **12 source candidates** on the Windows runner: Windows System32/SysWOW64, WinSxS, the active Python installation and Windows SDK UCRT Redist. **No candidate matched the bundled SHA-256.** The inspected candidates included Windows System32/WinSxS UCRT `10.0.26100.34029`, SDK Redist `10.0.26100.9457`, and older SDK Redist `10.0.10240.16384`. The inventory records all candidate paths, versions and hashes; `MatchingSourceCandidates` is empty.
 
 This result narrows the search but does not establish that the private UCRT is unnecessary, modified, or unsafe. The separately observed CPython process loading `C:\Windows\System32\ucrtbase.dll` proves only which runtime that CI process loaded; it does not identify the source of the private bundled copy. **Do not remove, replace or redistribute the bundled UCRT on this evidence.** Its exact source package and applicable Microsoft redistribution terms remain unresolved.
 
