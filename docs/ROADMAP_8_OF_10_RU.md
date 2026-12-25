@@ -112,6 +112,9 @@
 
 **macOS static-linkage and CI boundary:** 66 Mach-O binaries in artifact 17792614996 were parsed: arm64 only, minimum macOS 11.0. Load commands identify OS-provided `libbz2`, `libffi`, `libz` and system frameworks, plus bundled Python/OpenSSL rpaths; no x86_64 slice was found. This is static metadata, not clean-device runtime validation or a full link map. Supply-chain run 51647613319 Mac SBOM/audit succeeded (19 components, 0 known vulnerabilities); the only outstanding job in CI run 51647607283 is targeted macOS Python retry `159986740404`, still queued. PYZ/frozen modules, runtime-hook provenance, static-linked component provenance, historical Actions logs and npm lockfile remain open.
 
+**Windows PYZ/WebView follow-up (25.12.2026):** Desktop run 51755269475, job 159997435152, completed successfully on commit `572c389eb492996f0202e0232e3defa6d39aada2`. The freshly uploaded Windows archive (artifact 17836117386) contains 119 entries; ZIP integrity passed. PyInstaller verifier reported 673 PYZ modules and 4 runtime hooks. Manual inspection found no runtime copies of `webview/__pyinstaller`, PyInstaller, altgraph, macholib, pefile or pyinstaller-hooks-contrib. WebView2 assemblies and architecture loaders remain present, and the Windows third-party notice includes the MIT license for bundled setuptools 84.2.1. Browser E2E, Linux Python 3.11–3.14, Windows Python 3.12 and Sales Demo, Node/Python audits, Gitleaks and Windows desktop SBOM/audit passed. The updated macOS desktop job, macOS Python CI and macOS desktop SBOM/audit are queued; the current macOS packaging change is not yet verified in a final archive. Full native/runtime, frozen-module/hook, static-linked provenance, clean-device, historical log and npm lockfile gates remain open.
+
+
 ### 2.4 Локальная история и Team API
 
 - [ ] Проверить opt-in, metadata-only схему и запрет хранения filenames/SKU/cell values в локальной истории.
