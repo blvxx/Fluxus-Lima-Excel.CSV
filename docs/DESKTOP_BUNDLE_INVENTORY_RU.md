@@ -439,3 +439,19 @@ This closes the technical question of which file PyInstaller selected for this s
 
 **Decision:** keep the bundled DLL unchanged for now. Before deciding whether to retain or exclude it, verify the Temurin distribution's packaging/provenance and the applicable Microsoft redistribution terms, then run a clean Windows 10/11 launch test with a controlled comparison. No DLL was removed, replaced or modified.
 
+
+
+## UCRT upstream SDK provenance and redistribution boundary — 25.12.2026
+
+The Temurin path identified by the PyInstaller log is a staging location, not evidence that Eclipse Adoptium authored the Microsoft runtime. Adoptium's published Windows ReDist DevKit documentation identifies its UCRT payload as coming from **Windows 11 SDK 10.0.26100.1742**:
+
+- The Temurin Windows toolchain/Redist matrix explicitly lists UCRT DLLs from Windows 11 SDK 10.0.26100.1742: https://github.com/adoptium/temurin-build/wiki/Eclipse-Temurin-Windows-Visual-Studio,-Toolset,-SDK-and-ReDist-versions
+- The reproducible DevKit guide names the same SDK version and describes installing that SDK, copying its UCRT Redist tree into the DevKit, and publishing the resulting archive: https://github.com/adoptium/temurin-build/wiki/Temurin-reproducible-verification-instructions-for-building-current-Windows-ReDist-DevKit-DLL-package-(vs2022_redist_14.40.33807_10.0.26100.1742)
+- Microsoft's UCRT deployment documentation says app-local deployment is supported, though not recommended, and identifies the Windows SDK `Windows Kits\\10\\Redist\\ucrt\\DLLs` tree as the source for local-deployment DLLs: https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment?view=msvc-170
+- Microsoft's redistribution guidance says only files included in `Redist.txt` or the applicable online REDIST list may be redistributed; it also recommends central deployment where practical: https://learn.microsoft.com/en-us/cpp/windows/determining-which-dlls-to-redistribute?view=msvc-180
+
+**Assessment:** the exact bundled version and Adoptium's documented DevKit recipe strongly corroborate that this file belongs to the Windows 11 SDK 10.0.26100.1742 UCRT payload. The Temurin JDK directory is the immediate file path consumed by PyInstaller; it is not the ultimate Microsoft source package.
+
+**Still not a legal sign-off:** the current CI runner's installed SDK candidate was version 10.0.26100.9457 and did not hash-match. The exact original SDK Redist file for 10.0.26100.1742 has not yet been downloaded and independently compared byte-for-byte, and the applicable SDK license/REDIST list for this exact component has not yet been retained in the repository. The Microsoft documentation confirms that app-local deployment is supported in principle, but the applicable redistribution list and license terms still govern the exact file and distribution.
+
+**Decision remains unchanged:** no UCRT or API-set DLL is removed, replaced or approved for release by this finding. The next verification should obtain the exact 10.0.26100.1742 SDK/DevKit payload from its documented source, compare hashes for the complete UCRT/API-set set, and retain the relevant Microsoft redistribution terms alongside the evidence.
