@@ -114,12 +114,14 @@ jobs:
             }
             $hashes = @($entries.SHA256 | Sort-Object -Unique)
             $versions = @($entries.FileVersion | Where-Object { $_ } | Sort-Object -Unique)
-            if ($hashes.Count -gt 1 -and $versions.Count -gt 1) {
+            if ($entries.Count -lt 2) {
+              Write-Host "AUDIT SINGLE SOURCE: only one same-architecture copy of $key was discovered; no cross-source comparison is possible."
+            } elseif ($hashes.Count -gt 1 -and $versions.Count -gt 1) {
               Write-Host "AUDIT VERSIONED DIFFERENCE: $key has distinct hashes across file versions/builds; review as provenance data, not an automatic integrity failure."
             } elseif ($hashes.Count -gt 1) {
               Write-Host "AUDIT SAME-VERSION HASH DIFFERENCE: $key has multiple SHA-256 values with the same reported file version; investigate."
             } else {
-              Write-Host "AUDIT MATCH: all discovered same-architecture copies of $key have the same SHA-256."
+              Write-Host "AUDIT MATCH: $($entries.Count) same-architecture copies of $key have the same SHA-256."
             }
           }
           if ($dlls.Count -eq 0) {
