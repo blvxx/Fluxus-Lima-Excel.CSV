@@ -159,3 +159,33 @@ This corrects the earlier uncertainty about compression/FFI linkage: the inspect
 **Compatibility implication:** the inspected macOS artifact is arm64-only. Do not claim Intel Mac support from this ZIP; an x86_64 or universal build would need a separate build and verification. The declared minimum target is macOS 11.0, but clean-device runtime behavior, signing/notarization and actual loader resolution were not exercised here.
 
 This is static binary metadata inspection, not a legal review or a substitute for launch/use tests on supported macOS hardware.
+
+
+## Windows runtime PYZ and WebView packaging checkpoint — 25.12.2026
+
+**Desktop workflow:** [run 51755269475](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51755269475), job `159997435152` — success.  
+**Code checkpoint:** `572c389eb492996f0202e0232e3defa6d39aada2`.  
+**Artifact:** `fluxus-lima-Windows`, artifact ID `17836117386`; outer artifact size 14,679,283 bytes, digest `sha256:8e168c5250c43816538750a07772f87124e77b7f6a4f828552c6f689f95e11ec`.  
+**Inner archive:** `FluxusLima-windows-x64.zip`, 14,721,599 bytes, SHA-256 `241e3c58b1722786cb6032713f99a9ff6786ea733782b23a9197968353d52312`; ZIP integrity check passed; **119 entries**.
+
+The build stopped using `--collect-all webview` and now relies on PyWebView's platform hook. The final Windows ZIP was downloaded and inspected:
+
+- No loose `webview/__pyinstaller` package or hook files remain.
+- No loose PyInstaller, altgraph, macholib, pefile or pyinstaller-hooks-contrib package directories were found.
+- The build-time verifier found **673 PYZ modules** and **4 CArchive runtime hooks**. The four runtime hooks are `pyi_rth_inspect`, `pyi_rth_pkgutil`, `pyi_rth_multiprocessing` and `pyi_rth_setuptools`; they remain present intentionally.
+- The archive still contains the Windows WebView2 SDK assemblies `Microsoft.Web.WebView2.Core.dll` and `Microsoft.Web.WebView2.WinForms.dll`, plus WebView2Loader DLLs for arm64/x64/x86. The package hook continues to collect the Windows resources required by PyWebView.
+- The same upstream hook's `collect_data_files(webview/lib)` also carries the Android JAR and WebBrowserInterop DLLs into this Windows archive. These appear to be platform-extraneous, but were not removed in this checkpoint.
+
+The selected notice files in this new final archive are:
+
+| Path inside archive | Size | SHA-256 |
+|---|---:|---|
+| `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt` | 49,564 bytes | `d686a474c5d4f5462adeffd521186966c94baee86bd4dcadea0d40ac91c96218` |
+| `FluxusLima/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt` | 1,514 bytes | `96873c140aefa71292889a6ce833cff5ac3f44473a153945bbf5a75d3a35708f` |
+| `FluxusLima/licenses/PYINSTALLER_COPYING.txt` | 33,252 bytes | `2f71515511f67e3102ae9ba0d3ec0d3a513295262dec1fa0ab0bb2e23e9f2a77` |
+
+The Windows notices now include the MIT license for the actually bundled `setuptools 84.2.1`, which is required by the retained `pyi_rth_setuptools` runtime hook. The build script checks that exact setuptools version before packaging. The Microsoft notice remains bundled for the WebView2 SDK files. PyInstaller COPYING still contains Bootloader Exception and Apache License text.
+
+This closes the narrow Windows PYZ/build-hook pruning checkpoint. It does not complete the entire archive license inventory: the Windows VC++/UCRT redistribution terms, exact `libffi-8.dll` binary provenance, full native/runtime mapping and third-party obligations of every remaining asset still require separate review.
+
+**macOS status:** the new build script now relies on PyWebView's native platform hook and explicitly rejects a macOS `webview/lib` directory (Windows WebView2 redistributables). The updated macOS build has not yet completed; the prior Mac artifact is not evidence for this new packaging rule. Its next fresh ZIP must be checked for absence of WebView2 DLL/JAR files, presence of the macOS notice and PyInstaller COPYING, and the same PYZ/runtime-hook verifier.
