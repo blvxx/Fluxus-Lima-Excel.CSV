@@ -172,8 +172,8 @@ $bundledUcrt = @($peInventory | Where-Object { $_.FileName -ieq "ucrtbase.dll" }
 $ucrtSourceFiles = @()
 $pythonRoot = Split-Path (Get-Command python).Source -Parent
 $optionalSourceRoots = @()
-if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles(x86))) {
-    $optionalSourceRoots += Join-Path $env:ProgramFiles(x86) "Windows Kits/10/Redist"
+if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)})) {
+    $optionalSourceRoots += Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/Redist"
 }
 foreach ($sdkRoot in @($env:WindowsSdkDir, $env:UniversalCRTSdkDir)) {
     if (-not [string]::IsNullOrWhiteSpace($sdkRoot)) {
