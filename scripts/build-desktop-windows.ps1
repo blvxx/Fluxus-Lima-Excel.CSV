@@ -68,7 +68,7 @@ foreach ($dll in $webviewDlls) {
 
 # Pin the exact CPython binary-dependency artifacts verified against python/cpython-bin-deps.
 # These SHA-256 values correspond to amd64/libffi-8.dll (libffi-3.4.4),
-# amd64/libcrypto-3.dll and amd64/libssl-3.dll (openssl-bin-3.0.16.2).
+# amd64/libcrypto-3.dll and amd64/libssl-3.dll (openssl-bin-3.5.10).
 $expectedNativeDlls = [ordered]@{
     "libffi-8.dll" = "EFF52743773EB550FCC6CE3EFC37C85724502233B6B002A35496D828BD7B280A"
     "libcrypto-3.dll" = "2E9C9FC7863E9EEB8BC5A75B6E149425FE89E55BD6215928DAEEDBA495BAA01A"
@@ -113,6 +113,12 @@ foreach ($name in @("THIRD_PARTY_NOTICES.txt", "MICROSOFT_WEBVIEW2_LICENSE.txt",
     if ($sourceHash -ne $bundleHash) {
         throw "The bundled license file does not match its reviewed source: $name"
     }
+}
+
+$noticePath = Join-Path $licenseDirectory "THIRD_PARTY_NOTICES.txt"
+if (-not (Select-String -LiteralPath $noticePath -Pattern "official CPython 3.14.11 Windows x64 distribution" -Quiet) -or
+    -not (Select-String -LiteralPath $noticePath -Pattern "14.51.36247.0" -Quiet)) {
+    throw "Windows notice does not document the pinned CPython VCRUNTIME source and version."
 }
 
 Write-Host "Verified selected Windows notices, PyInstaller licensing and pinned runtime versions."
