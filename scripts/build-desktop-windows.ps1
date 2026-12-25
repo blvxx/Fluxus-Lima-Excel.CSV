@@ -66,9 +66,23 @@ foreach ($dll in $webviewDlls) {
     }
 }
 
-$libffiDlls = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter "libffi-8.dll")
-if ($libffiDlls.Count -ne 1) {
-    throw "Expected exactly one CPython libffi-8.dll in the Windows bundle."
+# Pin the exact CPython binary-dependency artifacts verified against python/cpython-bin-deps.
+# These SHA-256 values correspond to amd64/libffi-8.dll (libffi-3.4.4),
+# amd64/libcrypto-3.dll and amd64/libssl-3.dll (openssl-bin-3.0.16.2).
+$expectedNativeDlls = [ordered]@{
+    "libffi-8.dll" = "EFF52743773EB550FCC6CE3EF C37C85724502233B6B002A35496D828BD7B280A".Replace(" ", "")
+    "libcrypto-3.dll" = "CCFFFDDCD3DEFB8D899026298AF9AF43BC186130F8483D77E97C93233D5F27D7"
+    "libssl-3.dll" = "007142039F04D04E0ED607BDA53DE095E5BC6A8A10D26ECEDDE94EA7D2D7EEFE"
+}
+foreach ($name in $expectedNativeDlls.Keys) {
+    $matches = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter $name)
+    if ($matches.Count -ne 1) {
+        throw "Expected exactly one $name in the Windows bundle; found $($matches.Count)."
+    }
+    $actualHash = (Get-FileHash -LiteralPath $matches[0].FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+    if ($actualHash -ne $expectedNativeDlls[$name]) {
+        throw "Unexpected SHA-256 for $name; review the CPython native dependency provenance and notices."
+    }
 }
 
 $licenseDirectory = Join-Path $bundleRoot "licenses"

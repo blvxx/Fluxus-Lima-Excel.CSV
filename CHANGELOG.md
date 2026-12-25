@@ -4,15 +4,16 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add the CPython libffi 3.4.4 MIT notice to the Windows bundle and pin the SHA-256 hashes of the verified amd64 libffi/OpenSSL binaries against the CPython binary-dependency tags. Correct the macOS notice's stale WebView2 claim, pin its SQLite runtime version, and add build/archive guards against Windows and Android WebView payloads in the macOS app.
 - Use PyWebView's platform hook rather than collecting the whole WebView package; prune build-only hook modules from runtime PYZ and verify platform-specific runtime hooks. Add the setuptools 84.2.1 MIT notice to the Windows bundle, where it is present at runtime.
 
-- Verify the macOS desktop dependency SBOM/audit (19 components, 0 known vulnerabilities) and statically inventory Mach-O architecture, minimum OS and linked system/bundled libraries in the uploaded application archive.
+- Verify the macOS desktop dependency SBOM/audit (19 components, 0 known vulnerabilities) and inventory Mach-O architecture, minimum OS and linked system/bundled libraries in the uploaded application archive; correct the macOS notice so it does not claim Windows WebView2 redistributables are bundled.
 
-- Verify selected CPython 3.12.10/macOS dependency notices, the Microsoft WebView2 redistribution license and full PyInstaller COPYING in the freshly uploaded macOS desktop archive; keep the remaining native/runtime, frozen-module and hook review explicitly open.
+- Verify selected CPython 3.12.10/macOS dependency notices and full PyInstaller COPYING in the freshly uploaded app; assert Windows/Android WebView2 payloads are absent from macOS archives, and keep native/static-link, frozen-module and hook provenance explicitly open.
 
 - Add selected CPython 3.12 runtime, compression/decimal library, imported-module and PyInstaller bootloader/runtime-hook notices to Windows/macOS desktop bundles; pin CPython 3.12.10 and selected package versions, and verify notices survive final archive packaging.
 
-- Bundle selected platform-specific notices for Windows/macOS desktop components, include the Microsoft WebView2 redistribution license, pin checked runtime/dependency versions in build scripts, and verify notice files survive final archive packaging.
+- Bundle selected platform-specific notices for Windows/macOS desktop components; retain the Microsoft WebView2 redistribution license in Windows only, hash-pin the verified CPython libffi/OpenSSL DLLs, and verify notices and platform payloads in final archives.
 
 - Add OS-specific Windows/macOS desktop dependency SBOM and pip-audit jobs; pin pip in temporary build environments and record a preliminary Windows bundle inventory with outstanding third-party license-notice checks.
 

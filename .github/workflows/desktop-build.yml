@@ -76,6 +76,7 @@ jobs:
             throw "The Windows archive is missing required third-party notices."
           }
           if (-not (Select-String -LiteralPath $notices -Pattern "Python.NET 3.2.1" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "libffi 3.4.4" -Quiet) -or
               -not (Select-String -LiteralPath $notices -Pattern "OpenSSL 3.0.16" -Quiet) -or
               -not (Select-String -LiteralPath $webviewLicense -Pattern "Microsoft Corporation" -Quiet) -or
               -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Bootloader Exception" -Quiet) -or
@@ -91,10 +92,32 @@ jobs:
           archive="release/FluxusLima-macos.zip"
           ditto -c -k --sequesterRsrc --keepParent dist/FluxusLima.app "$archive"
           unzip -tq "$archive"
+          archive_listing="$(unzip -Z1 "$archive")"
+          if printf '%s\\n' "$archive_listing" | grep -Eiq '(^|/)webview/lib(/|$)|(^|/)(Microsoft\\.Web\\.WebView2\\.(Core|WinForms)\\.dll|WebView2Loader\\.dll|WebBrowserInterop\\.(x64|x86)\\.dll|pywebview-android\\.jar|MICROSOFT_WEBVIEW2_LICENSE\\.txt)          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt" > "$RUNNER_TEMP/pyinstaller-copying.txt"
+          grep -Fq "PyObjC 13.1" "$RUNNER_TEMP/mac-notices.txt"
+          grep -Fq "OpenSSL 3.0.16" "$RUNNER_TEMP/mac-notices.txt"
+          grep -Fq "SQLite 3.49.1" "$RUNNER_TEMP/mac-notices.txt"
+          grep -Fq "Bootloader Exception" "$RUNNER_TEMP/pyinstaller-copying.txt"
+          grep -Fq "Apache License" "$RUNNER_TEMP/pyinstaller-copying.txt"
+      - name: Upload desktop archive
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: fluxus-lima-${{ runner.os }}
+          path: release/*.zip
+          if-no-files-found: error
+          retention-days: 7
+; then
+            echo "Windows/Android WebView payload found in macOS archive." >&2
+            exit 1
+          fi
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/MacOS/FluxusLima"
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt"
           unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt"
           unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt" > "$RUNNER_TEMP/mac-notices.txt"
+          if grep -Eiq 'archive also contains Microsoft WebView2|MICROSOFT_WEBVIEW2_LICENSE\\.txt' "$RUNNER_TEMP/mac-notices.txt"; then
+            echo "macOS notice contains a stale Microsoft WebView2 redistribution claim." >&2
+            exit 1
+          fi
           unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt" > "$RUNNER_TEMP/pyinstaller-copying.txt"
           grep -Fq "PyObjC 13.1" "$RUNNER_TEMP/mac-notices.txt"
           grep -Fq "OpenSSL 3.0.16" "$RUNNER_TEMP/mac-notices.txt"

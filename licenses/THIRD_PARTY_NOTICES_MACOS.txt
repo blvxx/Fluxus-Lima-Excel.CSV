@@ -6,22 +6,24 @@ upstream notices for runtime components identified in the inspected .app.
 The build script verifies Python 3.12, OpenSSL 3.0.16, PyObjC 13.1 and
 PyWebView 6.2.1 before copying this file into the app.
 
-The archive also contains Microsoft WebView2 SDK redistributable DLLs
-(version 1.0.3856.49) because the PyWebView package collects its full
-webview/lib directory on macOS. Their BSD-style redistribution notice is
-provided separately as MICROSOFT_WEBVIEW2_LICENSE.txt.
+The inspected macOS app contains PyWebView's JavaScript resources and
+uses Apple's WebKit and other system frameworks. It does NOT ship the
+Microsoft WebView2 SDK redistributable DLLs, WebView2Loader, WebBrowserInterop
+DLLs, Android JAR or a `webview/lib` directory. The macOS build and archive
+checks reject those Windows/Android payloads; the separate Microsoft WebView2
+license file belongs to the Windows bundle only.
 
 PyWebView, Bottle and vendored importlib_metadata carry their own license
 files inside their .dist-info directories. This selected-notices file is
 not a complete SBOM or legal approval of all bundled native/framework
-components or system libraries. Full archive and PyInstaller-hook review
-remains open.
+components or system libraries. Full archive, native provenance and
+PyInstaller-hook review remain open.
 
 Upstream sources:
 - CPython 3.12: https://github.com/python/cpython/blob/v3.12.10/LICENSE
 - OpenSSL 3.0.16: https://github.com/openssl/openssl/blob/openssl-3.0.16/LICENSE.txt
 - PyObjC 13.1: https://github.com/ronaldoussoren/pyobjc/tree/v13.1
-- Microsoft WebView2 1.0.3856.49: see MICROSOFT_WEBVIEW2_LICENSE.txt
+- SQLite 3.49.1: https://www.sqlite.org/copyright.html
 
 ===============================================================================
 CPython 3.12 — PSF License Version 2
@@ -509,21 +511,43 @@ Copyright 2003-2025 - Ronald Oussoren
 CPYTHON 3.12.10 EMBEDDED RUNTIME MODULES — macOS
 ===============================================================================
 
-The inspected macOS app contains CPython extension modules _bz2, _lzma, zlib,
-pyexpat, _decimal and _sqlite3. CPython's source incorporates Expat and
-libmpdec. The archive inspection did not identify separate libbz2, libz,
-liblzma or SQLite dylibs. The actual dynamic/static linkage and the precise
-system library versions resolved on supported macOS installations still
-require an otool/link-map check on a clean macOS host. The notices below are
-included for provenance and coverage of the CPython-linked source components;
-they are not a claim that each component is a separately redistributed dylib.
+The inspected macOS app contains CPython extension modules _bz2, _lzma,
+zlib, pyexpat, _decimal and _sqlite3. Mach-O load commands show the following
+native linkage in this particular arm64 archive:
+
+- `_bz2` loads `/usr/lib/libbz2.1.0.dylib` from macOS.
+- `zlib` and `binascii` load `/usr/lib/libz.1.dylib` from macOS.
+- `_ctypes` and PyObjC load `/usr/lib/libffi.dylib`; PyObjC also loads
+  `/usr/lib/libobjc.A.dylib`.
+- `readline` loads `/usr/lib/libedit.3.dylib`.
+- AppKit, ApplicationServices, Carbon, CoreFoundation, CoreServices,
+  Foundation, SystemConfiguration and WebKit are supplied by macOS.
+- OpenSSL 3.0.16 is bundled as app-local `libssl.3.dylib` and
+  `libcrypto.3.dylib` under the app's Frameworks resources.
+- `_sqlite3` has no external SQLite dylib load command. The binary contains
+  the SQLite 3.49.1 version string and the build verifies
+  `sqlite3.sqlite_version == 3.49.1`; exact source/binary provenance still
+  needs a link map or reproducible build.
+- `_lzma` has no external liblzma dylib load command. The exact liblzma
+  source revision statically included in this hosted Python build was not
+  independently established.
+- CPython embeds Expat and libmpdec; no separate Expat or libmpdec dylib
+  load command was identified.
+
+The system-library load commands are not app-local copies. Their compatibility
+versions recorded in Mach-O are build metadata; the actual system libraries
+resolved on a user's supported macOS installation are supplied by that OS and
+may differ. The app archive is arm64-only and has no x86_64/universal slice.
+The notices below preserve relevant upstream license texts, but do not claim
+that every referenced system library is redistributed inside the .app.
 
 Upstream references:
 - CPython 3.12.10: https://github.com/python/cpython/tree/v3.12.10
 - Expat: https://github.com/python/cpython/blob/v3.12.10/Modules/expat/COPYING
-- bzip2 1.0.8: https://github.com/commontk/bzip2/blob/master/LICENSE
-- zlib 1.3.1: https://github.com/madler/zlib/blob/v1.3.1/LICENSE
-- XZ Utils/liblzma 5.2.5: https://github.com/tukaani-project/xz/blob/v5.2.5/COPYING
+- bzip2/libbzip2: https://sourceware.org/bzip2/
+- zlib: https://zlib.net/
+- XZ Utils/liblzma (source revision in this build not verified): https://tukaani.org/xz/
+- SQLite: https://www.sqlite.org/copyright.html
 - libmpdec: https://github.com/python/cpython/blob/v3.12.10/Modules/_decimal/libmpdec/basearith.c
 
 -------------------------------------------------------------------------------
@@ -622,13 +646,15 @@ Jean-loup Gailly
 Mark Adler
 
 -------------------------------------------------------------------------------
-XZ Utils 5.2.5 — liblzma PUBLIC-DOMAIN NOTICE
+XZ Utils/liblzma — PUBLIC-DOMAIN NOTICE (source revision not verified)
 -------------------------------------------------------------------------------
 
-The CPython source/build family references liblzma from XZ Utils 5.2.5.
-Upstream states that liblzma is in the public domain. The full XZ package
-contains other tools/scripts with GPL/LGPL or other terms; this archive review
-did not identify the xz command-line utilities as included in the app.
+The _lzma extension in the inspected app has no external liblzma dylib
+load command. The exact statically linked liblzma source revision is not
+verified for this hosted Python build. This notice is retained conservatively
+because XZ Utils states that liblzma is in the public domain. The full XZ
+package contains other tools/scripts with GPL/LGPL or other terms; this
+archive review did not identify the xz command-line utilities as included.
 
 XZ Utils Licensing
 ==================

@@ -11,17 +11,56 @@ separate MICROSOFT_WEBVIEW2_LICENSE.txt file in this directory.
 This is not a complete SBOM or a legal approval of every bundled Windows API,
 system runtime, native library or PyInstaller hook. Bottle, PyWebView and
 vendored importlib_metadata carry their own license paths in their .dist-info
-directories. The libffi-8.dll binary is present, but its exact upstream build
-version has not yet been independently established; full native-component
+directories. The Windows archive contains `libffi-8.dll` from CPython's
+`python/cpython-bin-deps` tag `libffi-3.4.4`, and `libcrypto-3.dll` /
+`libssl-3.dll` matching the amd64 files from tag `openssl-bin-3.0.16.2`.
+The build script checks their exact SHA-256 values before packaging. The
+libffi MIT license is reproduced below. This verifies these three files for
+the inspected CPython 3.12.10 x64 build; it does not identify the source of
+the separately bundled Windows UCRT/VC runtime files.
+
+This is not a complete SBOM or a legal approval of every bundled Windows API,
+system runtime, native library or PyInstaller hook. Bottle, PyWebView and
+vendored importlib_metadata carry their own license paths in their .dist-info
+directories. Full native-component and Microsoft runtime redistribution
 review remains open.
 
 Upstream sources:
 - CPython 3.12: https://github.com/python/cpython/blob/v3.12.10/LICENSE
 - OpenSSL 3.0.16: https://github.com/openssl/openssl/blob/openssl-3.0.16/LICENSE.txt
+- CPython libffi binary release: https://github.com/python/cpython-bin-deps/tree/libffi-3.4.4/amd64
+- CPython OpenSSL binary release: https://github.com/python/cpython-bin-deps/tree/openssl-bin-3.0.16.2/amd64
 - Python.NET 3.2.1: https://github.com/pythonnet/pythonnet/blob/v3.2.1/LICENSE
 - clr_loader 0.3.1: https://github.com/pythonnet/clr-loader/blob/v0.3.1/LICENSE
 - CFFI 2.1.1: https://github.com/python-cffi/cffi/blob/v2.1.1/LICENSE
 - SQLite 3.49.1: https://www.sqlite.org/copyright.html
+
+===============================================================================
+libffi 3.4.4 — MIT LICENSE
+===============================================================================
+
+libffi - Copyright (c) 1996-2022 Anthony Green, Red Hat, Inc and others.
+See source files for details.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 
 ===============================================================================
 CPython 3.12 — PSF License Version 2
