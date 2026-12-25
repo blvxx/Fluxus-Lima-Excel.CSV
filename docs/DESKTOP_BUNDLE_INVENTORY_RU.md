@@ -479,3 +479,25 @@ This establishes that, for this CI build, the bundled UCRT and all 42 bundled AP
 The Adoptium documentation cited in the preceding section identifies the corresponding UCRT payload as originating from Windows 11 SDK 10.0.26100.1742. The exact SDK Redist package has **not** yet been independently downloaded and hash-compared against all 43 files, and the applicable Microsoft SDK REDIST list/license has not yet been retained as release evidence. Therefore the legal redistribution gate remains open.
 
 **Decision:** no UCRT or API-set DLL was removed, replaced or modified. Do not mark the Windows runtime/legal packaging gate complete until the exact SDK payload and redistribution terms are verified and a clean Windows 10/11 acceptance test informs the packaging decision.
+
+
+## Preliminary Microsoft REDIST list cross-check — 25.12.2026
+
+The current Microsoft online Windows SDK REDIST page states that it was updated on **2024-10-21** and that unmodified object-code files listed there may be redistributed only subject to the applicable SDK license terms and additional conditions. Its x64 UCRT section explicitly lists `ucrtbase.dll` and 38 API-set DLL names. Comparing that published x64 filename list with the 42 API-set DLLs in the inspected Fluxus archive gives:
+
+- Listed by the current online x64 UCRT REDIST list: **38/42** API-set filenames.
+- Not found by filename in that online list: **4/42**:
+  - `api-ms-win-core-fibers-l1-1-0.dll`
+  - `api-ms-win-core-fibers-l1-1-1.dll`
+  - `api-ms-win-core-kernel32-legacy-l1-1-1.dll`
+  - `api-ms-win-core-sysinfo-l1-2-0.dll`
+- `ucrtbase.dll` itself is explicitly present in the x64 UCRT section.
+
+Official references:
+- Microsoft Windows SDK REDIST.TXT list (page states updated 2024-10-21): https://learn.microsoft.com/en-us/legal/windows-sdk/redist
+- Microsoft Windows SDK license terms, section 2(a), including the REDIST.TXT/online-list distribution grant and conditions: https://learn.microsoft.com/en-us/legal/windows-sdk/license
+- Microsoft UCRT deployment guidance: https://learn.microsoft.com/en-us/cpp/porting/upgrade-your-code-to-the-universal-crt
+
+**Important limitation:** this is a filename comparison against the currently published online list, not yet a definitive license determination for SDK 10.0.26100.1742. The exact SDK installation's version-specific `Redist.txt` (if present/applicable), SDK license payload, and any separate terms governing these four files have not yet been obtained and reviewed. The online page's 2024 update date predates the SDK/DevKit version identified by Adoptium. Therefore the four names are **unresolved licensing exceptions**, not a conclusion that redistribution is prohibited or permitted.
+
+**Release decision:** do not approve the current 42-file app-local API-set payload for redistribution yet. Obtain the exact SDK 10.0.26100.1742 installer/package contents and its applicable REDIST/license files; verify whether the four exceptions are included in a version-specific redistribution grant or otherwise covered. Do not delete or replace any of the four files until the build/runtime dependency and clean Windows behavior are tested.
