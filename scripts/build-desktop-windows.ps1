@@ -173,7 +173,7 @@ $runtimeInventory = [ordered]@{
         [ordered]@{
             Name = "ucrtbase.dll"
             Resolution = "Windows system runtime; not expected to be privately bundled"
-            VerifiedLoadedPath = "C:\\Windows\\System32\\ucrtbase.dll"
+            VerifiedLoadedPath = "C:\Windows\System32\ucrtbase.dll"
             VerifiedBy = "Windows CPython 3.14.11 and 3.12 CI process-module inspection"
             Note = "Actual path is specific to the GitHub-hosted Windows CI image."
         }
