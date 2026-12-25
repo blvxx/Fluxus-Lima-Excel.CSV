@@ -128,6 +128,49 @@ jobs:
             Write-Host "AUDIT NOTE: no matching UCRT/API-set DLLs were found in the discovered roots."
           }
           Write-Host "Diagnostic only: no files were changed, copied, or removed; hash differences do not fail this step."
+      - name: Inspect runtime modules loaded by CPython (diagnostic only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $probe = @'
+          import ctypes
+          import os
+          import platform
+          import ssl
+          import sqlite3
+          import sys
+
+          psapi = ctypes.WinDLL("psapi", use_last_error=True)
+          kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+          process = kernel32.GetCurrentProcess()
+          modules = (ctypes.c_void_p * 2048)()
+          needed = ctypes.c_ulong()
+          if not psapi.EnumProcessModules(process, modules, ctypes.sizeof(modules), ctypes.byref(needed)):
+              raise ctypes.WinError(ctypes.get_last_error())
+
+          get_name = psapi.GetModuleFileNameExW
+          get_name.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_ulong]
+          get_name.restype = ctypes.c_ulong
+          count = min(needed.value // ctypes.sizeof(ctypes.c_void_p), len(modules))
+          print(f"PYTHON_RUNTIME: version={sys.version.split()[0]}; executable={sys.executable}; architecture={platform.architecture()[0]}")
+          print(f"PYTHON_RUNTIME: ssl={ssl.OPENSSL_VERSION}; sqlite={sqlite3.sqlite_version}")
+          selected = []
+          for handle in modules[:count]:
+              buffer = ctypes.create_unicode_buffer(32768)
+              length = get_name(process, handle, buffer, len(buffer))
+              if not length:
+                  continue
+              path = buffer.value
+              name = os.path.basename(path).lower()
+              if (name == "ucrtbase.dll" or name.startswith("vcruntime") or
+                  name.startswith("api-ms-win-crt-") or name.startswith("api-ms-win-core-")):
+                  selected.append(path)
+          for path in sorted(set(selected), key=str.lower):
+              print(f"LOADED_RUNTIME_MODULE: {path}")
+          if not any(os.path.basename(path).lower() == "ucrtbase.dll" for path in selected):
+              raise RuntimeError("ucrtbase.dll was not present in CPython's loaded module list")
+          '@
+          python -c $probe
       - name: Verify supported Windows CPython runtime
         if: runner.os == 'Windows' && matrix.python-version == '3.14.11'
         shell: pwsh
