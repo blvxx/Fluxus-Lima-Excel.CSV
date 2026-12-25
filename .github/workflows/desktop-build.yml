@@ -87,6 +87,8 @@ jobs:
               -not (Select-String -LiteralPath $notices -Pattern "libffi 3.4.4" -Quiet) -or
               -not (Select-String -LiteralPath $notices -Pattern "OpenSSL 3.5.10" -Quiet) -or
               -not (Select-String -LiteralPath $notices -Pattern "SQLite 3.50.4" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "VCRUNTIME 14.51.36247.0" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "official CPython 3.14.11 Windows x64 distribution" -Quiet) -or
               -not (Select-String -LiteralPath $webviewLicense -Pattern "Microsoft Corporation" -Quiet) -or
               -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Bootloader Exception" -Quiet) -or
               -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Apache License" -Quiet)) {
