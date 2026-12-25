@@ -118,6 +118,44 @@ The Mac notices contain the selected CPython 3.12.10/PSF, OpenSSL 3.0.16, PyObjC
 
 The archive metadata confirms PyObjC core 13.1, PyWebView 6.2.1, Bottle 0.13.5 and vendored importlib_metadata 8.7.1. Their package license files remain present for PyWebView, Bottle and vendored importlib_metadata. The bundled PyWebView `webview/lib` tree also contains WebView2Loader DLL variants, Microsoft WebView2 assemblies, WebBrowserInterop DLLs and an Android JAR; the separate Microsoft notice is therefore retained in the Mac app bundle as well.
 
-The app contains CPython extension modules `_bz2`, `_lzma`, `zlib`, `pyexpat`, `_decimal` and `_sqlite3`, plus `libssl.3.dylib` and `libcrypto.3.dylib`. The archive inspection did not identify separate `libbz2`, `libz`, `liblzma`, SQLite or libffi dylibs. This does not establish their actual static/dynamic linkage or the precise system-library versions resolved on supported macOS installations; that still requires `otool -L` and/or a link map on a clean macOS host.
+The app contains CPython extension modules `_bz2`, `_lzma`, `zlib`, `pyexpat`, `_decimal` and `_sqlite3`, plus bundled `libssl.3.dylib` and `libcrypto.3.dylib`. A separate Mach-O load-command inspection is recorded below: it identifies OS-provided `libbz2`, `libffi` and `libz` dependencies, but cannot attribute code that may be statically linked into extensions.
 
 This closes the narrow macOS selected-notice and PyInstaller-COPYING archive checkpoint for this artifact. It does **not** close the full legal/native inventory: exact PYZ/frozen-module membership, all PyInstaller runtime-hook origins, dynamic/system library linkage, clean-device install/use/uninstall and legal review remain open. No legal sign-off is implied.
+
+
+## macOS Mach-O load-command inventory
+
+**Source:** the same final nested archive, artifact `17792614996`; SHA-256 `7746422940de7637ba4374f95c336edc831df6b03319dd434168740a8e5ef79a`.  
+**Method:** extract native entries and parse Mach-O load commands and build-version headers with `llvm-objdump --macho --dylibs-used` and `--private-headers`; 66 real Mach-O binaries were parsed, with no parser failures.
+
+Observed binary layout:
+- 1 arm64 executable, 62 arm64 bundles and 3 arm64 dynamic libraries;
+- every one of the 66 binaries declares platform `macos` and minimum OS `11.0`;
+- 57 binaries declare SDK `12.1`, while 9 declare SDK `27.2`;
+- no x86_64 slice or universal/fat binary was found in the inspected native set.
+
+Recorded non-system bundle dependencies are `@rpath/Python`, `@rpath/libssl.3.dylib` and `@rpath/libcrypto.3.dylib`. The `_ssl` extension records `@loader_path/../..` as an rpath, consistent with the bundled OpenSSL dylibs under `Contents/Frameworks`.
+
+Recorded OS-provided frameworks:
+- AppKit;
+- ApplicationServices;
+- Carbon;
+- CoreFoundation;
+- CoreServices;
+- Foundation;
+- SystemConfiguration;
+- WebKit.
+
+Recorded OS-provided `/usr/lib` libraries:
+- `libSystem.B.dylib`;
+- `libbz2.1.0.dylib`;
+- `libedit.3.dylib`;
+- `libffi.dylib`;
+- `libobjc.A.dylib`;
+- `libz.1.dylib`.
+
+This corrects the earlier uncertainty about compression/FFI linkage: the inspected Mach-O load commands explicitly reference the macOS system `libbz2`, `libffi` and `libz` libraries rather than separate copies in the app archive. No direct load command for external `liblzma` or `libsqlite3` dylibs was found. That absence does not prove which source version was statically linked into an extension; a full linker map/symbol-level provenance is still required.
+
+**Compatibility implication:** the inspected macOS artifact is arm64-only. Do not claim Intel Mac support from this ZIP; an x86_64 or universal build would need a separate build and verification. The declared minimum target is macOS 11.0, but clean-device runtime behavior, signing/notarization and actual loader resolution were not exercised here.
+
+This is static binary metadata inspection, not a legal review or a substitute for launch/use tests on supported macOS hardware.
