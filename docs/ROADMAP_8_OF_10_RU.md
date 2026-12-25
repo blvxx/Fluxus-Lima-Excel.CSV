@@ -273,3 +273,15 @@ Current CI run 51773719014: Windows Python 3.14.11 passed 335 tests with one Sta
 **Remaining Windows blocker:** the final ZIP still contains `ucrtbase.dll` and 42 app-local API-set forwarder DLLs. Their exact source and redistribution rights must be established, and the project must decide whether to remove local UCRT/API-set payloads after a clean Windows 10/11 launch check. Microsoft's documentation says Windows 10/11 use the system UCRT even when an app-local copy exists and that app-local deployment is not recommended. The VCRUNTIME redistribution terms also require review. P1.5 remains open for these legal/provenance checks, complete native/PYZ/hook inventory, macOS static-link provenance, historical Actions log archives, Node lockfile, clean-device acceptance and macOS signing/notarization.
 
 Detailed evidence is in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md) and [CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md](CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md). Do not raise quality scores or mark partner readiness on the basis of this runtime checkpoint alone.
+
+
+## Контрольная точка 25.12.2026 — Windows desktop runtime
+
+- [x] Исправленный Windows desktop archive собран, загружен, скачан и проверен по SHA-256; ZIP integrity passed.
+- [x] PyInstaller verifier: 712 PYZ modules, 4 runtime hooks; build-only hook packages excluded.
+- [x] CPython 3.14.11 / VCRUNTIME 14.51.36247.0 и связанные notice guards прошли Windows build.
+- [ ] UCRT/API-set provenance and redistribution terms: still open. The archive contains `ucrtbase.dll` version 10.0.26100.1742 and 42 Microsoft ApiSet Stub DLLs of the same version; exact source path not yet proven.
+- [ ] Run clean Windows 10/11 install/launch/use/uninstall acceptance before deciding whether local UCRT/API-set files can be removed.
+- [ ] Wait for current-SHA macOS desktop and CI jobs; do not mark them successful while queued.
+
+Evidence: [Desktop 51774548748](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548748), artifact 17844303015. Full hashes and remaining limits are recorded in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md) and [CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md](CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md). This checkpoint does not change any of the six 8/10 readiness scores.
