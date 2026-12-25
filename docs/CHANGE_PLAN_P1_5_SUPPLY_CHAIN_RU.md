@@ -6,7 +6,7 @@
 **Windows notice follow-up:** f34ff483710838e3bb8a85bb5717856dff99dfd4
 **Verification runs:** Supply chain 51644083233, Browser E2E 51644083182, CI 51644083284, Desktop bundles 51644083192
 **Priority:** P1
-**Status:** Windows and macOS desktop builds, selected notices and PyInstaller COPYING are verified in final ZIPs. Linux/Windows CI, Browser E2E, Node/Python audits, Gitleaks and both Windows/macOS desktop SBOM/audit jobs pass. The macOS Python CI retry remains queued; full native/runtime provenance, historical Actions log scan and npm lockfile remain open gates.
+**Status:** the Windows desktop archive now passes the PYZ/build-hook pruning verifier and includes selected notices for bundled setuptools; current macOS rebuild, Mac Python CI and Mac SBOM/audit jobs remain queued. Browser E2E, Linux/Windows Python CI, Windows desktop build, Node/Python audits, Gitleaks and Windows desktop SBOM/audit pass. Full native/runtime provenance, historical Actions log scan and npm lockfile remain open gates.
 
 ## User problem
 
@@ -80,6 +80,15 @@ A green application test suite alone does not establish that dependency advisori
 - This static inspection narrows the macOS linkage uncertainty but does not establish a full link map, statically linked liblzma/SQLite provenance, runtime behavior on a clean Mac, signing/notarization or complete frozen-module/runtime-hook licensing.
 - Main Python CI matrix run [51647607283](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607283): Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo passed; targeted Mac Python retry `159986740404` remains queued.
 
+### Evidence update — Windows PYZ/runtime-hook pruning and platform WebView collection
+
+- Desktop run [51755269475](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51755269475), Windows job `159997435152`: build, archive packaging and artifact upload all succeeded on code checkpoint `572c389eb492996f0202e0232e3defa6d39aada2`. Artifact `17836117386` was downloaded; the nested ZIP contains 119 entries and passed ZIP integrity validation.
+- The build verifier reported **673 PYZ modules and 4 runtime hooks**. It excludes `webview.__pyinstaller`, PyInstaller, altgraph, macholib, pefile and pyinstaller-hooks-contrib from the runtime PYZ and rejects the remaining loose `webview/__pyinstaller` directory. Manual ZIP inspection found no loose build-only package directories.
+- Windows WebView2 Core/WinForms assemblies and WebView2Loader DLLs remain in the final archive. The Microsoft WebView2 notice remains included. The Android JAR and WebBrowserInterop DLLs also remain because the upstream PyWebView hook collects the complete `webview/lib` data directory; trimming those is a separate optional packaging refinement.
+- Added and version-guarded the MIT notice for the bundled `setuptools 84.2.1`, retained because `pyi_rth_setuptools` remains in the CArchive. The three selected Windows license files and their hashes/sizes are in `docs/DESKTOP_BUNDLE_INVENTORY_RU.md`.
+- On the same commit, Browser E2E, Linux Python 3.11–3.14, Windows Python 3.12, Windows sales demo, Node audit, Python all-extras audit/SBOM, Gitleaks and Windows desktop SBOM/audit passed. The updated macOS desktop job, macOS Python CI and macOS desktop SBOM/audit were still queued at the last status check.
+- The macOS script now uses PyWebView's platform hook instead of collecting the entire `webview` package; it rejects a Windows WebView2 `webview/lib` directory and no longer adds the Microsoft WebView2 notice to the macOS app. The new Mac archive is not yet available, so this behavior is not yet confirmed in a final ZIP.
+
 ## Acceptance criteria
 
 - [x] Python all-extras dependency audit and policy completed; 72 dependencies, 0 known advisories.
@@ -107,6 +116,6 @@ A green application test suite alone does not establish that dependency advisori
 - Desktop bundles — Windows and macOS success; corrected archives inspected: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192
 - Previous Windows sample: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51620539849
 
-**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; targeted macOS Python CI remains queued. Selected notices, Microsoft WebView2 license and full PyInstaller COPYING are verified in fresh Windows and macOS artifacts; macOS desktop SBOM/audit passed (19 components, 0 known vulnerabilities). Full native/runtime, PYZ/frozen-module, hook provenance, static-linked macOS component provenance and Windows system-runtime license inventory is incomplete; the Mac archive is arm64-only; no legal sign-off is provided.
+**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; the updated macOS desktop build, Mac Python CI and Mac desktop SBOM/audit remain queued. The latest Windows archive passed PYZ/runtime-hook pruning (673 modules, 4 runtime hooks) and includes selected third-party notices including setuptools. The prior macOS SBOM/audit (19 components, 0 known vulnerabilities) and prior Mac archive apply to the earlier packaging rule and do not verify the current Mac WebView collection change. Full native/runtime, PYZ/frozen-module, hook provenance, static-linked Mac component provenance and Windows VC++/UCRT review remain incomplete; the previous Mac archive is arm64-only; no legal sign-off is provided.
 
-**Reviewer decision:** selected archive notices and OS-specific desktop dependency audits are verified for Windows and macOS. Keep P1.5 open for full bundled-component/frozen-module/hook provenance, clean-device checks, macOS Python CI, historical log coverage and Node dependency lockfile.
+**Reviewer decision:** the current Windows archive PYZ/hook pruning and selected notices are verified. Keep P1.5 open for the updated macOS artifact, full bundled-component/frozen-module/hook provenance, clean-device checks, historical log coverage and Node dependency lockfile.
