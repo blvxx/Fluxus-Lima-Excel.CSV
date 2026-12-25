@@ -240,3 +240,75 @@ This confirms the artifact is **arm64-only**; do not claim Intel Mac support fro
 - The same supply-chain run's Python audit/SBOM, Windows desktop SBOM, Node audit and Gitleaks jobs all succeeded. Browser E2E run [51756665486](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51756665486) passed **10 tests**.
 
 This closes the narrow corrected macOS packaging, selected-notice, PYZ/runtime-hook, macOS Python CI and macOS desktop SBOM/audit checkpoints for these exact runs and artifacts. It does **not** close the full legal/native inventory or release-readiness gate: Windows VC++/UCRT terms and exact libffi DLL provenance, complete native/static-linked component provenance, full licensing review, historical Actions log archives, committed Node lockfile, clean-device acceptance and macOS signing/notarization remain open. No legal sign-off is implied.
+
+
+## Fresh native/runtime provenance checkpoint — 25.12.2026
+
+**This section supersedes earlier queued-status notes for the desktop build and the earlier statement that the Windows libffi/OpenSSL binary origin was unknown.** It records the two artifacts created after the new native-hash and macOS platform guards were committed.
+
+### Final Windows archive
+
+- **Code checkpoint:** `33d711d103b613cb07e1a5ffb0239792bc8a2391`.
+- **Desktop workflow:** [run 51767283969](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51767283969), Windows job `160036121315` — success.
+- **Artifact:** `fluxus-lima-Windows`, ID `17839924858`; outer ZIP 14,674,615 bytes, SHA-256 `ce7c02705c29317f7c6d375344418d09dfa18999b26305484de0e705937da142`.
+- **Nested ZIP:** `FluxusLima-windows-x64.zip`, 14,716,830 bytes, **112 entries**, SHA-256 `0c604099658e998fcdeb072a73587c394235ffd91fbbb61303682990274e79d6`. Both ZIP integrity checks passed.
+- The archive contains 80 PE binaries: **60 DLL, 19 PYD and 1 EXE**. The build verifier reports **673 PYZ modules and 4 runtime hooks**. The Windows build's new native SHA-256 guards passed before archive packaging.
+
+Verified native payloads in the downloaded inner ZIP:
+
+| File | Size | SHA-256 | Upstream binary source |
+|---|---:|---|---|
+| `libffi-8.dll` | 39,696 | `eff52743773eb550fcc6ce3efc37c85724502233b6b002a35496d828bd7b280a` | `python/cpython-bin-deps`, tag `libffi-3.4.4`, `amd64/libffi-8.dll` |
+| `libcrypto-3.dll` | 5,231,472 | `ccfffddcd3defb8d899026298af9af43bc186130f8483d77e97c93233d5f27d7` | `python/cpython-bin-deps`, tag `openssl-bin-3.0.16.2`, `amd64/libcrypto-3.dll` |
+| `libssl-3.dll` | 794,992 | `007142039f04d04e0ed607bda53de095e5bc6a8a10d26ecedde94ea7d2d7eefe` | Same OpenSSL binary tag, `amd64/libssl-3.dll` |
+
+The downloaded binaries matched the corresponding upstream Git objects byte-for-byte; the Windows build script now pins these three SHA-256 values and rejects unexpected replacements. The upstream libffi 3.4.4 MIT permission/copyright notice has been added to the Windows `THIRD_PARTY_NOTICES.txt`. In the final archive, that notice is **51,776 bytes**, SHA-256 `4a24f95176d2abdd37077711eef9d92643a90f8c8a70214a1791d2142e434844`. The Microsoft WebView2 license (1,514 bytes) and PyInstaller COPYING (33,252 bytes) also remain present.
+
+Upstream source references:
+- [CPython binary dependencies — libffi 3.4.4](https://github.com/python/cpython-bin-deps/tree/libffi-3.4.4/amd64)
+- [CPython binary dependencies — OpenSSL 3.0.16.2](https://github.com/python/cpython-bin-deps/tree/openssl-bin-3.0.16.2/amd64)
+- [libffi 3.4.4 MIT license](https://raw.githubusercontent.com/python/cpython-bin-deps/libffi-3.4.4/LICENSE)
+- [CPython 3.12.10 Windows external dependency pins](https://github.com/python/cpython/blob/v3.12.10/PCbuild/get_externals.bat)
+
+### Windows UCRT and VC runtime — still a release blocker
+
+The same archive includes `ucrtbase.dll`, **42 app-local API-set forwarder DLLs** (29 `api-ms-win-core-*`, 13 `api-ms-win-crt-*`) and two Visual C++ runtime DLLs (`VCRUNTIME140.dll`, `VCRUNTIME140_1.dll`). The observed file metadata includes UCRT product version `10.0.26100.1742` and VC runtime product version `14.42.34438.0`.
+
+The PE headers in the same archive report linker minor versions 14.43 for `python312.dll`, `_ctypes.pyd`, `_sqlite3.pyd` and `_ssl.pyd`; `FluxusLima.exe` reports 14.51. The app-local VCRUNTIME files report linker minor 14.42. **This is a compatibility/provenance warning, not proof by itself that the application fails at runtime:** a PE linker field is not a complete record of the precise toolset/Redistributable relationship for every binary. Nevertheless, Microsoft's rule is that the VC++ Redistributable supplied with an app must be the same or newer than the actual MSVC Build Tools used to create it. Microsoft also identifies the 14.42 Redistributable branch as ending on **14 July 2026**; the inspected runtime is from that 14.42 branch. This makes the runtime source, servicing status and per-binary toolset relationship a mandatory follow-up before distribution:
+- [Microsoft: determine which DLLs to redistribute](https://learn.microsoft.com/en-us/cpp/windows/determining-which-dlls-to-redistribute?view=msvc-170)
+- [Microsoft C++ runtime lifecycle table](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq)
+
+The app-local UCRT should also not be treated as a completed redistribution solution. Microsoft documents that the UCRT is an OS component on Windows 10/11, that those operating systems always use the system-directory UCRT even if the app contains local copies, and that app-local UCRT deployment is supported but not recommended. The exact intended minimum Windows version and the need for any legacy Windows support must be explicit before deciding whether to retain or remove these payloads:
+- [Microsoft: Universal CRT deployment](https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment?view=msvc-170)
+- [Microsoft: latest supported VC++ Redistributable downloads and license/redistribution terms](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-180)
+
+The exact Microsoft SDK/Visual Studio Redist source package and redistribution terms for the bundled UCRT/API-set/VC runtime files have **not** yet been verified. No Microsoft redistribution permission is inferred solely from the presence of the DLLs or their file version resources.
+
+### Final macOS archive
+
+- **Desktop workflow:** the same [run 51767283969](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51767283969), macOS job `160036121818` — success.
+- **Artifact:** `fluxus-lima-macOS`, ID `17840949994`; outer ZIP 12,010,456 bytes, SHA-256 `b3343b0c95a358560eb3c4096578f46782745297ecaf3e5286c719c2769fb87b`.
+- **Nested ZIP:** `FluxusLima-macos.zip`, 12,116,809 bytes, **204 entries**, SHA-256 `fc119ad28ccc076dcb9647f56e131f1b7b821e0c6e14eb3f852f52024a0307c0`. Both ZIP integrity checks passed.
+- The corrected macOS verifier reports **533 PYZ modules and 3 runtime hooks**. The final archive contains the app executable, JavaScript resources and corrected Mac notices. It contains no `webview/lib`, Microsoft WebView2 Core/WinForms DLLs, WebView2Loader, WebBrowserInterop DLLs, Android JAR or Microsoft WebView2 license file.
+- `THIRD_PARTY_NOTICES_MACOS.txt`: **40,746 bytes**, SHA-256 `23f28306a725c4ee21fae0233f21ad6288006bac4323610ac68a0867c6368fb4`. `PYINSTALLER_COPYING.txt`: 32,604 bytes, SHA-256 `0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64`.
+- The stale notice claim that macOS ships Microsoft WebView2 redistributables was removed. The macOS script now pins SQLite runtime `3.49.1`, checks that the Windows/Android WebView payload is absent, and rejects a stale WebView2 inclusion claim in the Mac notice. The final ZIP package step repeats the platform-exclusion check.
+
+### macOS native linkage from the final archive
+
+The downloaded archive contains **65 actual Mach-O binaries**. All 65 have CPU type ARM64, platform `macos` and minimum OS **11.0**. SDK metadata: 56 binaries report SDK 12.1; 9 report SDK 27.2. No x86_64 or universal/fat slice was found.
+
+Recorded dynamic dependencies include:
+- OS-provided `/usr/lib/libSystem.B.dylib`, `libbz2.1.0.dylib`, `libedit.3.dylib`, `libffi.dylib`, `libobjc.A.dylib` and `libz.1.dylib`.
+- Apple system frameworks AppKit, ApplicationServices, Carbon, CoreFoundation, CoreServices, Foundation, SystemConfiguration and WebKit.
+- App-local OpenSSL `libssl.3.dylib` and `libcrypto.3.dylib` (3.0.16) under the application Frameworks resources.
+
+`_sqlite3` has no external SQLite dylib load command; the binary contains the SQLite 3.49.1 version string and the build verifies `sqlite3.sqlite_version == "3.49.1"`. This does not independently establish the exact SQLite source tree or prove that the linked implementation was built reproducibly. `_lzma` has no external liblzma dylib load command; the exact liblzma source revision statically incorporated in the hosted CPython build remains unverified. CPython embeds Expat and libmpdec. A source-level/build-link map is still required to close these static-link provenance points.
+
+### Current verification status on code checkpoint
+
+- CI [run 51767284140](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51767284140): all eight jobs succeeded — Python 3.11–3.14 on Linux, Python 3.12 on Windows and macOS, Windows Sales Demo and Team container. macOS Python 3.12: **335 passed**, one Starlette/httpx deprecation warning.
+- Browser E2E [run 51767283863](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51767283863): **10 passed**.
+- Supply chain [run 51767284064](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51767284064): Windows desktop SBOM/audit, Python audit/SBOM, Node audit and Gitleaks passed. The macOS desktop SBOM job `160036160624` is still queued; do not mark the latest macOS SBOM job passed from this run. An earlier separate macOS SBOM checkpoint is recorded above.
+- Desktop Windows/macOS build guards both passed and both final uploaded archives were downloaded and inspected.
+
+**Remaining release boundary:** source/build provenance and Microsoft redistribution terms for app-local Windows UCRT/API-set and VC runtime DLLs; actual per-binary MSVC toolset-to-Redistributable compatibility (including the 14.42 versus linker 14.43/14.51 observation); full PYZ/runtime-hook license/provenance inventory; exact macOS static SQLite/liblzma provenance; clean-device installation/use/uninstall; macOS Developer ID signing/notarization; historical Actions log archives; and committed Node lockfile. No full legal review or legal sign-off is implied.

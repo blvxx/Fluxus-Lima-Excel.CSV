@@ -6,7 +6,7 @@
 **Windows notice follow-up:** f34ff483710838e3bb8a85bb5717856dff99dfd4
 **Verification runs:** Supply chain 51644083233, Browser E2E 51644083182, CI 51644083284, Desktop bundles 51644083192
 **Priority:** P1
-**Status:** the Windows desktop archive now passes the PYZ/build-hook pruning verifier and includes selected notices for bundled setuptools; current macOS rebuild, Mac Python CI and Mac SBOM/audit jobs remain queued. Browser E2E, Linux/Windows Python CI, Windows desktop build, Node/Python audits, Gitleaks and Windows desktop SBOM/audit pass. Full native/runtime provenance, historical Actions log scan and npm lockfile remain open gates.
+**Status (25.12.2026):** Windows and macOS desktop bundles both pass the updated platform-specific verifier and final uploaded ZIP checks on code checkpoint `33d711d103b613cb07e1a5ffb0239792bc8a2391`. Exact upstream binary provenance and SHA-256 pins are now verified for Windows `libffi-8.dll`, `libcrypto-3.dll` and `libssl-3.dll`; the Windows MIT notice for libffi is included in the archive. The stale macOS WebView2 notice was corrected and the Mac build/package now rejects Windows/Android WebView payloads. Current CI (all 8 jobs), Browser E2E (10 tests), Windows SBOM/audit, Python/Node audits and Gitleaks pass. The macOS SBOM job in latest supply run 51767284064 is still queued. **P1.5 remains open** for Windows UCRT/VC runtime source and redistribution terms, the observed toolset/runtime version relationship, full native/PYZ/hook licensing and provenance, macOS static-link provenance, historical Actions logs and npm lockfile.
 
 ## User problem
 
@@ -145,3 +145,31 @@ A green application test suite alone does not establish that dependency advisori
 **P1.5 remains open.** The targeted macOS packaging and CI blockers are closed for these exact artifacts/runs; they do not prove full release readiness. Remaining work includes the complete inventory and licensing/provenance of every bundled native/runtime/PYZ component and hook; exact Windows `libffi-8.dll` provenance and VC++/UCRT terms; macOS static-linked component provenance; historical GitHub Actions log/archive scan; committed Node lockfile; clean-device installation/use/uninstall tests; and macOS Developer ID signing/notarization. No complete legal review or legal sign-off has been performed.
 
 Customer/source CSV/XLSX catalogs, customer files, profiles and local SQLite history were not changed during these build, test, artifact-download and documentation checks.
+
+
+## Native/runtime provenance checkpoint — 25.12.2026
+
+See [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md), section “Fresh native/runtime provenance checkpoint”, for full archive hashes, selected notice hashes, DLL provenance, PE/Mach-O inventory and exact CI evidence.
+
+**Closed sub-gates on code SHA `33d711d103b613cb07e1a5ffb0239792bc8a2391`:**
+- [x] Pin and verify the exact CPython binary-dependency files for Windows `libffi-8.dll`, `libcrypto-3.dll` and `libssl-3.dll` by SHA-256; verify those pins in the Windows desktop build.
+- [x] Include the upstream libffi 3.4.4 MIT notice in the Windows bundle and validate it survives final archive packaging.
+- [x] Correct the macOS third-party notice so it no longer claims that Windows WebView2 redistributables ship in the Mac app.
+- [x] Add macOS build and archive checks against Windows/Android WebView payloads and pin SQLite runtime version 3.49.1.
+- [x] Rebuild, download and inspect both final platform archives; Windows and macOS jobs passed.
+
+**Still open — do not use a green desktop build as legal release approval:**
+- [ ] Establish the exact source package, version, architecture and redistribution terms for Windows `ucrtbase.dll`, all 42 app-local API-set forwarders and `VCRUNTIME140*.dll`.
+- [ ] Resolve the observed Windows PE toolset/runtime version relationship: CPython `python312.dll` and several Python extensions report linker 14.43, the packaged launcher reports 14.51, while the app-local VCRUNTIME DLLs report product version 14.42.34438.0. The PE linker field is only a warning signal; inspect authoritative build provenance and select a licensed, supported runtime that satisfies Microsoft's same-or-newer requirement.
+- [ ] Decide the supported minimum Windows version. Microsoft states that Windows 10/11 always use the system UCRT even if app-local copies are included, and does not recommend local UCRT deployment; account for this before retaining or removing local UCRT/API-set files.
+- [ ] Close full PYZ/frozen-module and PyInstaller-hook source/license mapping, exact macOS static SQLite/liblzma provenance, and all other native/system component obligations.
+- [ ] Scan historical GitHub Actions log archives/external stores and commit a deliberate Node lockfile.
+- [ ] Perform clean-device launch/install/use/uninstall checks and macOS Developer ID signing/notarization before distribution.
+
+Microsoft guidance references:
+- [Determine which DLLs to redistribute](https://learn.microsoft.com/en-us/cpp/windows/determining-which-dlls-to-redistribute?view=msvc-170)
+- [Universal CRT deployment](https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment?view=msvc-170)
+- [Visual C++ runtime lifecycle](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq)
+- [Latest supported VC++ Redistributable downloads](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-180)
+
+These findings are technical inventory and provenance evidence, not a complete legal review. No customer/source CSV/XLSX, customer files, profiles or local SQLite history were changed.

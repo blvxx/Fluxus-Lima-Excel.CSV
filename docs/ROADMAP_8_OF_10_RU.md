@@ -245,3 +245,18 @@ The macOS Python CI retry passed 335 tests with one Starlette/httpx deprecation 
 **Priority decision:** close only the targeted corrected macOS build/verifier/selected-notice and current CI/SBOM sub-gates. Do not mark the overall P1.5 supply-chain milestone, full archive/legal inventory, clean-device acceptance or Stage 6 distribution readiness as complete. Remaining P1.5 work includes full native/runtime/PYZ/hook provenance and licensing, Windows VC++/UCRT and exact libffi provenance, macOS static-linked component provenance, historical Actions log/archive coverage and the Node lockfile. Release readiness additionally requires clean Windows/macOS device checks and proper macOS signing/notarization.
 
 The automated build/test/artifact process and documentation update did not alter customer/source CSV/XLSX files, profiles or local SQLite history. No legal sign-off is implied.
+
+
+## Native/runtime provenance checkpoint — 25.12.2026
+
+On code checkpoint `33d711d103b613cb07e1a5ffb0239792bc8a2391`, both platform desktop builds and their final archive checks passed. Fresh artifacts were downloaded and inspected:
+- Windows artifact `17839924858`: inner ZIP 112 entries; 60 DLL, 19 PYD and 1 EXE. The three CPython binary-dependency files `libffi-8.dll`, `libcrypto-3.dll` and `libssl-3.dll` now have pinned SHA-256 values matched to the upstream CPython binary-dependency tags; libffi MIT text is included in the final Windows notice.
+- macOS artifact `17840949994`: inner ZIP 204 entries; 65 Mach-O files, all arm64, minimum macOS 11.0. The macOS notice no longer claims WebView2 is bundled, and the final ZIP contains no Windows/Android WebView payload.
+
+Current CI run 51767284140: all eight jobs passed; macOS Python CI had 335 passed and one Starlette/httpx deprecation warning. Browser E2E run 51767283863: 10 passed. Supply run 51767284064: Windows desktop SBOM/audit, Python audit/SBOM, Node audit and Gitleaks passed; macOS desktop SBOM job `160036160624` remains queued.
+
+**New release blocker:** the Windows archive contains `ucrtbase.dll`, 42 app-local API-set forwarders and `VCRUNTIME140.dll` / `VCRUNTIME140_1.dll`. File metadata shows VCRUNTIME product version 14.42.34438.0; PE linker minor versions are 14.43 for `python312.dll` and several extensions, and 14.51 for `FluxusLima.exe`. The PE linker field does not prove which toolset version produced each binary, but the relationship must be verified against Microsoft's rule that the deployed VC++ Redistributable be at least as new as the actual build tools. Microsoft also lists the 14.42 branch support end date as 14 July 2026. Do not mark the Windows runtime/legal packaging gate closed until the exact build provenance, servicing status and redistribution rights are checked. The Microsoft UCRT guidance also says Windows 10/11 use the system UCRT even when an app-local copy is present, and that local deployment is not recommended.
+
+Remaining P1.5 work: Windows UCRT/API-set/VC runtime source and licensed redistribution path; validate toolset/runtime compatibility; full native/PYZ/hook licensing and provenance; macOS static-linked SQLite/liblzma source provenance; historical GitHub Actions log archives; Node lockfile. Distribution readiness still additionally needs clean Windows/macOS device checks and proper macOS Developer ID signing/notarization.
+
+Detailed evidence and official Microsoft references are recorded in [DESKTOP_BUNDLE_INVENTORY_RU.md](DESKTOP_BUNDLE_INVENTORY_RU.md) and [CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md](CHANGE_PLAN_P1_5_SUPPLY_CHAIN_RU.md). P1.5 remains open; quality scores are not raised by this packaging checkpoint alone.
