@@ -376,3 +376,22 @@ No customer/source CSV/XLSX catalogs, customer files, profiles or local SQLite h
 - On this same source SHA, Browser E2E [51774548713](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548713) and Supply chain [51774548824](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548824) succeeded; CI [51774548699](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548699) and the macOS desktop job in Desktop workflow 51774548748 were still queued at the last status check.
 
 No customer/source CSV/XLSX catalogs, customer files, profiles or local SQLite history were changed.
+
+
+## Windows PE inventory checkpoint — 25.12.2026
+
+**Desktop workflow:** [run 51814606963](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51814606963), Windows job `160187267025` — success.  
+**Code checkpoint:** `fe7acfe951d7a986c5a6b198928eb1fa1b2627db`.  
+**Artifact:** `fluxus-lima-Windows`, artifact ID `17860250381`; nested `FluxusLima-windows-x64.zip` contains 114 entries. The generated `metadata/windows-runtime-inventory.json` is 37,390 bytes, schema 1.
+
+The manifest inventories **61 PE files**: 53 x64, 7 I386/x86 headers and 1 ARM64. Authenticode status: 55 `Valid`, 6 `NotSigned`; no unknown PE machine values were found. The six unsigned files are the FluxusLima.exe pilot executable, two clr_loader ClrLoader binaries, Python.Runtime.dll and two WebBrowserInterop assemblies. Unsigned status is not by itself evidence of tampering; these files require component/hash/source review, and the app itself still needs production code signing.
+
+The I386 PE header count must not be interpreted as seven native x86-only dependencies. CLR metadata inspection of the artifact shows `Python.Runtime.dll`, both WebView2 managed assemblies and both `WebBrowserInterop` assemblies are IL-only and do not set the 32-bit-required flag (AnyCPU-compatible). The x86 `ClrLoader.dll` explicitly sets 32-bit-required; its x64 counterpart is a separate x64 binary. WebView2Loader native binaries for x64, x86 and ARM64 are present in the package.
+
+**Important UCRT finding:** the bundle contains `FluxusLima/_internal/ucrtbase.dll`, signed by Microsoft, ProductVersion `10.0.26100.1742`. Separately, CPython 3.14.11 and 3.12 process-module inspection in CI showed the running Python process loading `C:\\Windows\\System32\\ucrtbase.dll`. The current CI provenance scan found Windows System32 UCRT `10.0.26100.34029` and Windows SDK UCRT Redist `10.0.26100.9457`; neither has the bundled file's version. Therefore the loaded system runtime does **not** establish the origin or necessity of the private bundled copy. The source of the bundled `10.0.26100.1742` file remains unresolved. Do not remove, replace or redistribute it as a separately approved component until a hash-matched source and applicable Microsoft redistribution terms are verified.
+
+The archive also contains Microsoft-signed API-set DLLs under `_internal`, mostly version `10.0.26100.1742`. These are inventoried as bundled PE files; the earlier CI scan found only single SDK-side copies for many API-set names, so their individual source provenance is not established by that scan.
+
+Other packaging observations: `WebBrowserInterop.x64.dll` and `.x86.dll` are both IL-only AnyCPU managed assemblies; the WebView package's Android JAR is not represented in the PE inventory and remains a platform-extraneous candidate. No deletion was performed.
+
+**Next diagnostic:** the Windows build will record candidate source paths and SHA-256 matches for the bundled UCRT, including Windows WinSxS, System32/SysWOW64, the active Python installation and Windows SDK Redist. This is read-only. The macOS desktop and SBOM jobs in the same workflow family remain queued at this checkpoint, so no new macOS result is claimed.
