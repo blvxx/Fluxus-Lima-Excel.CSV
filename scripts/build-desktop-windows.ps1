@@ -164,6 +164,48 @@ foreach ($file in (Get-ChildItem -LiteralPath $bundleRoot -Recurse -File | Where
         SizeBytes = $file.Length
     }
 }
+$bundledUcrt = @($peInventory | Where-Object { $_.FileName -ieq "ucrtbase.dll" } | ForEach-Object {
+    [ordered]@{ Path = $_.Path; Machine = $_.Machine; ProductVersion = $_.ProductVersion; SHA256 = $_.SHA256 }
+})
+
+# Compare the bundled UCRT against likely runner sources. This is diagnostic only.
+$ucrtSourceFiles = @()
+$pythonRoot = Split-Path (Get-Command python).Source -Parent
+$sourceRoots = @(
+    (Join-Path $env:WINDIR "System32"),
+    (Join-Path $env:WINDIR "SysWOW64"),
+    $pythonRoot,
+    (Join-Path $env:ProgramFiles(x86) "Windows Kits/10/Redist")
+)
+foreach ($root in $sourceRoots) {
+    if (Test-Path -LiteralPath $root -PathType Container) {
+        $ucrtSourceFiles += Get-ChildItem -LiteralPath $root -Filter "ucrtbase.dll" -File -Recurse -ErrorAction SilentlyContinue
+    }
+}
+$winSxsRoot = Join-Path $env:WINDIR "WinSxS"
+if (Test-Path -LiteralPath $winSxsRoot -PathType Container) {
+    $ucrtComponents = Get-ChildItem -LiteralPath $winSxsRoot -Directory -Filter "*microsoft-windows-ucrt*" -ErrorAction SilentlyContinue
+    foreach ($component in $ucrtComponents) {
+        $candidate = Join-Path $component.FullName "ucrtbase.dll"
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $ucrtSourceFiles += Get-Item -LiteralPath $candidate
+        }
+    }
+}
+$ucrtSourceCandidates = @($ucrtSourceFiles | Sort-Object FullName -Unique | ForEach-Object {
+    $candidateHash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+    [ordered]@{
+        Path = $_.FullName
+        ProductVersion = $_.VersionInfo.ProductVersion
+        SHA256 = $candidateHash
+        MatchesBundledCopy = [bool]($bundledUcrt | Where-Object { $_.SHA256 -eq $candidateHash })
+    }
+})
+$matchingUcrtSources = @($ucrtSourceCandidates | Where-Object MatchesBundledCopy)
+Write-Host "Bundled ucrtbase.dll copies: $($bundledUcrt.Count)"
+Write-Host "Matching UCRT source candidates: $($matchingUcrtSources.Count)"
+foreach ($match in $matchingUcrtSources) { Write-Host "UCRT_SOURCE_MATCH: $($match.Path) [$($match.ProductVersion)]" }
+
 $runtimeInventory = [ordered]@{
     SchemaVersion = 1
     GeneratedAtUtc = [DateTime]::UtcNow.ToString("o")
@@ -172,10 +214,13 @@ $runtimeInventory = [ordered]@{
     SystemRuntime = @(
         [ordered]@{
             Name = "ucrtbase.dll"
-            Resolution = "Windows system runtime; not expected to be privately bundled"
+            Resolution = "CPython loaded the Windows system UCRT in CI; a separate private copy is also present in the desktop bundle."
             VerifiedLoadedPath = "C:\Windows\System32\ucrtbase.dll"
             VerifiedBy = "Windows CPython 3.14.11 and 3.12 CI process-module inspection"
-            Note = "Actual path is specific to the GitHub-hosted Windows CI image."
+            BundledCopies = $bundledUcrt
+            SourceCandidates = $ucrtSourceCandidates
+            MatchingSourceCandidates = $matchingUcrtSources
+            Note = "The loaded system path and the bundled file are distinct observations. Bundled-copy provenance must be established separately."
         }
     )
     Files = $peInventory
