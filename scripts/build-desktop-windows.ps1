@@ -127,4 +127,62 @@ if ($LASTEXITCODE -ne 0) {
     throw "The Windows frozen archive contains unexpected build-time modules or is missing required runtime modules."
 }
 
+# Emit a reproducible inventory of every PE executable and DLL shipped in the bundle.
+$metadataDirectory = Join-Path $bundleRoot "metadata"
+New-Item -ItemType Directory -Force -Path $metadataDirectory | Out-Null
+$peInventory = @()
+foreach ($file in (Get-ChildItem -LiteralPath $bundleRoot -Recurse -File | Where-Object { $_.Extension -in @(".dll", ".exe") } | Sort-Object FullName)) {
+    $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+    $machine = "Unknown"
+    if ($bytes.Length -ge 64) {
+        $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+        if ($peOffset -ge 0 -and $peOffset + 6 -le $bytes.Length -and
+            $bytes[$peOffset] -eq 0x50 -and $bytes[$peOffset + 1] -eq 0x45 -and
+            $bytes[$peOffset + 2] -eq 0 -and $bytes[$peOffset + 3] -eq 0) {
+            $machineCode = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+            $machine = switch ($machineCode) {
+                0x8664 { "x64" }
+                0x014c { "x86" }
+                0xAA64 { "ARM64" }
+                default { "Unknown (0x{0:X4})" -f $machineCode }
+            }
+        }
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+    $version = $file.VersionInfo
+    $peInventory += [pscustomobject]@{
+        Path = $file.FullName.Substring($bundleRoot.Length).TrimStart("\\")
+        FileName = $file.Name
+        Machine = $machine
+        FileVersion = $version.FileVersion
+        ProductVersion = $version.ProductVersion
+        CompanyName = $version.CompanyName
+        ProductName = $version.ProductName
+        SignatureStatus = [string]$signature.Status
+        SignerSubject = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { $null }
+        SHA256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+        SizeBytes = $file.Length
+    }
+}
+$runtimeInventory = [ordered]@{
+    SchemaVersion = 1
+    GeneratedAtUtc = [DateTime]::UtcNow.ToString("o")
+    Python = "CPython 3.14.11 x64"
+    BundleRoot = "FluxusLima/"
+    SystemRuntime = @(
+        [ordered]@{
+            Name = "ucrtbase.dll"
+            Resolution = "Windows system runtime; not expected to be privately bundled"
+            VerifiedLoadedPath = "C:\\Windows\\System32\\ucrtbase.dll"
+            VerifiedBy = "Windows CPython 3.14.11 and 3.12 CI process-module inspection"
+            Note = "Actual path is specific to the GitHub-hosted Windows CI image."
+        }
+    )
+    Files = $peInventory
+}
+$inventoryPath = Join-Path $metadataDirectory "windows-runtime-inventory.json"
+$runtimeInventory | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $inventoryPath -Encoding utf8
+Write-Host "Windows PE runtime inventory: $($peInventory.Count) files"
+Write-Host "Windows PE inventory SHA-256: $((Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash)"
+
 Write-Host "Desktop bundle created: $bundle"
