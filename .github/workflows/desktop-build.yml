@@ -93,7 +93,19 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent dist/FluxusLima.app "$archive"
           unzip -tq "$archive"
           archive_listing="$(unzip -Z1 "$archive")"
-          if printf '%s\\n' "$archive_listing" | grep -Eiq '(^|/)webview/lib(/|$)|(^|/)(Microsoft\\.Web\\.WebView2\\.(Core|WinForms)\\.dll|WebView2Loader\\.dll|WebBrowserInterop\\.(x64|x86)\\.dll|pywebview-android\\.jar|MICROSOFT_WEBVIEW2_LICENSE\\.txt)          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt" > "$RUNNER_TEMP/pyinstaller-copying.txt"
+          if printf '%s\n' "$archive_listing" | grep -Eiq '(^|/)webview/lib(/|$)|(^|/)(Microsoft\.Web\.WebView2\.(Core|WinForms)\.dll|WebView2Loader\.dll|WebBrowserInterop\.(x64|x86)\.dll|pywebview-android\.jar|MICROSOFT_WEBVIEW2_LICENSE\.txt)$'; then
+            echo "Windows/Android WebView payload found in macOS archive." >&2
+            exit 1
+          fi
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/MacOS/FluxusLima"
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt"
+          unzip -Z1 "$archive" | grep -Fxq "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt"
+          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/THIRD_PARTY_NOTICES_MACOS.txt" > "$RUNNER_TEMP/mac-notices.txt"
+          unzip -p "$archive" "FluxusLima.app/Contents/Resources/licenses/PYINSTALLER_COPYING.txt" > "$RUNNER_TEMP/pyinstaller-copying.txt"
+          if grep -Eiq 'archive also contains Microsoft WebView2|MICROSOFT_WEBVIEW2_LICENSE\.txt' "$RUNNER_TEMP/mac-notices.txt"; then
+            echo "macOS notice contains a stale Microsoft WebView2 redistribution claim." >&2
+            exit 1
+          fi
           grep -Fq "PyObjC 13.1" "$RUNNER_TEMP/mac-notices.txt"
           grep -Fq "OpenSSL 3.0.16" "$RUNNER_TEMP/mac-notices.txt"
           grep -Fq "SQLite 3.49.1" "$RUNNER_TEMP/mac-notices.txt"
