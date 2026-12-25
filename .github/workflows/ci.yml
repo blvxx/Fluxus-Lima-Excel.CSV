@@ -40,19 +40,29 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - name: Inspect Windows Python native runtime
-        if: runner.os == 'Windows'
+      - name: Verify supported Windows CPython runtime
+        if: runner.os == 'Windows' && matrix.python-version == '3.14.11'
         shell: pwsh
         run: |
           $pythonDir = Split-Path (Get-Command python).Source
-          foreach ($name in @("vcruntime140.dll", "vcruntime140_1.dll", "libcrypto-3.dll", "libssl-3.dll", "libffi-8.dll", "python314.dll")) {
-            $files = @(Get-ChildItem -LiteralPath $pythonDir -Recurse -File -Filter $name -ErrorAction SilentlyContinue)
-            foreach ($file in $files) {
-              $v = $file.VersionInfo
-              Write-Host "$($file.FullName): FileVersion=$($v.FileVersion); ProductVersion=$($v.ProductVersion); SHA256=$((Get-FileHash $file.FullName -Algorithm SHA256).Hash)"
-            }
+          $expected = @{
+            "vcruntime140.dll" = "D1F4225DF2CD877DBF130D5668A021DCE3F94118455FF5EC952061C30AFC9CE7"
+            "vcruntime140_1.dll" = "A7146C08F89FE5B04541AB507CDB59FF7B44534D4BA3C668A426C6450A03434E"
           }
-          python -c "import platform, sqlite3, ssl, sys; print('Python:', sys.version); print('Architecture:', platform.architecture()); print('OpenSSL:', ssl.OPENSSL_VERSION); print('SQLite:', sqlite3.sqlite_version)"
+          foreach ($name in $expected.Keys) {
+            $path = Join-Path $pythonDir $name
+            $item = Get-Item -LiteralPath $path
+            if ($item.VersionInfo.ProductVersion -ne "14.51.36247.0") { throw "Unexpected $name version: $($item.VersionInfo.ProductVersion)" }
+            if ((Get-FileHash $path -Algorithm SHA256).Hash.ToUpperInvariant() -ne $expected[$name]) { throw "Unexpected SHA-256 for $name" }
+          }
+          foreach ($name in @("libcrypto-3.dll", "libssl-3.dll", "libffi-8.dll", "python314.dll")) {
+            Get-ChildItem -LiteralPath $pythonDir -Recurse -File -Filter $name -ErrorAction SilentlyContinue |
+              ForEach-Object {
+                $v = $_.VersionInfo
+                Write-Host "$($_.FullName): FileVersion=$($v.FileVersion); ProductVersion=$($v.ProductVersion); SHA256=$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)"
+              }
+          }
+          python -c "import platform, sqlite3, ssl, sys; assert sys.version_info[:3] == (3,14,11); assert ssl.OPENSSL_VERSION == 'OpenSSL 3.5.10 1 Dec 2026'; assert sqlite3.sqlite_version == '3.50.4'; print('Verified:', sys.version, ssl.OPENSSL_VERSION, sqlite3.sqlite_version, platform.architecture())"
       - name: Install
         run: python -m pip install -e ".[dev,cloud]"
       - name: Lint

@@ -11,7 +11,7 @@ All notable changes to Fluxus Lima are documented here.
 
 - Verify selected CPython 3.12.10/macOS dependency notices and full PyInstaller COPYING in the freshly uploaded app; assert Windows/Android WebView2 payloads are absent from macOS archives, and keep native/static-link, frozen-module and hook provenance explicitly open.
 
-- Add selected CPython 3.12 runtime, compression/decimal library, imported-module and PyInstaller bootloader/runtime-hook notices to Windows/macOS desktop bundles; pin CPython 3.12.10 and selected package versions, and verify notices survive final archive packaging.
+- Add selected CPython 3.12 runtime, compression/decimal library, imported-module and PyInstaller bootloader/runtime-hook notices to Windows/macOS desktop bundles; pin CPython 3.14.11 on Windows and CPython 3.12.10 on macOS, with selected package versions, and verify notices survive final archive packaging.
 
 - Bundle selected platform-specific notices for Windows/macOS desktop components; retain the Microsoft WebView2 redistribution license in Windows only, hash-pin the verified CPython libffi/OpenSSL DLLs, and verify notices and platform payloads in final archives.
 

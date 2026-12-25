@@ -42,7 +42,14 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Set up Python
+      - name: Set up Python for Windows
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.14.11"
+          cache: pip
+      - name: Set up Python for macOS
+        if: runner.os == 'macOS'
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.12.10"
@@ -75,9 +82,11 @@ jobs:
               -not (Test-Path -LiteralPath $pyinstallerCopying -PathType Leaf)) {
             throw "The Windows archive is missing required third-party notices."
           }
-          if (-not (Select-String -LiteralPath $notices -Pattern "Python.NET 3.2.1" -Quiet) -or
+          if (-not (Select-String -LiteralPath $notices -Pattern "CPython 3.14.11" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "Python.NET 3.2.1" -Quiet) -or
               -not (Select-String -LiteralPath $notices -Pattern "libffi 3.4.4" -Quiet) -or
-              -not (Select-String -LiteralPath $notices -Pattern "OpenSSL 3.0.16" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "OpenSSL 3.5.10" -Quiet) -or
+              -not (Select-String -LiteralPath $notices -Pattern "SQLite 3.50.4" -Quiet) -or
               -not (Select-String -LiteralPath $webviewLicense -Pattern "Microsoft Corporation" -Quiet) -or
               -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Bootloader Exception" -Quiet) -or
               -not (Select-String -LiteralPath $pyinstallerCopying -Pattern "Apache License" -Quiet)) {

@@ -23,11 +23,11 @@ import sqlite3
 import ssl
 import sys
 
-if sys.version_info[:3] != (3, 12, 10):
-    raise SystemExit(f"Expected CPython 3.12.10, got {sys.version.split()[0]}")
-if ssl.OPENSSL_VERSION != "OpenSSL 3.0.16 11 Feb 2025":
+if sys.version_info[:3] != (3, 14, 11):
+    raise SystemExit(f"Expected CPython 3.14.11, got {sys.version.split()[0]}")
+if ssl.OPENSSL_VERSION != "OpenSSL 3.5.10 1 Dec 2026":
     raise SystemExit(f"Review OpenSSL notice for: {ssl.OPENSSL_VERSION}")
-if sqlite3.sqlite_version != "3.49.1":
+if sqlite3.sqlite_version != "3.50.4":
     raise SystemExit(f"Review SQLite notice for: {sqlite3.sqlite_version}")
 expected = {
     "pythonnet": "3.2.1",
@@ -71,8 +71,8 @@ foreach ($dll in $webviewDlls) {
 # amd64/libcrypto-3.dll and amd64/libssl-3.dll (openssl-bin-3.0.16.2).
 $expectedNativeDlls = [ordered]@{
     "libffi-8.dll" = "EFF52743773EB550FCC6CE3EFC37C85724502233B6B002A35496D828BD7B280A"
-    "libcrypto-3.dll" = "CCFFFDDCD3DEFB8D899026298AF9AF43BC186130F8483D77E97C93233D5F27D7"
-    "libssl-3.dll" = "007142039F04D04E0ED607BDA53DE095E5BC6A8A10D26ECEDDE94EA7D2D7EEFE"
+    "libcrypto-3.dll" = "2E9C9FC7863E9EEB8BC5A75B6E149425FE89E55BD6215928DAEEDBA495BAA01A"
+    "libssl-3.dll" = "BB341D208EFC9BD568EE39200C7FE590057A4FFC08F1553978E11CD740E0CAA9"
 }
 foreach ($name in $expectedNativeDlls.Keys) {
     $matches = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter $name)
@@ -83,6 +83,20 @@ foreach ($name in $expectedNativeDlls.Keys) {
     if ($actualHash -ne $expectedNativeDlls[$name]) {
         throw "Unexpected SHA-256 for $name; review the CPython native dependency provenance and notices."
     }
+}
+
+# CPython 3.14.11 carries the supported v14.51 runtime in its official Windows x64 distribution.
+$expectedVCRuntime = [ordered]@{
+    "vcruntime140.dll" = "D1F4225DF2CD877DBF130D5668A021DCE3F94118455FF5EC952061C30AFC9CE7"
+    "vcruntime140_1.dll" = "A7146C08F89FE5B04541AB507CDB59FF7B44534D4BA3C668A426C6450A03434E"
+}
+foreach ($name in $expectedVCRuntime.Keys) {
+    $matches = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Filter $name)
+    if ($matches.Count -ne 1) { throw "Expected exactly one $name in the Windows bundle; found $($matches.Count)." }
+    $version = $matches[0].VersionInfo.ProductVersion
+    if ($version -ne "14.51.36247.0") { throw "Expected VCRUNTIME 14.51.36247.0 in $name, got $version." }
+    $actualHash = (Get-FileHash -LiteralPath $matches[0].FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+    if ($actualHash -ne $expectedVCRuntime[$name]) { throw "Unexpected SHA-256 for $name; review official CPython 3.14.11 runtime." }
 }
 
 $licenseDirectory = Join-Path $bundleRoot "licenses"
