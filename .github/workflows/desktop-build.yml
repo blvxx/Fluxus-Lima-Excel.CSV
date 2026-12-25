@@ -74,6 +74,16 @@ jobs:
           if (-not (Test-Path (Join-Path $checkDirectory "FluxusLima/FluxusLima.exe"))) {
             throw "The Windows archive does not contain FluxusLima.exe."
           }
+          $runtimeInventory = Join-Path $checkDirectory "FluxusLima/metadata/windows-runtime-inventory.json"
+          if (-not (Test-Path -LiteralPath $runtimeInventory -PathType Leaf)) {
+            throw "The Windows archive is missing its PE runtime inventory."
+          }
+          $inventory = Get-Content -LiteralPath $runtimeInventory -Raw | ConvertFrom-Json
+          if ($inventory.SchemaVersion -ne 1 -or $inventory.Files.Count -lt 1 -or
+              $inventory.SystemRuntime[0].Name -ne "ucrtbase.dll" -or
+              $inventory.SystemRuntime[0].VerifiedLoadedPath -ne "C:\\Windows\\System32\\ucrtbase.dll") {
+            throw "The Windows PE runtime inventory is incomplete or malformed."
+          }
           $notices = Join-Path $checkDirectory "FluxusLima/licenses/THIRD_PARTY_NOTICES.txt"
           $webviewLicense = Join-Path $checkDirectory "FluxusLima/licenses/MICROSOFT_WEBVIEW2_LICENSE.txt"
           $pyinstallerCopying = Join-Path $checkDirectory "FluxusLima/licenses/PYINSTALLER_COPYING.txt"
