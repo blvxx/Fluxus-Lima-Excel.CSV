@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Could not install the optional desktop dependencies."
 }
 
-python -m PyInstaller --clean --noconfirm --onedir --windowed --name FluxusLima --hidden-import bottle --collect-data fluxus_lima --collect-submodules pythonnet --collect-submodules clr_loader --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
+python -m PyInstaller --log-level DEBUG --clean --noconfirm --onedir --windowed --name FluxusLima --hidden-import bottle --collect-data fluxus_lima --collect-submodules pythonnet --collect-submodules clr_loader --exclude-module webview.__pyinstaller --exclude-module PyInstaller --exclude-module altgraph --exclude-module macholib --exclude-module pefile --exclude-module pyinstaller_hooks_contrib --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 --exclude-module cefpython3 scripts/desktop_entry.py
 if ($LASTEXITCODE -ne 0) {
     throw "The Windows desktop bundle could not be built."
 }
@@ -175,8 +175,12 @@ $sourceRoots = @(
     (Join-Path $env:WINDIR "System32"),
     (Join-Path $env:WINDIR "SysWOW64"),
     $pythonRoot,
-    (Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/Redist")
-)
+    (Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/Redist"),
+    (Join-Path $env:WindowsSdkDir "Redist"),
+    (Join-Path $env:UniversalCRTSdkDir "Redist"),
+    (Join-Path $env:VSINSTALLDIR "VC/Redist"),
+    $env:VCToolsRedistDir
+) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique
 foreach ($root in $sourceRoots) {
     if (Test-Path -LiteralPath $root -PathType Container) {
         $ucrtSourceFiles += Get-ChildItem -LiteralPath $root -Filter "ucrtbase.dll" -File -Recurse -ErrorAction SilentlyContinue
@@ -220,7 +224,14 @@ $runtimeInventory = [ordered]@{
             BundledCopies = $bundledUcrt
             SourceCandidates = $ucrtSourceCandidates
             MatchingSourceCandidates = $matchingUcrtSources
-            Note = "The loaded system path and the bundled file are distinct observations. Bundled-copy provenance must be established separately."
+            BuildEnvironment = [ordered]@{
+                WindowsSdkDir = $env:WindowsSdkDir
+                UniversalCRTSdkDir = $env:UniversalCRTSdkDir
+                VCToolsInstallDir = $env:VCToolsInstallDir
+                VCToolsRedistDir = $env:VCToolsRedistDir
+                VSINSTALLDIR = $env:VSINSTALLDIR
+            }
+            Note = "PyInstaller DEBUG build output records the dependency-resolution source path; candidate scan includes runner SDK and Visual Studio redist roots."
         }
     )
     Files = $peInventory
