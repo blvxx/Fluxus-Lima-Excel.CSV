@@ -15,8 +15,8 @@ directories. The Windows archive contains `libffi-8.dll` from CPython's
 `python/cpython-bin-deps` tag `libffi-3.4.4`, and `libcrypto-3.dll` /
 `libssl-3.dll` matching the amd64 files from tag `openssl-bin-3.5.10`.
 The build script pins exact SHA-256 values for these three native dependencies
-and for both app-local VCRUNTIME DLLs. The VCRUNTIME files come from the
-official CPython 3.14.11 Windows x64 distribution, version 14.51.36247.0.
+and for both app-local VCRUNTIME DLLs. The app-local VCRUNTIME 14.51.36247.0
+files come from the official CPython 3.14.11 Windows x64 distribution.
 The source and redistribution terms for app-local Windows UCRT and API-set
 forwarders remain open. The libffi MIT license is included below.
 
