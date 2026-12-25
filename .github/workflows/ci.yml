@@ -46,10 +46,11 @@ jobs:
         run: |
           $pythonDir = Split-Path (Get-Command python).Source
           foreach ($name in @("vcruntime140.dll", "vcruntime140_1.dll", "libcrypto-3.dll", "libssl-3.dll", "libffi-8.dll", "python314.dll")) {
-            $file = Get-Item -LiteralPath (Join-Path $pythonDir $name) -ErrorAction SilentlyContinue
-            if ($null -eq $file) { continue }
-            $v = $file.VersionInfo
-            Write-Host "$($file.Name): FileVersion=$($v.FileVersion); ProductVersion=$($v.ProductVersion); SHA256=$((Get-FileHash $file.FullName -Algorithm SHA256).Hash)"
+            $files = @(Get-ChildItem -LiteralPath $pythonDir -Recurse -File -Filter $name -ErrorAction SilentlyContinue)
+            foreach ($file in $files) {
+              $v = $file.VersionInfo
+              Write-Host "$($file.FullName): FileVersion=$($v.FileVersion); ProductVersion=$($v.ProductVersion); SHA256=$((Get-FileHash $file.FullName -Algorithm SHA256).Hash)"
+            }
           }
           python -c "import platform, sqlite3, ssl, sys; print('Python:', sys.version); print('Architecture:', platform.architecture()); print('OpenSSL:', ssl.OPENSSL_VERSION); print('SQLite:', sqlite3.sqlite_version)"
       - name: Install
