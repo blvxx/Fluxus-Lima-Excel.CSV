@@ -83,7 +83,8 @@ jobs:
               $inventory.SystemRuntime[0].Name -ne "ucrtbase.dll" -or
               $inventory.SystemRuntime[0].VerifiedLoadedPath -ne "C:\Windows\System32\ucrtbase.dll" -or
               $inventory.SystemRuntime[0].BundledCopies.Count -lt 1 -or
-              $null -eq $inventory.SystemRuntime[0].SourceCandidates) {
+              $null -eq $inventory.SystemRuntime[0].SourceCandidates -or
+              $null -eq $inventory.SystemRuntime[0].MatchingSourceCandidates) {
             throw "The Windows PE runtime inventory is incomplete or malformed."
           }
           $notices = Join-Path $checkDirectory "FluxusLima/licenses/THIRD_PARTY_NOTICES.txt"
