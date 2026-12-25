@@ -40,6 +40,84 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+      - name: Audit Windows UCRT and API-set DLL provenance (diagnostic only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $pythonDir = Split-Path (Get-Command python).Source
+          $systemDirs = @(
+            (Join-Path $env:WINDIR "System32"),
+            (Join-Path $env:WINDIR "SysWOW64")
+          ) | Where-Object { Test-Path -LiteralPath $_ }
+
+          $sdkRoots = @()
+          $kitsRoot = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Windows Kits\10\Redist"
+          if (Test-Path -LiteralPath $kitsRoot) {
+            $sdkRoots = Get-ChildItem -LiteralPath $kitsRoot -Directory -ErrorAction SilentlyContinue |
+              ForEach-Object {
+                Get-ChildItem -LiteralPath (Join-Path $_.FullName "ucrt\DLLs") -Directory -ErrorAction SilentlyContinue
+              } |
+              Where-Object { $_.Name -in @("x64", "x86") } |
+              Select-Object -ExpandProperty FullName
+          }
+
+          $sourceRoots = @(
+            [pscustomobject]@{ Kind = "Python"; Path = $pythonDir }
+          )
+          foreach ($dir in $systemDirs) {
+            $sourceRoots += [pscustomobject]@{ Kind = "Windows"; Path = $dir }
+          }
+          foreach ($dir in $sdkRoots) {
+            $sourceRoots += [pscustomobject]@{ Kind = "Windows-SDK-UCRT-Redist"; Path = $dir }
+          }
+
+          $dlls = @{}
+          foreach ($source in $sourceRoots) {
+            Get-ChildItem -LiteralPath $source.Path -File -ErrorAction SilentlyContinue |
+              Where-Object {
+                $_.Name -ieq "ucrtbase.dll" -or
+                $_.Name -like "api-ms-win-crt-*.dll" -or
+                $_.Name -like "api-ms-win-core-*.dll"
+              } |
+              ForEach-Object {
+                $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+                $key = $_.Name.ToLowerInvariant()
+                if (-not $dlls.ContainsKey($key)) {
+                  $dlls[$key] = @()
+                }
+                $dlls[$key] += [pscustomobject]@{
+                  Name = $_.Name
+                  Kind = $source.Kind
+                  Path = $_.FullName
+                  SHA256 = $hash
+                  FileVersion = $_.VersionInfo.FileVersion
+                  ProductVersion = $_.VersionInfo.ProductVersion
+                }
+              }
+          }
+
+          Write-Host "=== UCRT / API-set provenance inventory ==="
+          Write-Host "Python directory: $pythonDir"
+          Write-Host "Windows directories: $($systemDirs -join '; ')"
+          Write-Host "Windows SDK UCRT redist directories: $($sdkRoots -join '; ')"
+          foreach ($key in ($dlls.Keys | Sort-Object)) {
+            $entries = @($dlls[$key])
+            Write-Host "--- $key ---"
+            foreach ($entry in $entries) {
+              Write-Host "Source=$($entry.Kind); Path=$($entry.Path); FileVersion=$($entry.FileVersion); ProductVersion=$($entry.ProductVersion); SHA256=$($entry.SHA256)"
+            }
+            $hashes = @($entries.SHA256 | Sort-Object -Unique)
+            if ($hashes.Count -gt 1) {
+              Write-Host "AUDIT DIFFERENCE: $key has $($hashes.Count) distinct SHA-256 values across discovered sources."
+            } else {
+              Write-Host "AUDIT MATCH: all discovered copies of $key have the same SHA-256."
+            }
+          }
+          if ($dlls.Count -eq 0) {
+            Write-Host "AUDIT NOTE: no matching UCRT/API-set DLLs were found in the discovered roots."
+          }
+          Write-Host "Diagnostic only: no files were changed, copied, or removed; hash differences do not fail this step."
       - name: Verify supported Windows CPython runtime
         if: runner.os == 'Windows' && matrix.python-version == '3.14.11'
         shell: pwsh
