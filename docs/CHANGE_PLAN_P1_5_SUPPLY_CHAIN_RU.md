@@ -6,7 +6,7 @@
 **Windows notice follow-up:** f34ff483710838e3bb8a85bb5717856dff99dfd4
 **Verification runs:** Supply chain 51644083233, Browser E2E 51644083182, CI 51644083284, Desktop bundles 51644083192
 **Priority:** P1
-**Status:** Windows and macOS desktop builds and their selected notice/PyInstaller license files are verified in the final uploaded ZIPs. Linux/Windows CI, Browser E2E, Node/Python audits, Gitleaks and Windows desktop SBOM/audit pass. Targeted reruns for macOS Python CI and macOS desktop SBOM/audit are queued; full native/runtime archive inventory, historical Actions log scan and npm lockfile remain open gates.
+**Status:** Windows and macOS desktop builds, selected notices and PyInstaller COPYING are verified in final ZIPs. Linux/Windows CI, Browser E2E, Node/Python audits, Gitleaks and both Windows/macOS desktop SBOM/audit jobs pass. The macOS Python CI retry remains queued; full native/runtime provenance, historical Actions log scan and npm lockfile remain open gates.
 
 ## User problem
 
@@ -46,7 +46,7 @@ A green application test suite alone does not establish that dependency advisori
 - Node: npm audit report contains 5 dependencies and 0 vulnerabilities in info/low/moderate/high/critical categories.
 - Gitleaks: 764 commits and current worktree scanned; no leaks found, redacted summaries empty.
 - Browser E2E: passed on the current code SHA.
-- CI: Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo passed. The first macOS Python 3.12 job was cancelled before steps; a targeted rerun is queued and is not counted as a pass.
+- CI: Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo passed. The first macOS Python 3.12 job was cancelled before steps; targeted retry job `159986740404` remains queued and is not counted as a pass.
 - Static review: all external Actions are SHA-pinned; write permissions are isolated to the release publish job.
 - Original Windows sample (run 51620539849): 175 entries; Python.NET/clr_loader notices were missing.
 - Corrected Windows archive (run 51644083192, artifact 17791748536): 176 entries; `FluxusLima/licenses/THIRD_PARTY_NOTICES.txt` is present (3,468 bytes; SHA-256 `E62128410F13A1563042CCBA38F0FDF5449C39C590444EE7D71D919786042BE2`) and contains the exact MIT texts for Python.NET 3.2.1 and clr_loader 0.3.1. The Windows build script validates those exact installed versions and verifies the copied file hash before packaging.
@@ -61,10 +61,10 @@ A green application test suite alone does not establish that dependency advisori
 
 ### Evidence update — Windows archive and PyInstaller licensing
 
-- Desktop run [51647607213](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607213): Windows build and ZIP package completed successfully on code checkpoint `d859e6ce966c8e94346c0453d868ca3a697dc408`; macOS job remains queued.
+- Desktop run [51647607213](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607213): Windows and macOS build/package jobs completed successfully on code checkpoint `d859e6ce966c8e94346c0453d868ca3a697dc408`; both final archives were downloaded and inspected.
 - Artifact 17793342763 was downloaded and the nested `FluxusLima-windows-x64.zip` inspected: 178 entries. All three required license files are present: Windows notices (48,325 bytes), Microsoft WebView2 license (1,514 bytes), and PyInstaller COPYING (33,252 bytes). The PyInstaller file contains Bootloader Exception and Apache License text.
 - The Windows bundle retained Bottle, PyWebView and vendored importlib_metadata license files. The build script pins CPython 3.12.10, pins selected package versions, confirms one `libffi-8.dll`, copies the notice files and checks source/destination hashes; the ZIP workflow rechecks final paths/content.
-- Browser E2E [51647607292](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607292) — success. CI [51647607283](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607283) remains in progress/queued across platform jobs. Supply chain [51647613319](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647613319): Node audit, Python all-extras audit and Gitleaks passed; Windows desktop SBOM/audit is in progress; macOS desktop SBOM/audit remains queued.
+- Browser E2E [51647607292](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607292) — success. CI [51647607283](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607283): Linux/Windows jobs success; targeted macOS Python retry `159986740404` remains queued. Supply chain [51647613319](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647613319): Python all-extras SBOM/audit, Node audit, Gitleaks, Windows desktop SBOM/audit and macOS desktop SBOM/audit all succeeded. The macOS desktop audit found 19 components and 0 known vulnerabilities.
 
 ### Evidence update — macOS archive and targeted CI retries
 
@@ -73,11 +73,18 @@ A green application test suite alone does not establish that dependency advisori
 - The archive also retains the PyWebView 6.2.1, Bottle 0.13.5 and vendored importlib_metadata 8.7.1 license files. The app includes WebView2 redistributable files, CPython extension modules and OpenSSL dylibs. A clean-macOS `otool`/link-map review, full frozen-module/hook inventory and system-library provenance remain open.
 - Browser E2E [51647607292](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607292) — success. CI [51647607283](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607283): Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo passed; the first macOS Python job was cancelled before execution. Its targeted retry is queued as job `159986740404`. Supply chain [51647613319](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647613319): Node audit, Python all-extras audit/SBOM, Gitleaks and Windows desktop SBOM/audit passed; the first macOS SBOM job was cancelled and its targeted retry is queued as job `159986744655`.
 
+### Evidence update — macOS desktop SBOM and native binary inspection
+
+- Supply-chain run [51647613319](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647613319), Mac job `159987583814`: completed success. Artifact `17835823632` (`fluxus-lima-desktop-supply-chain-macOS-6490cb56134775942ef69a43d9dc973f9fffbf2f`) was downloaded and inspected. CycloneDX 1.6 SBOM lists **19 components**; macOS `pip-audit` report lists 19 dependencies and every `vulns` array is empty (**0 known vulnerabilities**). Component list includes PyInstaller 6.22.3, pyinstaller-hooks-contrib 2026.11, PyObjC 13.1 package set and PyWebView 6.2.1.
+- The fresh Mac application archive `17792614996` was statically inspected at the Mach-O level using `llvm-objdump`: 66 native binaries parsed without errors; all are arm64, all declare minimum macOS 11.0, and 57/9 declare SDK 12.1/27.2 respectively. Load commands show bundled OpenSSL/Python rpath dependencies and OS-provided AppKit, ApplicationServices, Carbon, CoreFoundation, CoreServices, Foundation, SystemConfiguration, WebKit, libSystem, libbz2, libedit, libffi, libobjc and libz. No x86_64 slice was found. Exact findings and boundaries are recorded in `docs/DESKTOP_BUNDLE_INVENTORY_RU.md`.
+- This static inspection narrows the macOS linkage uncertainty but does not establish a full link map, statically linked liblzma/SQLite provenance, runtime behavior on a clean Mac, signing/notarization or complete frozen-module/runtime-hook licensing.
+- Main Python CI matrix run [51647607283](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51647607283): Linux Python 3.11–3.14, Windows Python 3.12 and Windows sales demo passed; targeted Mac Python retry `159986740404` remains queued.
+
 ## Acceptance criteria
 
 - [x] Python all-extras dependency audit and policy completed; 72 dependencies, 0 known advisories.
 - [x] Windows desktop dependency audit completed; 18 dependencies, 0 known advisories; Windows SBOM generated.
-- [ ] macOS desktop SBOM and dependency audit completed on macOS runner.
+- [x] macOS desktop SBOM and dependency audit completed on macOS runner; artifact 17835823632 contains 19-component SBOM and 19-package audit with 0 known vulnerabilities.
 - [x] Node dependency audit completed; 5 dependencies, 0 advisories across all reported severity levels in this run.
 - [x] All external GitHub Action references in five workflows use full commit SHAs.
 - [x] Workflow permissions reviewed; audit and secret scan use read-only permissions.
@@ -100,6 +107,6 @@ A green application test suite alone does not establish that dependency advisori
 - Desktop bundles — Windows and macOS success; corrected archives inspected: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51644083192
 - Previous Windows sample: https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51620539849
 
-**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; targeted macOS Python CI and macOS desktop SBOM/audit reruns remain queued. Selected notices, Microsoft WebView2 license and full PyInstaller COPYING are verified in fresh Windows and macOS artifacts. Full native/runtime, PYZ/frozen-module, hook provenance, macOS dynamic-linkage and Windows system-runtime license inventory is incomplete; no legal sign-off is provided.
+**Known limitations:** no committed package-lock.json; historical Actions log archives are not scanned; targeted macOS Python CI remains queued. Selected notices, Microsoft WebView2 license and full PyInstaller COPYING are verified in fresh Windows and macOS artifacts; macOS desktop SBOM/audit passed (19 components, 0 known vulnerabilities). Full native/runtime, PYZ/frozen-module, hook provenance, static-linked macOS component provenance and Windows system-runtime license inventory is incomplete; the Mac archive is arm64-only; no legal sign-off is provided.
 
-**Reviewer decision:** the narrow Windows notice fix is verified in the uploaded archive. Keep P1.5 open for the full archive inventory, queued macOS CI/SBOM, historical log coverage and Node dependency lockfile.
+**Reviewer decision:** selected archive notices and OS-specific desktop dependency audits are verified for Windows and macOS. Keep P1.5 open for full bundled-component/frozen-module/hook provenance, clean-device checks, macOS Python CI, historical log coverage and Node dependency lockfile.
