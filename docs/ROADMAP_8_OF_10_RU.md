@@ -298,3 +298,14 @@ This closes the immediate CI source-directory/hash-comparison sub-checkpoint. It
 On the same SHA, CI [run 51837831552](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831552) and Browser E2E [run 51837831545](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831545) succeeded. Supply-chain [run 51837831689](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51837831689) was still queued at the last status check and is not counted as passed.
 
 **P1.5 remains open.** Continue with exact SDK/REDIST provenance and licensing, then the remaining native/PYZ/runtime-hook and macOS static-link provenance, historical Actions log coverage, and Node lockfile. No six-dimension quality score is changed by this checkpoint.
+
+
+## Preliminary Microsoft REDIST filename cross-check — 25.12.2026
+
+A comparison of the 42 API-set DLL filenames in the inspected Windows archive against Microsoft's currently published x64 UCRT REDIST list (the page says it was updated 2024-10-21) found **38 listed names and 4 names not present in that online list**: `api-ms-win-core-fibers-l1-1-0.dll`, `api-ms-win-core-fibers-l1-1-1.dll`, `api-ms-win-core-kernel32-legacy-l1-1-1.dll`, and `api-ms-win-core-sysinfo-l1-2-0.dll`. The bundled `ucrtbase.dll` filename is present in the published x64 UCRT list. Microsoft's SDK license terms make redistribution subject to the applicable REDIST list and license conditions.
+
+This is a **preliminary filename-only cross-check**, not a legal conclusion: the public list predates the identified SDK/DevKit version. The exact SDK 10.0.26100.1742 installer/package contents and applicable version-specific `Redist.txt`/license terms still need to be obtained and checked, especially for the four exceptions. Do not remove or approve any DLL based on this comparison alone.
+
+References: [Microsoft Windows SDK REDIST list](https://learn.microsoft.com/en-us/legal/windows-sdk/redist), [Windows SDK license terms](https://learn.microsoft.com/en-us/legal/windows-sdk/license), and [UCRT deployment guidance](https://learn.microsoft.com/en-us/cpp/porting/upgrade-your-code-to-the-universal-crt).
+
+**P1.5 remains open.** The next subtask is to inspect the exact SDK 10.0.26100.1742 package and its own redistribution metadata, then decide the compliant packaging strategy. No product files were changed by this audit.
