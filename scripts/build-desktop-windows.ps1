@@ -175,7 +175,7 @@ $sourceRoots = @(
     (Join-Path $env:WINDIR "System32"),
     (Join-Path $env:WINDIR "SysWOW64"),
     $pythonRoot,
-    (Join-Path $env:ProgramFiles(x86) "Windows Kits/10/Redist")
+    (Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/Redist")
 )
 foreach ($root in $sourceRoots) {
     if (Test-Path -LiteralPath $root -PathType Container) {
