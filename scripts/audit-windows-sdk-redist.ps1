@@ -117,7 +117,7 @@ try {
     if (Test-Path -LiteralPath $isolatedSdkRoot) {
         Remove-Item -LiteralPath $isolatedSdkRoot -Recurse -Force
     }
-    $arguments = @("/installpath", $isolatedSdkRoot, "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", $setupLog)
+    $arguments = @("/installpath", ('"' + $isolatedSdkRoot + '"'), "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", ('"' + $setupLog + '"'))
     $process = Start-Process -FilePath $installerPath -ArgumentList $arguments -PassThru -Wait
     $report.SetupExitCode = $process.ExitCode
     if (Test-Path -LiteralPath $setupLog -PathType Leaf) {
