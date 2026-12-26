@@ -36,14 +36,27 @@ $installerPath = Join-Path $workRoot "winsdksetup.exe"
 $setupLog = Join-Path $workRoot "winsdksetup.log"
 
 try {
-    # Use the runtime inventory in the audited Windows artifact as the comparison baseline.
-    $outerZip = Get-ChildItem -LiteralPath $BundleRoot -Filter "*.zip" -File | Select-Object -First 1
-    if (-not $outerZip) { throw "Downloaded Windows workflow artifact ZIP was not found." }
+    # download-artifact expands the outer Actions artifact container, leaving the
+    # actual product ZIP in BundleRoot. Support both that layout and a raw outer ZIP.
+    $innerZip = Get-ChildItem -LiteralPath $BundleRoot -Filter "FluxusLima-windows-x64.zip" -File -Recurse | Select-Object -First 1
+    if (-not $innerZip) {
+        $outerZip = Get-ChildItem -LiteralPath $BundleRoot -Filter "*.zip" -File | Select-Object -First 1
+        if (-not $outerZip) { throw "Downloaded Windows workflow artifact did not contain a ZIP file." }
+        $outerExtract = Join-Path $workRoot "outer"
+        Expand-Archive -LiteralPath $outerZip.FullName -DestinationPath $outerExtract -Force
+        $innerZip = Get-ChildItem -LiteralPath $outerExtract -Filter "FluxusLima-windows-x64.zip" -File -Recurse | Select-Object -First 1
+    }
+    if (-not $innerZip) { throw "FluxusLima-windows-x64.zip was not found in the downloaded artifact." }
 
-    $outerExtract = Join-Path $workRoot "outer"
-    Expand-Archive -LiteralPath $outerZip.FullName -DestinationPath $outerExtract -Force
-    $innerZip = Get-ChildItem -LiteralPath $outerExtract -Filter "*.zip" -File -Recurse | Select-Object -First 1
-    if (-not $innerZip) { throw "Nested Fluxus Windows archive was not found in the workflow artifact." }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zipCheck = [System.IO.Compression.ZipFile]::OpenRead($innerZip.FullName)
+    try {
+        $hasInventory = $zipCheck.Entries.FullName -contains "FluxusLima/metadata/windows-runtime-inventory.json"
+    }
+    finally {
+        $zipCheck.Dispose()
+    }
+    if (-not $hasInventory) { throw "The product ZIP does not contain the expected runtime inventory path." }
 
     $innerExtract = Join-Path $workRoot "bundle"
     Expand-Archive -LiteralPath $innerZip.FullName -DestinationPath $innerExtract -Force
