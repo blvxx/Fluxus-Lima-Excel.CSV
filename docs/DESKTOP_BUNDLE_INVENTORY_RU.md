@@ -501,3 +501,45 @@ Official references:
 **Important limitation:** this is a filename comparison against the currently published online list, not yet a definitive license determination for SDK 10.0.26100.1742. The exact SDK installation's version-specific `Redist.txt` (if present/applicable), SDK license payload, and any separate terms governing these four files have not yet been obtained and reviewed. The online page's 2024 update date predates the SDK/DevKit version identified by Adoptium. Therefore the four names are **unresolved licensing exceptions**, not a conclusion that redistribution is prohibited or permitted.
 
 **Release decision:** do not approve the current 42-file app-local API-set payload for redistribution yet. Obtain the exact SDK 10.0.26100.1742 installer/package contents and its applicable REDIST/license files; verify whether the four exceptions are included in a version-specific redistribution grant or otherwise covered. Do not delete or replace any of the four files until the build/runtime dependency and clean Windows behavior are tested.
+
+
+## Exact Windows SDK UCRT payload and REDIST review — 26.12.2026
+
+**Exact source package:** Windows SDK for Windows 11 10.0.26100.1742, released September 2024. Microsoft archive entry: https://learn.microsoft.com/en-us/windows/apps/windows-sdk/downloads-archive. Adoptium's reproducible Windows ReDist DevKit guide identifies the same SDK version and UCRT Redist tree.
+
+**Audit workflow:** [Windows SDK REDIST audit run 51902359523](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51902359523), job 160468536943 — success.  
+**Audit code checkpoint:** aca0b68094a295cb7b2ca7b7c609de6b0c27b7bf.  
+**Audit artifact:** [windows-sdk-redist-audit, artifact 17894715404](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51902359523/artifacts/17894715404), digest sha256:81a9ab82000f066ce0677ad663ece42373b650ff2d4c6efd9ddbce67e6636f97.
+
+### Exact binary provenance — confirmed
+
+The Microsoft bootstrapper was downloaded from the SDK archive's installer URL and verified:
+- ProductVersion/FileVersion: 10.1.26100.1742
+- Authenticode: Valid, signer Microsoft Corporation
+- Bootstrapper SHA-256: A8E6B6CC2DCEC9FDD4C35553A4CBF288C9CE5E4761D7A2762F06A3A95F1E530D
+
+A full offline layout was downloaded without installing or changing the runner's existing Visual Studio/SDK: 291 files, 93 MSI packages, 195 CABs, total 1,139,753,059 bytes. The SDK's Universal CRT Redistributable-x86_en-us.msi was verified by SHA-256 1D79F5C134FD2A802D79459F7AC4D84DC40E6DB48C8C3CAE7175E595838C9BDB and administratively extracted (msiexec /a, exit code 0; no feature installation). Its extracted tree contains the official UCRT path Windows Kits/10/Redist/10.0.26100.0/ucrt/DLLs/x64.
+
+The direct comparison between that extracted SDK payload and the Windows bundle produced:
+- Expected files: **43** (one ucrtbase.dll + 42 API-set DLLs).
+- Exact SHA-256 matches: **43/43**.
+- Hash mismatches: **0**.
+- Missing source files: **0**.
+- ProductVersion for every matched file: 10.0.26100.1742.
+
+This closes the source-provenance question for the current bundle: the DLLs staged in the hosted Temurin JDK directory and collected by PyInstaller are byte-identical to the files in Microsoft's SDK 10.0.26100.1742 UCRT Redistributable MSI. The exact x64 ucrtbase.dll hash remains 2E5FB14B7BF8540278F3614A12F0226E56A7CC9E64B81CBD976C6FCF2F71CBFB.
+
+### Redistribution review — four API-set files remain unapproved
+
+The extracted SDK offline layout and the three administratively extracted MSI package trees did not contain a separate Redist.txt or license/notice text file. Microsoft's published Windows SDK license terms say distributable object code is the code listed in REDIST.TXT files / the REDIST.TXT list, and impose additional distribution requirements: https://learn.microsoft.com/en-us/legal/windows-sdk/license.
+
+The current Microsoft online SDK REDIST list states it was updated **2024-10-21** and explicitly enumerates the redistributable x64 UCRT filenames: https://learn.microsoft.com/en-us/legal/windows-sdk/redist. It includes ucrtbase.dll and **38 of the 42** API-set filenames in our bundle. It does not list these four files:
+
+1. api-ms-win-core-fibers-l1-1-0.dll
+2. api-ms-win-core-fibers-l1-1-1.dll
+3. api-ms-win-core-kernel32-legacy-l1-1-1.dll
+4. api-ms-win-core-sysinfo-l1-2-0.dll
+
+The exact SDK MSI proves these four are included in the SDK's UCRT payload and their product version/hash match the bundled files; **that fact alone does not grant redistribution rights**. The public license grant and current REDIST list do not provide an affirmative listing for those four names. This is a release/legal blocker, not a finding that the files are modified or unsafe. The other 38 API-set names and ucrtbase.dll are explicitly present in the published x64 list, subject to all conditions in the SDK license.
+
+**Decision:** mark exact source provenance as confirmed, but keep app-local runtime redistribution **not approved** until Microsoft gives written clarification or an applicable version-specific redistribution grant for the four unlisted files. Do not delete, replace or alter any DLL as part of this audit. Before any packaging change, test the actual runtime dependency set and clean Windows 10/11 launch behavior. This checkpoint does not change any of the six project readiness scores.
