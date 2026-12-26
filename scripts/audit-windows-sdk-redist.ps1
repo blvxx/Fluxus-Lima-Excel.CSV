@@ -10,21 +10,25 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $report = [ordered]@{
-    SchemaVersion = 1
+    SchemaVersion = 2
     GeneratedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
     SdkInstallerUrl = "https://go.microsoft.com/fwlink/?linkid=2286561"
     SdkInstaller = $null
-    SetupExitCode = $null
-    SdkRoot = $null
-    SdkRedistPath = $null
-    LicenseDirectory = $null
+    LayoutExitCode = $null
+    LayoutPath = $null
+    LayoutFileCount = 0
+    LayoutTotalBytes = 0
+    MsiPackages = @()
+    CabinetFiles = @()
+    CabinetMatches = @()
     RedistTxtFiles = @()
     LicenseFiles = @()
     ExpectedBundleFiles = @()
+    SdkPayloadCandidates = @()
     RedistFilesFound = 0
     ExactHashMatches = 0
     HashMismatches = @()
-    MissingFromSdkRedist = @()
+    MissingFromSdkPayload = @()
     LicenseDocumentMentions = @()
     Errors = @()
 }
@@ -34,11 +38,12 @@ $workRoot = Join-Path $env:RUNNER_TEMP "fluxus-sdk-1742-audit"
 New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
 $installerPath = Join-Path $workRoot "winsdksetup.exe"
 $setupLog = Join-Path $workRoot "winsdksetup.log"
-$isolatedSdkRoot = Join-Path $env:RUNNER_TEMP "windows-sdk-10.0.26100.1742"
+$layoutPath = Join-Path $workRoot "layout1742"
+$extractRoot = Join-Path $workRoot "extracted-payload"
 
 try {
-    # download-artifact expands the outer Actions artifact container, leaving the
-    # actual product ZIP in BundleRoot. Support both that layout and a raw outer ZIP.
+    # actions/download-artifact expands the outer Actions container. The product ZIP
+    # remains inside BundleRoot. Accept a raw outer ZIP as a fallback.
     $innerZip = Get-ChildItem -LiteralPath $BundleRoot -Filter "FluxusLima-windows-x64.zip" -File -Recurse | Select-Object -First 1
     if (-not $innerZip) {
         $outerZip = Get-ChildItem -LiteralPath $BundleRoot -Filter "*.zip" -File | Select-Object -First 1
@@ -89,9 +94,11 @@ try {
             SHA256 = $item.BundleSHA256
         }
     }
-    $report.ExpectedBundleFiles = @($expected | Sort-Object Name)
+    $expected = @($expected | Sort-Object Name)
+    $report.ExpectedBundleFiles = $expected
 
-    # Download the exact SDK installer referenced by Adoptium's reproducible DevKit guide.
+    # Download the version-specific Microsoft bootstrapper identified by the
+    # official SDK archive and Adoptium's reproducible DevKit instructions.
     Invoke-WebRequest -Uri $report.SdkInstallerUrl -OutFile $installerPath -MaximumRedirection 10
     $signature = Get-AuthenticodeSignature -FilePath $installerPath
     $installerInfo = (Get-Item -LiteralPath $installerPath).VersionInfo
@@ -109,62 +116,101 @@ try {
         $report.SdkInstaller.SignerSubject -notmatch "Microsoft Corporation") {
         throw "The downloaded Windows SDK installer does not have a valid Microsoft Corporation Authenticode signature."
     }
-
-    # Install into a fresh runner-temporary SDK root so a newer SDK preinstalled
-    # in the hosted runner cannot silently supply serviced UCRT binaries instead.
-    $sdkParent = Split-Path -Parent $isolatedSdkRoot
-    New-Item -ItemType Directory -Force -Path $sdkParent | Out-Null
-    if (Test-Path -LiteralPath $isolatedSdkRoot) {
-        Remove-Item -LiteralPath $isolatedSdkRoot -Recurse -Force
+    if ($report.SdkInstaller.ProductVersion -ne "10.1.26100.1742") {
+        throw "The downloaded bootstrapper product version is not 10.1.26100.1742."
     }
-    $arguments = @("/installpath", $isolatedSdkRoot, "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", $setupLog)
+
+    # Download an offline layout instead of installing. The hosted runner includes
+    # Visual Studio and a newer SDK, which would otherwise mask the exact payload.
+    if (Test-Path -LiteralPath $layoutPath) {
+        Remove-Item -LiteralPath $layoutPath -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $layoutPath | Out-Null
+    $arguments = @("/layout", $layoutPath, "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", $setupLog)
     $process = Start-Process -FilePath $installerPath -ArgumentList $arguments -PassThru -Wait
-    $report.SetupExitCode = $process.ExitCode
+    $report.LayoutExitCode = $process.ExitCode
     if (Test-Path -LiteralPath $setupLog -PathType Leaf) {
         Copy-Item -LiteralPath $setupLog -Destination (Join-Path $ReportDirectory "winsdksetup.log") -Force
-        $report | Out-Null
     }
     if ($process.ExitCode -notin @(0, 3010)) {
-        throw "Windows SDK installer returned exit code $($process.ExitCode). See $setupLog."
+        throw "Windows SDK layout download returned exit code $($process.ExitCode). See winsdksetup.log in the report artifact."
+    }
+    if (-not (Test-Path -LiteralPath $layoutPath -PathType Container)) {
+        throw "Windows SDK layout directory was not created."
     }
 
-    $kitsRoot = $isolatedSdkRoot
-    $redistPath = Join-Path $kitsRoot "Redist\10.0.26100.0\ucrt\DLLs\x64"
-    $licenseRoot = Join-Path $kitsRoot "Licenses\10.0.26100.0"
+    $layoutFiles = @(Get-ChildItem -LiteralPath $layoutPath -File -Recurse)
+    $report.LayoutFileCount = $layoutFiles.Count
+    $report.LayoutTotalBytes = [long](($layoutFiles | Measure-Object -Property Length -Sum).Sum)
+    $report.LayoutPath = $layoutPath
 
-    $deadline = (Get-Date).AddMinutes(15)
-    while (-not (Test-Path -LiteralPath $redistPath -PathType Container) -and (Get-Date) -lt $deadline) {
-        Start-Sleep -Seconds 10
-    }
-    if (-not (Test-Path -LiteralPath $redistPath -PathType Container)) {
-        throw "Expected SDK UCRT Redist directory was not installed: $redistPath"
-    }
-    $report.SdkRoot = $kitsRoot
-    $report.SdkRedistPath = $redistPath
-    $report.LicenseDirectory = $licenseRoot
+    $report.MsiPackages = @($layoutFiles | Where-Object { $_.Extension -ieq ".msi" } | ForEach-Object {
+        [pscustomobject]@{
+            Name = $_.Name
+            RelativePath = $_.FullName.Substring($layoutPath.Length).TrimStart("\")
+            SizeBytes = $_.Length
+            SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+        }
+    })
+    $cabFiles = @($layoutFiles | Where-Object { $_.Extension -ieq ".cab" })
+    $report.CabinetFiles = @($cabFiles | ForEach-Object {
+        [pscustomobject]@{
+            Name = $_.Name
+            RelativePath = $_.FullName.Substring($layoutPath.Length).TrimStart("\")
+            SizeBytes = $_.Length
+        }
+    })
 
-    $redistTxt = @(Get-ChildItem -LiteralPath $kitsRoot -Filter "Redist.txt" -File -Recurse -ErrorAction SilentlyContinue)
+    New-Item -ItemType Directory -Force -Path $extractRoot | Out-Null
+    $expandExe = Join-Path $env:SystemRoot "System32\expand.exe"
+    $expectedNames = @($expected | ForEach-Object { $_.Name })
+    foreach ($cab in $cabFiles) {
+        $listing = & $expandExe -D $cab.FullName 2>$null
+        if ($LASTEXITCODE -ne 0) { continue }
+
+        $listingText = $listing -join [Environment]::NewLine
+        $cabMatches = @()
+        foreach ($item in $expected) {
+            if ($listingText -match [regex]::Escape($item.Name)) {
+                $cabMatches += $item.Name
+            }
+        }
+        if ($cabMatches.Count -eq 0) { continue }
+
+        $destination = Join-Path $extractRoot ([IO.Path]::GetFileNameWithoutExtension($cab.Name))
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        foreach ($name in ($cabMatches | Sort-Object -Unique)) {
+            & $expandExe $cab.FullName "-F:$name" $destination 2>&1 | Out-Null
+        }
+        $report.CabinetMatches += [pscustomobject]@{
+            Name = $cab.Name
+            RelativePath = $cab.FullName.Substring($layoutPath.Length).TrimStart("\")
+            MatchingExpectedFiles = @($cabMatches | Sort-Object -Unique)
+        }
+    }
+
+    $redistTxt = @(Get-ChildItem -LiteralPath $layoutPath -Filter "Redist.txt" -File -Recurse -ErrorAction SilentlyContinue)
     $redistArchiveRoot = Join-Path $ReportDirectory "SDK-RedistMetadata"
     New-Item -ItemType Directory -Force -Path $redistArchiveRoot | Out-Null
     $report.RedistTxtFiles = @($redistTxt | ForEach-Object {
         $destination = Join-Path $redistArchiveRoot $_.Name
         Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
         [pscustomobject]@{
-            Path = $_.FullName
+            RelativePath = $_.FullName.Substring($layoutPath.Length).TrimStart("\")
             ReportCopy = $destination
             SizeBytes = $_.Length
             SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         }
     })
 
-    $licenseFiles = @()
-    if (Test-Path -LiteralPath $licenseRoot -PathType Container) {
-        $licenseFiles = @(Get-ChildItem -LiteralPath $licenseRoot -File -Recurse -ErrorAction SilentlyContinue)
-    }
+    $licenseFiles = @(Get-ChildItem -LiteralPath $layoutPath -File -Recurse | Where-Object {
+        $_.Extension -in @(".rtf", ".txt", ".html", ".htm", ".md") -and
+        ($_.Name -match "license|licence|notice|redist")
+    })
     $licenseArchiveRoot = Join-Path $ReportDirectory "SDK-LicenseFiles"
     New-Item -ItemType Directory -Force -Path $licenseArchiveRoot | Out-Null
     $report.LicenseFiles = @($licenseFiles | ForEach-Object {
-        $relative = $_.FullName.Substring($licenseRoot.Length).TrimStart("\")
+        $relative = $_.FullName.Substring($layoutPath.Length).TrimStart("\")
         $destination = Join-Path $licenseArchiveRoot $relative
         $destinationParent = Split-Path -Parent $destination
         New-Item -ItemType Directory -Force -Path $destinationParent | Out-Null
@@ -178,70 +224,105 @@ try {
         }
     })
 
-    $licenseDocuments = @($redistTxt)
-    $licenseDocuments += @($licenseFiles | Where-Object { $_.Extension -in @(".txt", ".rtf", ".html", ".htm", ".md") })
-
-    $sdkDlls = @(Get-ChildItem -LiteralPath $redistPath -Filter "*.dll" -File)
-    $report.RedistFilesFound = $sdkDlls.Count
+    $payloadRoots = @($layoutPath, $extractRoot)
+    $comparisonRoot = Join-Path $ReportDirectory "SDK-PayloadCandidates"
+    New-Item -ItemType Directory -Force -Path $comparisonRoot | Out-Null
+    $licenseDocuments = @($redistTxt) + @($licenseFiles)
 
     foreach ($item in $expected) {
-        $source = Join-Path $redistPath $item.Name
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-            $report.MissingFromSdkRedist += $item.Name
-            continue
+        $candidates = @()
+        foreach ($root in $payloadRoots) {
+            $candidates += @(Get-ChildItem -LiteralPath $root -Filter $item.Name -File -Recurse -ErrorAction SilentlyContinue)
+        }
+        $candidateResults = @()
+        foreach ($candidate in $candidates) {
+            $actualHash = (Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA256).Hash
+            $fileInfo = (Get-Item -LiteralPath $candidate.FullName).VersionInfo
+            $actualVersion = $fileInfo.ProductVersion
+            $exact = $actualHash -eq $item.SHA256
+            if ($exact) {
+                $candidateDestination = Join-Path $comparisonRoot $item.Name
+                Copy-Item -LiteralPath $candidate.FullName -Destination $candidateDestination -Force
+            }
+            $candidateResults += [pscustomobject]@{
+                Path = $candidate.FullName
+                RelativePath = if ($candidate.FullName.StartsWith($layoutPath, [StringComparison]::OrdinalIgnoreCase)) {
+                    $candidate.FullName.Substring($layoutPath.Length).TrimStart("\")
+                } elseif ($candidate.FullName.StartsWith($extractRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                    "EXTRACTED\" + $candidate.FullName.Substring($extractRoot.Length).TrimStart("\")
+                } else { $candidate.FullName }
+                ProductVersion = $actualVersion
+                SHA256 = $actualHash
+                MatchesBundledCopy = $exact
+            }
         }
 
-        $actualHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
-        $fileInfo = (Get-Item -LiteralPath $source).VersionInfo
-        $actualVersion = $fileInfo.ProductVersion
-        $match = $actualHash -eq $item.SHA256
-        if ($match) { $report.ExactHashMatches++ }
-        else {
+        $hasExact = [bool](@($candidateResults | Where-Object { $_.MatchesBundledCopy }).Count -gt 0)
+        if ($hasExact) {
+            $report.ExactHashMatches++
+        } elseif ($candidateResults.Count -gt 0) {
             $report.HashMismatches += [pscustomobject]@{
                 Name = $item.Name
                 ExpectedSHA256 = $item.SHA256
-                ActualSHA256 = $actualHash
-                ExpectedProductVersion = $item.ProductVersion
-                ActualProductVersion = $actualVersion
+                Candidates = $candidateResults
             }
+        } else {
+            $report.MissingFromSdkPayload += $item.Name
         }
 
         $mentions = @()
         foreach ($document in $licenseDocuments) {
-            $text = Get-Content -LiteralPath $document.FullName -Raw -ErrorAction SilentlyContinue
-            if ($text -and $text -match [regex]::Escape($item.Name)) { $mentions += $document.FullName }
+            $docText = Get-Content -LiteralPath $document.FullName -Raw -ErrorAction SilentlyContinue
+            if ($docText -and $docText -match [regex]::Escape($item.Name)) {
+                $mentions += $document.FullName
+            }
         }
         $report.LicenseDocumentMentions += [pscustomobject]@{
             Name = $item.Name
             MentionedInInstalledLicenseDocuments = ($mentions.Count -gt 0)
             Documents = $mentions
         }
+
+        if ($candidateResults.Count -gt 0) {
+            $report.SdkPayloadCandidates += [pscustomobject]@{
+                Name = $item.Name
+                CandidateFiles = $candidateResults
+            }
+        }
     }
 
+    $report.RedistFilesFound = @($report.SdkPayloadCandidates | Where-Object { $_.Name -match "\.dll$" }).Count
     $summary = @"
-# Windows SDK 10.0.26100.1742 UCRT audit
+# Windows SDK 10.0.26100.1742 offline-layout audit
 
 - Installer file version: $($report.SdkInstaller.FileVersion)
 - Installer product version: $($report.SdkInstaller.ProductVersion)
 - Authenticode: $($report.SdkInstaller.SignatureStatus) — $($report.SdkInstaller.SignerSubject)
-- SDK installer exit code: $($report.SetupExitCode)
-- UCRT x64 Redist files found: $($report.RedistFilesFound)
+- Layout exit code: $($report.LayoutExitCode)
+- Layout files: $($report.LayoutFileCount)
+- Layout size (bytes): $($report.LayoutTotalBytes)
+- MSI packages: $(@($report.MsiPackages).Count)
+- CAB files: $(@($report.CabinetFiles).Count)
+- CABs containing expected DLLs: $(@($report.CabinetMatches).Count)
 - Expected bundled files: $(@($expected).Count)
 - Exact SHA-256 matches: $($report.ExactHashMatches)
-- Missing files: $(@($report.MissingFromSdkRedist).Count)
-- Hash mismatches: $(@($report.HashMismatches).Count)
-- Installed REDIST.TXT files: $(@($report.RedistTxtFiles).Count)
-- SDK license files: $(@($report.LicenseFiles).Count)
+- Files with candidates but no exact match: $(@($report.HashMismatches).Count)
+- Files missing from the SDK layout payload: $(@($report.MissingFromSdkPayload).Count)
+- REDIST.TXT files: $(@($report.RedistTxtFiles).Count)
+- License/notice files: $(@($report.LicenseFiles).Count)
 
-The full JSON report contains each filename, SHA-256 comparison, SDK file version, license/REDIST document hashes, and per-file text-mention results.
+The full JSON report contains per-file hashes, versions, candidate paths and document-mention checks. Extracted exact-match payload candidates and SDK license/REDIST documents are retained beside the report.
 "@
     Set-Content -LiteralPath (Join-Path $ReportDirectory "windows-sdk-ucrt-audit.md") -Value $summary -Encoding utf8
 }
 catch {
     $report.Errors += $_.Exception.Message
+    if (Test-Path -LiteralPath $setupLog -PathType Leaf) {
+        Copy-Item -LiteralPath $setupLog -Destination (Join-Path $ReportDirectory "winsdksetup.log") -Force
+    }
     Set-Content -LiteralPath (Join-Path $ReportDirectory "windows-sdk-ucrt-audit-error.txt") -Value $_.Exception.ToString() -Encoding utf8
     throw
 }
 finally {
-    $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $ReportDirectory "windows-sdk-ucrt-audit.json") -Encoding utf8
+    $report | ConvertTo-Json -Depth 14 | Set-Content -LiteralPath (Join-Path $ReportDirectory "windows-sdk-ucrt-audit.json") -Encoding utf8
 }
