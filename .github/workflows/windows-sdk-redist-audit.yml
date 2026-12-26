@@ -1,0 +1,47 @@
+name: Windows SDK REDIST audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-sdk-redist-audit.yml"
+      - "scripts/audit-windows-sdk-redist.ps1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  audit:
+    name: Windows SDK 10.0.26100.1742 UCRT audit
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Download audited Windows bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: fluxus-lima-Windows
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: blvxx/Fluxus-Lima-Excel.CSV
+          run-id: 51837831566
+          path: ${{ runner.temp }}/fluxus-lima-baseline
+
+      - name: Download and inspect Windows SDK 10.0.26100.1742
+        shell: pwsh
+        run: |
+          ./scripts/audit-windows-sdk-redist.ps1 -BundleRoot "${{ runner.temp }}/fluxus-lima-baseline" -ReportDirectory "${{ runner.temp }}/fluxus-sdk-redist-report"
+
+      - name: Upload SDK licensing and hash audit report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: windows-sdk-redist-audit
+          path: ${{ runner.temp }}/fluxus-sdk-redist-report
+          if-no-files-found: warn
+          retention-days: 14
