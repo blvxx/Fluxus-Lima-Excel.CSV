@@ -34,6 +34,7 @@ $workRoot = Join-Path $env:RUNNER_TEMP "fluxus-sdk-1742-audit"
 New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
 $installerPath = Join-Path $workRoot "winsdksetup.exe"
 $setupLog = Join-Path $workRoot "winsdksetup.log"
+$isolatedSdkRoot = Join-Path $workRoot "isolated-sdk\Windows Kits\10"
 
 try {
     # download-artifact expands the outer Actions artifact container, leaving the
@@ -109,16 +110,25 @@ try {
         throw "The downloaded Windows SDK installer does not have a valid Microsoft Corporation Authenticode signature."
     }
 
-    # Installation happens only on this disposable GitHub-hosted Windows runner.
-    $arguments = @("/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", $setupLog)
+    # Install into a fresh runner-temporary SDK root so a newer SDK preinstalled
+    # in the hosted runner cannot silently supply serviced UCRT binaries instead.
+    $sdkParent = Split-Path -Parent $isolatedSdkRoot
+    New-Item -ItemType Directory -Force -Path $sdkParent | Out-Null
+    if (Test-Path -LiteralPath $isolatedSdkRoot) {
+        Remove-Item -LiteralPath $isolatedSdkRoot -Recurse -Force
+    }
+    $arguments = @("/installpath", $isolatedSdkRoot, "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", $setupLog)
     $process = Start-Process -FilePath $installerPath -ArgumentList $arguments -PassThru -Wait
     $report.SetupExitCode = $process.ExitCode
+    if (Test-Path -LiteralPath $setupLog -PathType Leaf) {
+        Copy-Item -LiteralPath $setupLog -Destination (Join-Path $ReportDirectory "winsdksetup.log") -Force
+        $report | Out-Null
+    }
     if ($process.ExitCode -notin @(0, 3010)) {
         throw "Windows SDK installer returned exit code $($process.ExitCode). See $setupLog."
     }
 
-    $programFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
-    $kitsRoot = Join-Path $programFilesX86 "Windows Kits\10"
+    $kitsRoot = $isolatedSdkRoot
     $redistPath = Join-Path $kitsRoot "Redist\10.0.26100.0\ucrt\DLLs\x64"
     $licenseRoot = Join-Path $kitsRoot "Licenses\10.0.26100.0"
 
@@ -134,9 +144,14 @@ try {
     $report.LicenseDirectory = $licenseRoot
 
     $redistTxt = @(Get-ChildItem -LiteralPath $kitsRoot -Filter "Redist.txt" -File -Recurse -ErrorAction SilentlyContinue)
+    $redistArchiveRoot = Join-Path $ReportDirectory "SDK-RedistMetadata"
+    New-Item -ItemType Directory -Force -Path $redistArchiveRoot | Out-Null
     $report.RedistTxtFiles = @($redistTxt | ForEach-Object {
+        $destination = Join-Path $redistArchiveRoot $_.Name
+        Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
         [pscustomobject]@{
             Path = $_.FullName
+            ReportCopy = $destination
             SizeBytes = $_.Length
             SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         }
@@ -146,10 +161,18 @@ try {
     if (Test-Path -LiteralPath $licenseRoot -PathType Container) {
         $licenseFiles = @(Get-ChildItem -LiteralPath $licenseRoot -File -Recurse -ErrorAction SilentlyContinue)
     }
+    $licenseArchiveRoot = Join-Path $ReportDirectory "SDK-LicenseFiles"
+    New-Item -ItemType Directory -Force -Path $licenseArchiveRoot | Out-Null
     $report.LicenseFiles = @($licenseFiles | ForEach-Object {
+        $relative = $_.FullName.Substring($licenseRoot.Length).TrimStart("\")
+        $destination = Join-Path $licenseArchiveRoot $relative
+        $destinationParent = Split-Path -Parent $destination
+        New-Item -ItemType Directory -Force -Path $destinationParent | Out-Null
+        Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
         [pscustomobject]@{
             Name = $_.Name
-            RelativePath = $_.FullName.Substring($licenseRoot.Length).TrimStart("\")
+            RelativePath = $relative
+            ReportCopy = $destination
             SizeBytes = $_.Length
             SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         }
