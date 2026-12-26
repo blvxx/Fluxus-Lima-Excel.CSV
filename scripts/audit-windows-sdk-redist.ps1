@@ -21,6 +21,7 @@ $report = [ordered]@{
     MsiPackages = @()
     CabinetFiles = @()
     CabinetMatches = @()
+    AdministrativeExtractions = @()
     RedistTxtFiles = @()
     LicenseFiles = @()
     ExpectedBundleFiles = @()
@@ -189,7 +190,54 @@ try {
         }
     }
 
-    $redistTxt = @(Get-ChildItem -LiteralPath $layoutPath -Filter "Redist.txt" -File -Recurse -ErrorAction SilentlyContinue)
+    # Some SDK payloads are MSI packages with embedded or externally referenced
+    # cabinet streams. Extract only the CRT-related MSI packages administratively:
+    # this creates a file tree and does not install features or alter the runner SDK.
+    $crtMsiNames = @(
+        "Universal CRT Redistributable-x86_en-us.msi",
+        "Universal CRT Headers Libraries and Sources-x86_en-us.msi",
+        "Windows SDK Redistributables-x86_en-us.msi"
+    )
+    $adminExtractRoot = Join-Path $extractRoot "MSI-Administrative"
+    New-Item -ItemType Directory -Force -Path $adminExtractRoot | Out-Null
+    foreach ($msiName in $crtMsiNames) {
+        $msi = Get-ChildItem -LiteralPath $layoutPath -Filter $msiName -File -Recurse | Select-Object -First 1
+        if (-not $msi) {
+            $report.AdministrativeExtractions += [pscustomobject]@{
+                MsiName = $msiName
+                Status = "not-found"
+                ExitCode = $null
+                OutputDirectory = $null
+                LogFile = $null
+            }
+            continue
+        }
+
+        $msiOutput = Join-Path $adminExtractRoot ([IO.Path]::GetFileNameWithoutExtension($msiName))
+        $msiLog = Join-Path $workRoot (([IO.Path]::GetFileNameWithoutExtension($msiName)) + ".log")
+        New-Item -ItemType Directory -Force -Path $msiOutput | Out-Null
+        $msiArgs = @("/a", ('"' + $msi.FullName + '"'), "/qn", ('TARGETDIR="' + $msiOutput + '"'), "/l*v", ('"' + $msiLog + '"'))
+        $msiProcess = Start-Process -FilePath "msiexec.exe" -ArgumentList $msiArgs -PassThru -Wait
+        if (Test-Path -LiteralPath $msiLog -PathType Leaf) {
+            Copy-Item -LiteralPath $msiLog -Destination (Join-Path $ReportDirectory (([IO.Path]::GetFileNameWithoutExtension($msiName)) + ".log")) -Force
+        }
+        $extractedFiles = @(Get-ChildItem -LiteralPath $msiOutput -File -Recurse -ErrorAction SilentlyContinue)
+        $report.AdministrativeExtractions += [pscustomobject]@{
+            MsiName = $msiName
+            MsiSHA256 = (Get-FileHash -LiteralPath $msi.FullName -Algorithm SHA256).Hash
+            Status = if ($msiProcess.ExitCode -in @(0, 3010)) { "success" } else { "failed" }
+            ExitCode = $msiProcess.ExitCode
+            OutputDirectory = $msiOutput
+            ExtractedFileCount = $extractedFiles.Count
+            TotalBytes = [long](($extractedFiles | Measure-Object -Property Length -Sum).Sum)
+            LogFile = Join-Path $ReportDirectory (([IO.Path]::GetFileNameWithoutExtension($msiName)) + ".log")
+        }
+    }
+
+    $redistTxt = @(
+        Get-ChildItem -LiteralPath $layoutPath -Filter "Redist.txt" -File -Recurse -ErrorAction SilentlyContinue
+        Get-ChildItem -LiteralPath $extractRoot -Filter "Redist.txt" -File -Recurse -ErrorAction SilentlyContinue
+    ) | Sort-Object FullName -Unique
     $redistArchiveRoot = Join-Path $ReportDirectory "SDK-RedistMetadata"
     New-Item -ItemType Directory -Force -Path $redistArchiveRoot | Out-Null
     $report.RedistTxtFiles = @($redistTxt | ForEach-Object {
@@ -203,10 +251,13 @@ try {
         }
     })
 
-    $licenseFiles = @(Get-ChildItem -LiteralPath $layoutPath -File -Recurse | Where-Object {
+    $licenseFiles = @(
+        Get-ChildItem -LiteralPath $layoutPath -File -Recurse
+        Get-ChildItem -LiteralPath $extractRoot -File -Recurse
+    ) | Where-Object {
         $_.Extension -in @(".rtf", ".txt", ".html", ".htm", ".md") -and
         ($_.Name -match "license|licence|notice|redist")
-    })
+    } | Sort-Object FullName -Unique
     $licenseArchiveRoot = Join-Path $ReportDirectory "SDK-LicenseFiles"
     New-Item -ItemType Directory -Force -Path $licenseArchiveRoot | Out-Null
     $report.LicenseFiles = @($licenseFiles | ForEach-Object {
