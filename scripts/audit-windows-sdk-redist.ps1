@@ -34,7 +34,7 @@ $workRoot = Join-Path $env:RUNNER_TEMP "fluxus-sdk-1742-audit"
 New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
 $installerPath = Join-Path $workRoot "winsdksetup.exe"
 $setupLog = Join-Path $workRoot "winsdksetup.log"
-$isolatedSdkRoot = Join-Path $workRoot "isolated-sdk\Windows Kits\10"
+$isolatedSdkRoot = Join-Path $env:RUNNER_TEMP "windows-sdk-10.0.26100.1742"
 
 try {
     # download-artifact expands the outer Actions artifact container, leaving the
@@ -117,7 +117,7 @@ try {
     if (Test-Path -LiteralPath $isolatedSdkRoot) {
         Remove-Item -LiteralPath $isolatedSdkRoot -Recurse -Force
     }
-    $arguments = @("/installpath", ('"' + $isolatedSdkRoot + '"'), "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", ('"' + $setupLog + '"'))
+    $arguments = @("/installpath", $isolatedSdkRoot, "/features", "+", "/quiet", "/norestart", "/ceip", "off", "/log", $setupLog)
     $process = Start-Process -FilePath $installerPath -ArgumentList $arguments -PassThru -Wait
     $report.SetupExitCode = $process.ExitCode
     if (Test-Path -LiteralPath $setupLog -PathType Leaf) {
