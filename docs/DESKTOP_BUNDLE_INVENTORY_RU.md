@@ -543,3 +543,38 @@ The current Microsoft online SDK REDIST list states it was updated **2024-10-21*
 The exact SDK MSI proves these four are included in the SDK's UCRT payload and their product version/hash match the bundled files; **that fact alone does not grant redistribution rights**. The public license grant and current REDIST list do not provide an affirmative listing for those four names. This is a release/legal blocker, not a finding that the files are modified or unsafe. The other 38 API-set names and ucrtbase.dll are explicitly present in the published x64 list, subject to all conditions in the SDK license.
 
 **Decision:** mark exact source provenance as confirmed, but keep app-local runtime redistribution **not approved** until Microsoft gives written clarification or an applicable version-specific redistribution grant for the four unlisted files. Do not delete, replace or alter any DLL as part of this audit. Before any packaging change, test the actual runtime dependency set and clean Windows 10/11 launch behavior. This checkpoint does not change any of the six project readiness scores.
+
+
+## Isolated UCRT pruning smoke test — 27.12.2026
+
+**Workflow:** [Desktop bundles run 52074215058](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52074215058), Windows job 161015733492 — success.  
+**Audit artifact:** [windows-ucrt-pruning-audit, artifact 17961836238](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52074215058/artifacts/17961836238).  
+**Audit script:** scripts/audit-windows-ucrt-pruning.py.
+
+### Static PE import graph
+
+The script inspected all 61 EXE/DLL files in the newly built Windows bundle. The four unlisted API-set DLLs have exactly one importer each: _internal/ucrtbase.dll. No other bundled PE imports those four files directly. No bundled PE directly imports ucrtbase.dll.
+
+### Isolated copy experiment
+
+The test ran the baseline executable, then copied the entire bundle to a temporary directory and removed only these five files from the temporary copy:
+- _internal/ucrtbase.dll
+- _internal/api-ms-win-core-fibers-l1-1-0.dll
+- _internal/api-ms-win-core-fibers-l1-1-1.dll
+- _internal/api-ms-win-core-kernel32-legacy-l1-1-1.dll
+- _internal/api-ms-win-core-sysinfo-l1-2-0.dll
+
+Results:
+- Baseline FluxusLima.exe --version: exit 0.
+- Baseline FluxusLima.exe --help: exit 0.
+- Temporary copy without the five files, --version: exit 0.
+- Temporary copy without the five files, --help: exit 0.
+- Exactly the five expected files were removed from the temporary copy.
+- Original build bundle modified: **false**.
+- Overall diagnostic: **success**.
+
+This demonstrates that the current frozen executable can complete its command-line startup/help path on the current GitHub-hosted Windows runner without the app-local UCRT binary and the four DLLs that it imports. It is consistent with Microsoft's deployment guidance that Windows 10/11 always use the system-directory UCRT, even when an app-local copy is present: https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment.
+
+### Scope and release gate
+
+This is a focused loader/CLI smoke test, **not** a full GUI/WebView acceptance test and **not** a clean Windows 10/11 device matrix. It does not by itself authorize a release packaging change. The five files remain in the committed build configuration and release archive. Next validation should start the actual desktop process from the pruned copy, check the loopback UI endpoint, and perform clean Windows 10/11 acceptance before changing the production bundle. The audit report is retained as a CI artifact.
