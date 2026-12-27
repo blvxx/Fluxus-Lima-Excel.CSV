@@ -17,7 +17,7 @@
 
 ## Подготовка
 
-1. Получить Windows ZIP из Desktop bundles run [52088698891](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891), artifact [17967382340](https://github.com/blvxx/Fluxus-Lima/Excel.CSV/actions/runs/52088698891/artifacts/17967382340).
+1. Получить Windows ZIP из Desktop bundles run [52088698891](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891), artifact [17967382340](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967382340).
 2. Сверить SHA-256 внешнего ZIP: `7148fd4a6b7a0ac08cf650098bfbfd47dd94786fd7859829b7878fba2fcd21f3`.
 3. Распаковать внешний архив, затем вложенный `FluxusLima-windows-x64.zip` в отдельную тестовую папку.
 4. Создать новый локальный тестовый профиль Windows или использовать чистую VM без ранее установленных Python, VC++ toolchains и Fluxus Lima.
