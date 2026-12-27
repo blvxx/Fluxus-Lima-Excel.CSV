@@ -214,3 +214,18 @@ This is technical inventory, not a complete legal review. No customer/source CSV
 - On this same source SHA, Browser E2E [51774548713](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548713) and Supply chain [51774548824](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548824) succeeded; CI [51774548699](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/51774548699) and the macOS desktop job in Desktop workflow 51774548748 were still queued at the last status check.
 
 No customer/source CSV/XLSX catalogs, customer files, profiles or local SQLite history were changed.
+
+## Windows UCRT pruning evidence update — 27.12.2026
+
+Desktop workflow [52088698891](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891), Windows job 161062066972, passed the expanded audit on code checkpoint 950bfa6c4e4980d5408943420b289344b5c252d4. Artifact [17967960774](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967960774) confirms:
+- 61 PE files inspected; no import errors.
+- Four disputed API-set files are imported only by app-local ucrtbase.dll; no bundled PE directly imports ucrtbase.dll.
+- Baseline and isolated five-file-pruned copies both pass CLI checks and actual desktop startup/loopback UI HTTP 200.
+- Both processes load ucrtbase.dll from C:\Windows\System32\ucrtbase.dll.
+- The original bundle is not modified; only the expected five files are removed from the temporary copy.
+
+The production Windows artifact [17967382340](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967382340) was downloaded and checked. Its nested ZIP has 114 entries, integrity passes, and all five app-local files remain present. The production package has not been changed.
+
+**Next acceptance gate:** perform clean Windows 10 and Windows 11 installation, launch, normal workflow, data import/export, and uninstall checks using a disposable test profile and test data. Preserve existing customer files, profiles and SQLite history. Only after both OS checks pass should a separate packaging change remove the five files from a candidate build and repeat archive/hash/desktop checks.
+
+The hosted-runner result is not a clean-device matrix, does not establish legal permission, and does not close P1.5. Current-SHA macOS Python CI, macOS desktop bundle and macOS SBOM jobs remain queued at the time of this update.
