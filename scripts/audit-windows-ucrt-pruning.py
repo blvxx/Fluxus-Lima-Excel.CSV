@@ -98,7 +98,7 @@ def main() -> int:
     for path in pe_files:
         try:
             for imported in pe_imports(path):
-                importers.setdefault(imported, []).append(str(path.relative_to(bundle)))
+                importers.setdefault(imported, []).append(path.relative_to(bundle).as_posix())
         except pefile.PEFormatError as exc:
             import_errors.append({"path": str(path.relative_to(bundle)), "error": str(exc)})
 
@@ -107,7 +107,7 @@ def main() -> int:
         for name in TARGETS
     }
     ucrt_importers = sorted(importers.get("ucrtbase.dll", []))
-    expected_ucrt = "_internal/ucrtbase.dll"
+    expected_ucrt = str(Path("_internal") / "ucrtbase.dll")
     target_graph_valid = (
         all(paths == [expected_ucrt] for paths in target_importers.values())
         and ucrt_importers == []
@@ -152,7 +152,7 @@ def main() -> int:
                 for path in isolated.rglob(name):
                     path.unlink()
                     report["isolatedCopyRemovedFiles"].append(
-                        str(path.relative_to(isolated))
+                        path.relative_to(isolated).as_posix()
                     )
             report["prunedCopySmoke"] = run_smoke(
                 isolated / "FluxusLima.exe", isolated
@@ -163,7 +163,7 @@ def main() -> int:
     baseline_ok = bool(report["baselineSmoke"] and report["baselineSmoke"]["passed"])
     pruned_ok = bool(report["prunedCopySmoke"] and report["prunedCopySmoke"]["passed"])
     removed_ok = sorted(report["isolatedCopyRemovedFiles"]) == sorted(
-        f"_internal/{name}" for name in REMOVAL_SET
+        (Path("_internal") / name).as_posix() for name in REMOVAL_SET
     )
     report["baselineSmokePassed"] = baseline_ok
     report["prunedCopySmokePassed"] = pruned_ok
