@@ -22,6 +22,7 @@ on:
       - "src/fluxus_lima/web/**"
       - "scripts/desktop_entry.py"
       - "scripts/build-desktop-*"
+      - "scripts/audit-windows-ucrt-pruning.py"
       - "licenses/**"
   workflow_dispatch:
 
@@ -74,7 +75,7 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: windows-ucrt-pruning-audit
-          path: \${{ runner.temp }}/fluxus-ucrt-pruning-audit/
+          path: ${{ runner.temp }}/fluxus-ucrt-pruning-audit/
           if-no-files-found: warn
           retention-days: 14
       - name: Enforce Windows UCRT pruning audit result
