@@ -338,3 +338,20 @@ A temporary copy of the bundle was made, and only ucrtbase.dll plus the four dis
 **Interpretation:** this supports the hypothesis that the app-local UCRT copy and its four disputed forwarders are unnecessary for the tested command-line startup on the current GitHub-hosted Windows runner. Microsoft's documentation also states that Windows 10/11 always use the system-directory UCRT, even if an app-local copy is present: https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment.
 
 **Still open:** this was not a full GUI/WebView launch and not a clean Windows 10/11 device matrix. Do not remove files from the production bundle yet. Next checkpoint: run the actual desktop process from the pruned temporary copy and verify the loopback UI endpoint; then obtain clean Windows 10/11 acceptance evidence before changing the release package. No readiness score changes.
+
+
+### Full desktop process test with the five-file UCRT set absent — 27.12.2026
+
+The audit was extended beyond CLI startup. In [Desktop bundles run 52074471856](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52074471856), Windows job 161016540239, the real frozen desktop process was launched from both the original bundle and a temporary copy with app-local ucrtbase.dll plus the four disputed API-set DLLs removed.
+
+Both runs:
+- passed --version and --help;
+- kept the desktop process alive;
+- served the actual local UI at 127.0.0.1 with HTTP 200 and text/html;
+- loaded ucrtbase.dll from C:\Windows\System32\ucrtbase.dll.
+
+Static PE import analysis of all 61 bundled EXE/DLL files also confirmed that the four disputed DLLs are imported only by the bundled ucrtbase.dll. The original bundle was not modified. Evidence artifact: [17961502611](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52074471856/artifacts/17961502611).
+
+**Assessment:** the five-file app-local UCRT set is not needed for the tested full desktop startup/UI path on the hosted Windows runner. This aligns with Microsoft's documented behavior that Windows 10/11 always use system UCRT, even if an app-local copy is present.
+
+**Still open:** no clean consumer Windows 10/11 device matrix has been run. Keep the current production bundle unchanged until acceptance on clean Windows 10 and Windows 11 devices/builds and final archive review. Do not mark the licensing exception as legally resolved; the safer route may be to stop redistributing the entire app-local UCRT set rather than attempt to redistribute the four unlisted files. No readiness score changes.
