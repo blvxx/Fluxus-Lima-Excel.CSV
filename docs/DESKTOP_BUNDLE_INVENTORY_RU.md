@@ -578,3 +578,25 @@ This demonstrates that the current frozen executable can complete its command-li
 ### Scope and release gate
 
 This is a focused loader/CLI smoke test, **not** a full GUI/WebView acceptance test and **not** a clean Windows 10/11 device matrix. It does not by itself authorize a release packaging change. The five files remain in the committed build configuration and release archive. Next validation should start the actual desktop process from the pruned copy, check the loopback UI endpoint, and perform clean Windows 10/11 acceptance before changing the production bundle. The audit report is retained as a CI artifact.
+
+
+### Full desktop process and loopback UI test — 27.12.2026
+
+The follow-up audit now starts the real frozen desktop process from both the original bundle and the isolated pruned copy, requests the local UI over loopback, and inspects the loaded UCRT module path.
+
+**Workflow:** [Desktop bundles run 52074471856](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52074471856), Windows job 161016540239 — audit step succeeded.  
+**Audit artifact:** [windows-ucrt-pruning-audit, artifact 17961502611](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52074471856/artifacts/17961502611).
+
+| Test | Original bundle | Temporary copy without five files |
+|---|---:|---:|
+| CLI --version / --help | pass | pass |
+| Desktop process stayed alive | pass | pass |
+| GET http://127.0.0.1:<port>/ | HTTP 200 | HTTP 200 |
+| Content type | text/html | text/html |
+| Loaded ucrtbase.dll | C:\Windows\System32\ucrtbase.dll | C:\Windows\System32\ucrtbase.dll |
+
+Both launches returned the actual Fluxus Lima UI page, and the process remained alive after the HTTP request. The runtime inspection confirmed that both processes loaded UCRT from the Windows System32 directory, not from the application bundle. The only files removed in the pruned experiment were the app-local ucrtbase.dll and the four disputed API-set DLLs. The original bundle remained unchanged.
+
+**Interpretation:** on the tested hosted Windows runner, the application starts its real desktop process and serves its loopback UI with the five files absent. This is strong evidence that the five-file app-local UCRT set is unnecessary for this runtime path. Microsoft's UCRT deployment documentation states that Windows 10/11 always use the system-directory UCRT even when an app-local copy is present.
+
+**Remaining limitation:** the runner is not a clean consumer Windows 10/11 device matrix. Do not remove the files from the production packaging configuration yet. The next acceptance gate is a clean Windows 10 and Windows 11 test on target devices/builds, followed by review of the final release archive. The current evidence is diagnostic, not legal advice or a blanket redistribution approval.
