@@ -107,7 +107,7 @@ def main() -> int:
         for name in TARGETS
     }
     ucrt_importers = sorted(importers.get("ucrtbase.dll", []))
-    expected_ucrt = str(Path("_internal") / "ucrtbase.dll")
+    expected_ucrt = "_internal/ucrtbase.dll"
     target_graph_valid = (
         all(paths == [expected_ucrt] for paths in target_importers.values())
         and ucrt_importers == []
