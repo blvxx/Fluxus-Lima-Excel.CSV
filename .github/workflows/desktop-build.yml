@@ -11,6 +11,7 @@ on:
       - "src/fluxus_lima/web/**"
       - "scripts/desktop_entry.py"
       - "scripts/build-desktop-*"
+      - "scripts/audit-windows-ucrt-pruning.py"
       - "licenses/**"
   pull_request:
     paths:
@@ -62,6 +63,24 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: bash scripts/build-desktop-macos.sh
+      - name: Audit isolated Windows UCRT pruning
+        if: runner.os == 'Windows'
+        id: ucrt_pruning_audit
+        continue-on-error: true
+        shell: pwsh
+        run: python scripts/audit-windows-ucrt-pruning.py --bundle-root dist/FluxusLima --report-dir "$env:RUNNER_TEMP/fluxus-ucrt-pruning-audit"
+      - name: Upload Windows UCRT pruning audit
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: windows-ucrt-pruning-audit
+          path: \${{ runner.temp }}/fluxus-ucrt-pruning-audit/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Enforce Windows UCRT pruning audit result
+        if: steps.ucrt_pruning_audit.outcome == 'failure'
+        shell: pwsh
+        run: throw "The isolated UCRT pruning audit failed; inspect the windows-ucrt-pruning-audit artifact."
       - name: Package Windows archive
         if: runner.os == 'Windows'
         shell: pwsh
