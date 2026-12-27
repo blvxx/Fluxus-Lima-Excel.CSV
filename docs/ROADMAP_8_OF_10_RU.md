@@ -355,3 +355,21 @@ Static PE import analysis of all 61 bundled EXE/DLL files also confirmed that th
 **Assessment:** the five-file app-local UCRT set is not needed for the tested full desktop startup/UI path on the hosted Windows runner. This aligns with Microsoft's documented behavior that Windows 10/11 always use system UCRT, even if an app-local copy is present.
 
 **Still open:** no clean consumer Windows 10/11 device matrix has been run. Keep the current production bundle unchanged until acceptance on clean Windows 10 and Windows 11 devices/builds and final archive review. Do not mark the licensing exception as legally resolved; the safer route may be to stop redistributing the entire app-local UCRT set rather than attempt to redistribute the four unlisted files. No readiness score changes.
+
+### Desktop UCRT pruning follow-up — 27.12.2026 (commit 950bfa6)
+
+The audit now covers the full frozen desktop process, not only CLI startup. Desktop workflow [52088698891](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891), Windows job 161062066972, completed successfully. Audit artifact [17967960774](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967960774) was downloaded and inspected.
+
+- Static PE import analysis: 61 files, no import errors. The four disputed API-set DLLs are imported only by _internal/ucrtbase.dll; no bundled PE directly imports ucrtbase.dll.
+- Baseline bundle and isolated temporary copy without the five-file UCRT set both passed --version and --help.
+- Both actual desktop processes stayed alive and served the loopback UI with HTTP 200 (text/html).
+- Both processes loaded ucrtbase.dll from C:\Windows\System32\ucrtbase.dll.
+- Only the five expected files were removed from the temporary copy; the original build bundle was not modified.
+
+The current Windows release artifact [17967382340](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967382340) was also downloaded and inspected: nested ZIP has 114 entries, ZIP integrity passes, and all five app-local UCRT/API-set files remain present. Thus the production packaging is unchanged.
+
+**Interpretation and boundary:** this is strong hosted-runner evidence that the five-file app-local set is unnecessary for the tested desktop startup/UI path. It is not a clean consumer Windows 10/11 device matrix and is not legal approval. Do not remove the files from production packaging until clean-device acceptance and final archive review.
+
+Current-SHA checks: Browser E2E [52088698944](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698944) succeeded. Windows CI jobs, Windows desktop bundle, Windows/Python/Node SBOM audits and Gitleaks succeeded. macOS Python CI, macOS desktop bundle and macOS SBOM remain queued at this checkpoint; the overall workflows are not marked complete. The prior CI Ruff failure was ISC004 in the new audit script and was corrected in commit 950bfa6.
+
+No customer/source CSV/XLSX files, profiles or local SQLite history were changed.
