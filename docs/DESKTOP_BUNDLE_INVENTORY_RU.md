@@ -600,3 +600,25 @@ Both launches returned the actual Fluxus Lima UI page, and the process remained 
 **Interpretation:** on the tested hosted Windows runner, the application starts its real desktop process and serves its loopback UI with the five files absent. This is strong evidence that the five-file app-local UCRT set is unnecessary for this runtime path. Microsoft's UCRT deployment documentation states that Windows 10/11 always use the system-directory UCRT even when an app-local copy is present.
 
 **Remaining limitation:** the runner is not a clean consumer Windows 10/11 device matrix. Do not remove the files from the production packaging configuration yet. The next acceptance gate is a clean Windows 10 and Windows 11 test on target devices/builds, followed by review of the final release archive. The current evidence is diagnostic, not legal advice or a blanket redistribution approval.
+
+## Full desktop UCRT pruning audit and current archive verification — 27.12.2026
+
+**Code checkpoint:** 950bfa6c4e4980d5408943420b289344b5c252d4.
+**Desktop workflow:** [52088698891](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891), Windows job 161062066972 — success.
+**Audit artifact:** [17967960774](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967960774) — downloaded and inspected.
+**Windows release artifact:** [17967382340](https://github.com/blvxx/Fluxus-Lima-Excel.CSV/actions/runs/52088698891/artifacts/17967382340) — downloaded and inspected.
+
+The updated audit inspected 61 PE files with no import errors. The four disputed API-set files are imported only by the app-local ucrtbase.dll; no bundled PE directly imports ucrtbase.dll.
+
+Both the original bundle and a temporary copy with only the following five files removed passed CLI checks (--version, --help) and the real desktop process/loopback UI check:
+- ucrtbase.dll
+- api-ms-win-core-fibers-l1-1-0.dll
+- api-ms-win-core-fibers-l1-1-1.dll
+- api-ms-win-core-kernel32-legacy-l1-1-1.dll
+- api-ms-win-core-sysinfo-l1-2-0.dll
+
+Both processes stayed alive and served HTTP 200 with text/html. Runtime inspection reported C:\Windows\System32\ucrtbase.dll for both. The audit JSON confirms the only removed files were the expected five and originalBundleModified was false.
+
+The current Windows release artifact's outer ZIP SHA-256 is 7148fd4a6b7a0ac08cf650098bfbfd47dd94786fd7859829b7878fba2fcd21f3; its nested FluxusLima-windows-x64.zip SHA-256 is 4439a18ab3caf919ad7a203f065f79991984a4290c136db9b705c40853fe6f6c. Both ZIP integrity checks passed; the inner archive contains 114 entries. **All five app-local files are still present in the production archive.** No packaging removal has been made.
+
+**Conclusion:** strong technical evidence on the current GitHub-hosted Windows runner supports removing this app-local five-file set from a future test build, because the tested desktop process uses the OS UCRT. This does not substitute for clean consumer Windows 10/11 acceptance, final archive review, or legal review. Keep the Windows redistribution gate and P1.5 open until those checks are complete.
