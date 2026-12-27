@@ -364,8 +364,8 @@ def main() -> int:
         f"- Only expected files removed from temporary copy: {removed_ok}",
         "- Original build bundle modified: **False**",
         "",
-        "This test uses the current GitHub-hosted Windows runner. It is not a clean "
-        "Windows 10/11 device matrix and does not change redistribution approval.",
+        ("This test uses the current GitHub-hosted Windows runner. It is not a clean "
+        "Windows 10/11 device matrix and does not change redistribution approval."),
         "",
     ]
     (report_dir / "windows-ucrt-pruning-audit.md").write_text(
