@@ -327,3 +327,14 @@ Evidence: [Windows SDK REDIST audit run 51902359523](https://github.com/blvxx/Fl
 **Legal redistribution sub-checkpoint: still open.** No separate Redist.txt or license/notice document was found in the SDK offline layout or the three extracted MSI trees. Microsoft's published SDK license terms grant redistribution for code listed in REDIST.TXT / the published REDIST list and impose additional conditions: https://learn.microsoft.com/en-us/legal/windows-sdk/license. The current published x64 UCRT REDIST list (updated 2024-10-21) includes ucrtbase.dll and 38/42 API-set names, but omits four bundled names: api-ms-win-core-fibers-l1-1-0.dll, api-ms-win-core-fibers-l1-1-1.dll, api-ms-win-core-kernel32-legacy-l1-1-1.dll, api-ms-win-core-sysinfo-l1-2-0.dll. These files are present in the exact SDK MSI and hash-match the bundle, but their presence alone is not redistribution permission.
 
 **Decision:** do not approve release of the full app-local UCRT/API-set payload until Microsoft provides written clarification or an applicable version-specific redistribution grant for the four unlisted API-set DLLs. Do not remove or replace files before dependency review and clean Windows 10/11 acceptance tests. No runtime files were changed and none of the six readiness scores is raised by this checkpoint.
+
+
+### Isolated UCRT pruning smoke — 27.12.2026
+
+A diagnostic now inspects PE import tables and tests an isolated temporary copy of the Windows bundle. In run 52074215058 (Windows job 161015733492), all 61 PE files were inspected. The four API-set DLLs without a public REDIST listing are imported only by the bundled ucrtbase.dll; no other PE directly imports them and no bundled PE directly imports ucrtbase.dll.
+
+A temporary copy of the bundle was made, and only ucrtbase.dll plus the four disputed API-set DLLs were removed from that copy. Both baseline and pruned copies passed FluxusLima.exe --version and --help (exit code 0). The original bundle was not modified. The diagnostic artifact is 17961836238.
+
+**Interpretation:** this supports the hypothesis that the app-local UCRT copy and its four disputed forwarders are unnecessary for the tested command-line startup on the current GitHub-hosted Windows runner. Microsoft's documentation also states that Windows 10/11 always use the system-directory UCRT, even if an app-local copy is present: https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment.
+
+**Still open:** this was not a full GUI/WebView launch and not a clean Windows 10/11 device matrix. Do not remove files from the production bundle yet. Next checkpoint: run the actual desktop process from the pruned temporary copy and verify the loopback UI endpoint; then obtain clean Windows 10/11 acceptance evidence before changing the release package. No readiness score changes.
