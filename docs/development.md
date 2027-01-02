@@ -86,6 +86,12 @@ The existing CI collects both new test modules on pull requests and pushes to
 main. Inspect the per-platform JUnit artifacts for individual failures.
 The focused runner complements the full pytest, lint, packaging and browser suites.
 
+The separate **Catalog QA** workflow runs the extended checks on pull requests.
+Once it is on the default branch, use **Actions → Catalog QA → Run workflow**
+for a manual run. It also runs on Mondays at 04:17 UTC. Its summary reports
+branch and statement coverage of critical modules for the full Python suite.
+Review regressions alongside test results before adopting a numeric threshold.
+
 ### Browser end-to-end checks
 
 The Chromium suite exercises the actual loopback UI, not just its HTML structure. It covers first-run and keyboard paths, catalog audit, two-file comparison, XLSX template preflight, report redaction, the recoverable local-server error state, and axe-core WCAG 2.1 AA scans of the initial workspace, expanded visual rule builder, comparison workflow and template workflow. All inputs are generated synthetic fixtures.
