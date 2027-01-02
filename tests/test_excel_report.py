@@ -42,7 +42,7 @@ class ExcelReportTests(unittest.TestCase):
                     wb.active.append(row)
                     wb.active.cell(wb.active.max_row, 4).data_type = "s"
                 wb.save(new)
-            def hashes():
+            def hashes(new=new):
                 return [hashlib.sha256(p.read_bytes()).digest() for p in (old, new)]
 
             before = hashes()
@@ -104,7 +104,7 @@ class ExcelReportTests(unittest.TestCase):
             headers = {"Content-Type": "multipart/form-data; boundary=testbound",
                        "Origin": url, "Accept": MIME}
 
-            def post():
+            def post(mode=mode, body=body, headers=headers):
                 request = urllib.request.Request(url + "/api/" + mode, body, headers)
                 return urllib.request.urlopen(request, timeout=5)
 

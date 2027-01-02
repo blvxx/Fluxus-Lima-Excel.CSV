@@ -27,7 +27,8 @@ from .application import (
     preflight_template,
 )
 from .config import MAX_PROFILE_SIZE, load_profile
-from .excel_report import MIME as EXCEL_MIME, render_workbook
+from .excel_report import MIME as EXCEL_MIME
+from .excel_report import render_workbook
 from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
