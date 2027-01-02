@@ -30,11 +30,14 @@ def test_desktop_starts_native_window_on_the_loopback_server(monkeypatch, capsys
     server = FakeServer()
     calls = {}
     webview = SimpleNamespace(
+        settings={"ALLOW_DOWNLOADS": False},
         create_window=lambda *args, **kwargs: calls.update(
             window_args=args,
             window_kwargs=kwargs,
         ),
-        start=lambda **kwargs: calls.update(start_kwargs=kwargs),
+        start=lambda **kwargs: calls.update(
+            start_kwargs=kwargs, downloads=webview.settings["ALLOW_DOWNLOADS"]
+        ),
     )
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(desktop, "create_server", lambda **kwargs: server)
@@ -47,6 +50,8 @@ def test_desktop_starts_native_window_on_the_loopback_server(monkeypatch, capsys
     assert calls["window_kwargs"]["height"] == 900
     assert calls["window_kwargs"]["min_size"] == (800, 600)
     assert calls["start_kwargs"] == {"debug": False}
+    assert calls["downloads"] is True
+    assert webview.settings["ALLOW_DOWNLOADS"] is False
     assert server.shutdown_called is True
     assert server.close_called is True
     assert "running locally" in capsys.readouterr().out
@@ -71,6 +76,7 @@ def test_desktop_reports_optional_dependency_when_pywebview_is_missing(monkeypat
 def test_desktop_shuts_down_the_local_server_when_webview_fails(monkeypatch, capsys):
     server = FakeServer()
     webview = SimpleNamespace(
+        settings={"ALLOW_DOWNLOADS": False},
         create_window=lambda *_args, **_kwargs: None,
         start=lambda **_kwargs: (_ for _ in ()).throw(RuntimeError("renderer unavailable")),
     )
@@ -80,6 +86,7 @@ def test_desktop_shuts_down_the_local_server_when_webview_fails(monkeypatch, cap
     assert desktop.main([]) == 2
     assert server.shutdown_called is True
     assert server.close_called is True
+    assert webview.settings["ALLOW_DOWNLOADS"] is False
     assert "local browser interface" in capsys.readouterr().err
 
 

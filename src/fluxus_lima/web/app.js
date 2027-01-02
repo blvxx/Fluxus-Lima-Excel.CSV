@@ -18,6 +18,14 @@
   let language = "ru";
   let mode = "audit";
   let latestReport = null;
+  const demoButton = document.getElementById("run-demo");
+  const impact = document.getElementById("impact");
+  const revenueOption = document.getElementById("revenue-rub");
+  let reportGeneration = 0;
+  let excelRequest = null;
+  const excelButton = document.getElementById("download-excel");
+  const excelStatus = document.getElementById("excel-status");
+  const excelMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   let latestAuditFile = null;
   let latestProfileFile = null;
   let latestRulesJson = null;
@@ -40,7 +48,34 @@
       localStatus: "Файлы остаются на компьютере", workspace: "РАБОЧЕЕ ПРОСТРАНСТВО",
       mainNavigation: "Основная навигация", languageSelection: "Выбор языка",
       skipToContent: "Перейти к основному содержимому",
-      firstRunSummary: "Впервые в Fluxus Lima? Быстрый старт",
+      presetTitle: "Быстрые настройки для каталога",
+      presetHint: "Это примеры для таблиц с одной строкой заголовков. Проверьте названия полей перед запуском.",
+      qualityAudit: "Качество каталога",
+      qualityCompare: "Качество новой выгрузки",
+      qualityHint: "Без замечаний — {clean} из {rows} строк по выбранным правилам.",
+      qualityDisclaimer: " Изменения между файлами оцениваются отдельно.",
+      qualityEmpty: "В таблице нет строк с товарами. Оценка недоступна.",
+      qualityStructure: "Проверьте заголовки и выбранные правила. До устранения проблем оценка недоступна.",
+      nameSpaces: "Убрать повторные и неразрывные пробелы в названиях товаров",
+      nameSpacesKind: "Пробелы в названии",
+      demoLabel: "Запустить демо",
+      demoHint: "8 товаров · Без своих файлов",
+      demoNotice: "Демо на вымышленных данных. Ваши файлы не участвовали в расчёте.",
+      compareOwn: "Сравнить свои файлы",
+      estimate: "Оценить разницу в выручке и добавить итог в Excel",
+      estimateHint: "Цены в обоих файлах должны быть в рублях, остатки в новой выгрузке — в штуках. Все четыре сценария попадут в Excel.",
+      impactTitle: "Разница в выручке при снижении цен",
+      impactMethod: "Сумма снижений цен с учётом нового остатка и доли продаж. Повышения цен исключены.",
+      impactHint: "Сравниваем одинаковый объём продаж по старым и новым ценам. Фактический спрос и затраты неизвестны.",
+      impactShare: "Доля проданного остатка",
+      impactMissing: "Проверьте столбцы цен в обеих выгрузках и остатка в новой. Для артикула, цены и остатка нужны разные столбцы.",
+      impactEmpty: "Нет совпадений по уникальным артикулам с подходящими данными. Проверьте цены и остатки.",
+      impactCoverage: "Совпало по артикулу — {matched}. Пригодно для расчёта — {eligible}. Снижений с остатком — {reductions}.",
+      impactSkipped: " Пропущены строки с пустыми, отрицательными или неподходящими значениями. Проверьте формат чисел.",
+      impactNone: "Оценка недоступна",
+      impactAmount: "На {amount} ₽ меньше",
+      impactZero: "0 ₽",
+      firstRunSummary: "Как начать проверку",
       firstRunStepOne: "Выберите сценарий",
       firstRunStepOneHint: "Для одной таблицы выберите «Проверить каталог».",
       firstRunStepTwo: "Добавьте файлы",
@@ -50,13 +85,13 @@
       firstRunPrivacy: "Поддерживаются CSV и XLSX до 25 МБ. Исходные файлы не перезаписываются.",
       reloadPage: "Перезагрузить страницу",
       navAudit: "Проверить каталог", navCompare: "Сравнить выгрузки", navTemplate: "Проверить шаблон",
-      privateTitle: "Ваши данные под контролем", privateText: "Файлы не отправляются в облако и удаляются после проверки.",
-      breadcrumbHome: "Главная", breadcrumbTask: "Работа с каталогом", connected: "Локально подключено",
-      eyebrow: "ПРОВЕРКА КАЧЕСТВА ДАННЫХ", headline: "Каталоги товаров —<br>без неприятных сюрпризов.",
-      introCopy: "Выберите задачу и добавьте файлы. Fluxus Lima проверит данные и объяснит, что стоит исправить.",
-      chooseTask: "Что будем делать?", chooseTaskHint: "Начните с одного из трёх сценариев.", stepOne: "ШАГ 1 ИЗ 2",
+      privateTitle: "Ваши данные под контролем", privateText: "Временные копии удаляются после проверки. Исходные файлы сохраняются.",
+      breadcrumbHome: "Главная", breadcrumbTask: "Работа с каталогом", connected: "На этом компьютере",
+      eyebrow: "FLUXUS LIMA  /  КОНТРОЛЬ ДАННЫХ", headline: "Проверка товарных каталогов",
+      introCopy: "Проверьте цены, остатки и артикулы перед загрузкой. Сравните две выгрузки, чтобы оценить влияние снижения цен.",
+      chooseTask: "Выберите задачу", chooseTaskHint: "Для оценки выручки выберите сравнение выгрузок.", stepOne: "ШАГ 1 ИЗ 2",
       auditCopy: "Найти пустые поля, повторы и некорректные значения.",
-      compareCopy: "Увидеть, что изменилось между двумя файлами.",
+      compareCopy: "Найти изменения цен и остатков, оценить разницу в выручке.",
       templateCopy: "Сверить заполненный Excel с оригинальным шаблоном.",
       addFiles: "Добавьте файлы", addFilesHint: "Поддерживаются CSV и XLSX. Исходники не изменяются.",
       dropFile: "Перетащите файл сюда", orBrowse: "или нажмите, чтобы выбрать на компьютере",
@@ -66,11 +101,17 @@
       filledTemplate: "Заполненный файл", filledTemplateHint: "Файл, который подготовили к загрузке",
       xlsxOnly: "Только XLSX · до 25 МБ", alsoAudit: "Дополнительно проверить данные товаров",
       sheetName: "Лист (необязательно)", headerRow: "Строка заголовков (необязательно)",
-      advanced: "Дополнительные правила (необязательно)", optional: "необязательно",
+      advanced: "Готовый профиль TOML", optional: "необязательно",
       profileHint: "Загрузите TOML-профиль, если у вас уже настроены свои столбцы, справочники и правила по категориям. Для обычной проверки это не требуется.",
       chooseProfile: "Выбрать профиль .toml", localOnly: "Обработка выполняется на этом компьютере",
       runCheck: "Начать проверку", processing: "Анализируем файл…",
       processingHint: "Не закрывайте вкладку. Файлы обрабатываются локально.",
+      excelLabel: "Скачать Excel", excelBusy: "Повторно проверяем исходные файлы на этом компьютере…",
+      excelError: "Не удалось создать Excel. Проверьте доступ к файлам и повторите проверку.",
+      reviewErrors: "До загрузки устраните ошибки и повторите проверку. В Excel указаны номера строк и следующие действия.",
+      reviewWarnings: "Перед загрузкой сверьте предупреждения с исходными данными.",
+      reviewChanges: "Сверьте изменённые позиции на листе «Изменения». По включённым правилам замечаний нет.",
+      reviewClear: "По включённым правилам замечаний нет. Приёмку файла определяет площадка.",
       resultLabel: "РЕЗУЛЬТАТ", reportTitle: "Отчёт о проверке", downloadReport: "Скачать отчёт",
       findings: "Что требует внимания", findingsHint: "Ниже — список найденных замечаний.",
       allGood: "Замечаний не найдено", allGoodHint: "По включённым проверкам файл выглядит хорошо.",
@@ -317,7 +358,34 @@
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
       mainNavigation: "Main navigation", languageSelection: "Language selection",
       skipToContent: "Skip to main content",
-      firstRunSummary: "New to Fluxus Lima? Quick start",
+      presetTitle: "Catalog presets",
+      presetHint: "Examples for single-header catalogs. Check the field names before running.",
+      qualityAudit: "Catalog quality",
+      qualityCompare: "New export quality",
+      qualityHint: "{clean} of {rows} rows have no findings under the selected rules.",
+      qualityDisclaimer: " Changes between files are assessed separately.",
+      qualityEmpty: "No product rows. Score unavailable.",
+      qualityStructure: "Check headers and rules before scoring the catalog.",
+      nameSpaces: "Normalize repeated and non-breaking spaces in product names",
+      nameSpacesKind: "Name spacing",
+      demoLabel: "Run demo",
+      demoHint: "8 products · No files needed",
+      demoNotice: "Sample data only. Your files were not used.",
+      compareOwn: "Compare my files",
+      estimate: "Estimate revenue difference and include totals in Excel",
+      estimateHint: "Use RUB prices in both files and whole units in the newer one. Excel will include all four scenarios.",
+      impactTitle: "Revenue difference from price cuts",
+      impactMethod: "Each price reduction × current stock × share sold. Price increases are excluded.",
+      impactHint: "Both prices assume the same sales volume. Actual demand and costs are unknown.",
+      impactShare: "Share of stock sold",
+      impactMissing: "Check price columns in both files and stock in the newer one. Use distinct columns for ID, price and stock.",
+      impactEmpty: "No unique product matches with usable prices and stock. Check both exports.",
+      impactCoverage: "Matched IDs — {matched}. Eligible — {eligible}. Price cuts with stock — {reductions}.",
+      impactSkipped: " Rows with missing, negative or unsupported values were skipped. Review number formats.",
+      impactNone: "Estimate unavailable",
+      impactAmount: "RUB {amount} less",
+      impactZero: "RUB 0",
+      firstRunSummary: "How to get started",
       firstRunStepOne: "Choose a workflow",
       firstRunStepOneHint: "For one table, start with “Check a catalog”.",
       firstRunStepTwo: "Add your files",
@@ -327,13 +395,13 @@
       firstRunPrivacy: "CSV and XLSX files up to 25 MB are supported. Original files are never overwritten.",
       reloadPage: "Reload page",
       navAudit: "Check a catalog", navCompare: "Compare exports", navTemplate: "Check a template",
-      privateTitle: "Your data stays private", privateText: "Files are not uploaded to the cloud and are deleted after processing.",
-      breadcrumbHome: "Home", breadcrumbTask: "Catalog workspace", connected: "Connected locally",
-      eyebrow: "DATA QUALITY CHECKS", headline: "Product catalogs —<br>without unpleasant surprises.",
-      introCopy: "Choose a task and add your files. Fluxus Lima checks the data and explains what needs attention.",
-      chooseTask: "What would you like to do?", chooseTaskHint: "Start with one of these three workflows.", stepOne: "STEP 1 OF 2",
+      privateTitle: "Your data stays private", privateText: "Temporary copies are removed after checks. Originals stay intact.",
+      breadcrumbHome: "Home", breadcrumbTask: "Catalog workspace", connected: "On this computer",
+      eyebrow: "FLUXUS LIMA  /  DATA QUALITY", headline: "Catalog checks",
+      introCopy: "Check prices, stock and product IDs before uploading. Compare two exports to see the impact of price cuts.",
+      chooseTask: "Choose a task", chooseTaskHint: "Use comparison to estimate revenue changes.", stepOne: "STEP 1 OF 2",
       auditCopy: "Find empty fields, duplicates, and invalid values.",
-      compareCopy: "See what changed between two files.",
+      compareCopy: "Review price and stock changes and estimate the revenue difference.",
       templateCopy: "Compare a completed Excel file with its original template.",
       addFiles: "Add your files", addFilesHint: "CSV and XLSX are supported. Original files are never modified.",
       dropFile: "Drop a file here", orBrowse: "or click to choose a file from your computer",
@@ -343,11 +411,17 @@
       filledTemplate: "Completed file", filledTemplateHint: "The file prepared for upload",
       xlsxOnly: "XLSX only · up to 25 MB", alsoAudit: "Also check product data",
       sheetName: "Worksheet (optional)", headerRow: "Header row (optional)",
-      advanced: "Additional rules (optional)", optional: "optional",
+      advanced: "Existing TOML profile", optional: "optional",
       profileHint: "Upload a TOML profile if you already have custom column mappings, dictionaries, and category rules. This is not required for a basic check.",
       chooseProfile: "Choose a .toml profile", localOnly: "Processing runs on this computer",
       runCheck: "Start checking", processing: "Checking your file…",
       processingHint: "Keep this tab open. Files are processed locally.",
+      excelLabel: "Download Excel (RU)", excelBusy: "Rechecking the original files on this computer…",
+      excelError: "Excel export failed. Check file access and run the check again.",
+      reviewErrors: "Resolve errors and check again before uploading. Use the workbook for row references and next steps.",
+      reviewWarnings: "Review warnings against the source data before uploading.",
+      reviewChanges: "Review changed products on the Изменения sheet. No findings under enabled rules.",
+      reviewClear: "No findings under enabled rules. Marketplace acceptance is not guaranteed.",
       resultLabel: "RESULT", reportTitle: "Check report", downloadReport: "Download report",
       findings: "Items to review", findingsHint: "Here are the findings from this check.",
       allGood: "No issues found", allGoodHint: "The file looks good based on the enabled checks.",
@@ -793,10 +867,17 @@
       button.setAttribute("aria-pressed", String(selected));
     });
     const pendingFixPreview = latestFixPreview;
-    if (latestReport) renderReport(latestReport);
+    const pendingSelection = new Set(
+      [...document.querySelectorAll(".fix-choice:checked")].map((choice) => choice.value)
+    );
+    if (latestReport && !resultSection.classList.contains("hidden")) {
+      renderReport(latestReport, false);
+    }
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
     if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
-    if (pendingFixPreview) renderFixPreview(pendingFixPreview);
+    if (pendingFixPreview && !resultSection.classList.contains("hidden")) {
+      renderFixPreview(pendingFixPreview, pendingSelection);
+    }
     renderHistory();
     const historyStatus = document.getElementById("history-status");
     if (historyStatus) historyStatus.textContent = historyEnabled
@@ -804,8 +885,19 @@
       : historyRecordCount > 0 ? t("historyDisabledWithRecords") : t("historyDisabledStatus");
   }
 
+  function clearResults() {
+    reportGeneration += 1;
+    excelRequest = null;
+    latestReport = null;
+    document.getElementById("impact-total").textContent = "";
+    resultSection.classList.add("hidden");
+    document.getElementById("fixes-section").classList.add("hidden");
+  }
+
   function setMode(next) {
+    clearResults();
     mode = next;
+    document.getElementById("starter-profiles").classList.toggle("hidden", mode === "template");
     if (mode !== "audit" && !categoryColumnManuallySet) {
       document.getElementById("builder-category-column").value = "";
     } else if (mode === "audit" && !categoryColumnManuallySet) {
@@ -825,8 +917,6 @@
       mode === "audit" ? "navAudit" : mode === "compare" ? "navCompare" : "navTemplate"
     );
     clearError();
-    resultSection.classList.add("hidden");
-    document.getElementById("fixes-section").classList.add("hidden");
     document.getElementById("mapping-panel").classList.toggle(
       "hidden",
       mode !== "audit" || !latestColumnInspection
@@ -1142,20 +1232,25 @@
     }
   }
 
-  async function importVisualProfile(file) {
+  async function importVisualProfile(file, preset = "") {
     const status = document.getElementById("profile-import-status");
     const input = document.getElementById("profile-import-file");
     status.textContent = "";
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024) {
+    if (preset && document.getElementById("profile-file").files?.length) {
+      showError(t("visualProfileConflict"));
+      return;
+    }
+    if (!file && !preset) return;
+    if (!preset && (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024)) {
       showError(t("invalidProfile"));
       input.value = "";
       return;
     }
     const data = new FormData();
-    data.append("profile", file);
+    if (preset) data.append("preset", preset);
+    else data.append("profile", file);
     try {
-      const response = await fetch("/api/profile/import", {
+      const response = await fetch(preset ? "/api/profile/preset" : "/api/profile/import", {
         method: "POST",
         headers: { "X-Fluxus-Token": token },
         body: data
@@ -1177,8 +1272,11 @@
         }
       }
 
+      clearError();
+      clearResults();
       applyImportedProfile(payload.result.settings);
-      document.getElementById("profile-import-name").textContent = file.name;
+      document.getElementById("profile-import-name").textContent =
+        preset ? (preset === "wb" ? "Wildberries" : "Ozon") : file.name;
       status.textContent = t("profileImported");
       document.getElementById("visual-rules").open = true;
     } catch (error) {
@@ -1296,6 +1394,7 @@
         );
         select.addEventListener("change", () => {
           compareColumnMappings[side][kind] = select.value;
+          clearResults();
         });
         row.append(select);
       });
@@ -1475,6 +1574,12 @@
     if (target) target.textContent = input.files?.[0]?.name || "";
     input.removeAttribute("aria-invalid");
     if (input.files?.length) clearError();
+    if (inspect && ["candidate-file", "baseline-file", "profile-file"].includes(input.id)) {
+      if (input.dataset.hasSource) revenueOption.checked = false;
+      input.dataset.hasSource = input.files?.length ? "yes" : "";
+      clearResults();
+    }
+    if (inspect && (latestReport?.demo || input.id === "audit-file")) clearResults();
     if (input.id === "profile-file") {
       document.getElementById("profile-name").textContent = input.files?.[0]?.name || "";
     }
@@ -1656,7 +1761,7 @@
     return replacements;
   }
 
-  function renderFixPreview(preview) {
+  function renderFixPreview(preview, selection = null) {
     latestFixPreview = preview;
     const area = document.getElementById("fix-preview-area");
     const empty = document.getElementById("fixes-empty");
@@ -1692,14 +1797,15 @@
       choice.type = "checkbox";
       choice.className = "fix-choice";
       choice.value = fix.fix_id;
-      choice.checked = true;
+      choice.checked = selection ? selection.has(fix.fix_id) : fix.kind !== "name";
       choice.addEventListener("change", updateFixSelection);
 
       const description = document.createElement("span");
       description.className = "fix-description";
       const meta = document.createElement("span");
       meta.className = "fix-meta";
-      meta.textContent = (fix.kind === "replace" ? t("replacementType") + " · " : "")
+      meta.textContent = (fix.kind === "name" ? t("nameSpacesKind") + " · " :
+        fix.kind === "replace" ? t("replacementType") + " · " : "")
         + t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column
         + (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
       const values = document.createElement("span");
@@ -1741,6 +1847,8 @@
     latestFixPreview = null;
     document.getElementById("apply-fixes").disabled = true;
     latestFixReplacements = replacements;
+    const nameSpaces = document.getElementById("name-spaces").checked;
+    const generation = reportGeneration;
     progressBlock.classList.remove("hidden");
     progressBlock.querySelector("span[data-i18n]").textContent = t("fixesProcessing");
     previewArea.classList.add("hidden");
@@ -1749,6 +1857,7 @@
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
+    if (nameSpaces) data.append("name_spaces", "on");
     if (replacements.length) data.append("replacements", JSON.stringify(replacements));
     appendVisualSettings(data);
     try {
@@ -1759,7 +1868,9 @@
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
-      renderFixPreview(payload.result);
+      if (generation !== reportGeneration ||
+          nameSpaces !== document.getElementById("name-spaces").checked) return;
+      renderFixPreview({ ...payload.result, nameSpaces });
     } catch (error) {
       showRequestError(error, "loadFailed");
     } finally {
@@ -1789,6 +1900,7 @@
       data.append("file", latestAuditFile);
       data.append("selected", JSON.stringify(selected));
       data.append("source_hash", latestFixPreview.source_hash);
+      if (latestFixPreview.nameSpaces) data.append("name_spaces", "on");
       if (latestProfileFile) data.append("profile", latestProfileFile);
       if (latestFixReplacements.length) {
         data.append("replacements", JSON.stringify(latestFixReplacements));
@@ -1837,7 +1949,7 @@
     const summary = report.summary || {};
     if (report.mode === "audit") {
       return [
-        ["checkedRows", summary.rows_checked ?? 0, "blue"],
+        ["checkedRows", summary.rows_checked ?? report.payload?.rows_checked ?? 0, "blue"],
         ["errors", summary.errors ?? 0, "red"],
         ["warnings", summary.warnings ?? 0, "amber"],
         ["totalIssues", summary.total_issues ?? 0, "blue"]
@@ -1850,6 +1962,7 @@
         ["added", summary.added ?? 0, "green"],
         ["removed", summary.removed ?? 0, "amber"],
         ["updated", summary.updated ?? 0, "blue"],
+        ["unchanged", summary.unchanged ?? 0, "blue"],
         ["errors", summary.errors ?? 0, "red"],
         ["warnings", summary.warnings ?? 0, "amber"]
       ];
@@ -1871,8 +1984,71 @@
     return item;
   }
 
-  function renderReport(report) {
+  function showImpact() {
+    const estimate = latestReport?.revenue;
+    impact.classList.toggle("hidden", !estimate);
+    if (!estimate) return;
+    const share = impact.querySelector("input:checked").value;
+    const amount = estimate.amounts_rub[share];
+    const output = document.getElementById("impact-total");
+    const coverage = document.getElementById("impact-coverage");
+    document.getElementById("impact-controls").classList.toggle("hidden", !amount);
+    document.getElementById("impact-method").classList.toggle("hidden", !amount);
+    if (!amount) {
+      output.textContent = t("impactNone");
+      coverage.textContent = t(estimate.columns_ready ? "impactEmpty" : "impactMissing");
+      return;
+    }
+    const [whole, fraction] = amount.split(".");
+    const formatted = BigInt(whole).toLocaleString(language === "ru" ? "ru-RU" : "en-US")
+      + (fraction === "00" ? "" : (language === "ru" ? "," : ".") + fraction);
+    output.textContent = amount === "0.00" ? t("impactZero") :
+      t("impactAmount").replace("{amount}", formatted);
+    coverage.textContent = t("impactCoverage")
+      .replace("{matched}", estimate.matched)
+      .replace("{eligible}", estimate.eligible)
+      .replace("{reductions}", estimate.reductions)
+      + (estimate.eligible < estimate.matched ? t("impactSkipped") : "");
+  }
+
+  impact.addEventListener("change", showImpact);
+  revenueOption.addEventListener("change", clearResults);
+
+  function showQuality(report) {
+    const quality = report.quality;
+    const panel = document.getElementById("quality");
+    panel.classList.toggle("hidden", !quality);
+    if (!quality) return;
+    const compare = report.mode === "comparison";
+    const bar = document.getElementById("quality-bar");
+    const scored = Number.isInteger(quality.score);
+    document.getElementById("quality-label").textContent =
+      t(compare ? "qualityCompare" : "qualityAudit");
+    document.getElementById("quality-score").textContent = scored ? String(quality.score) : "—";
+    bar.classList.toggle("hidden", !scored);
+    bar.value = scored ? quality.score : 0;
+    document.getElementById("quality-detail").textContent = scored
+      ? t("qualityHint").replace("{clean}", quality.clean).replace("{rows}", quality.rows)
+        + (compare ? t("qualityDisclaimer") : "")
+      : t(quality.reason === "empty" ? "qualityEmpty" : "qualityStructure");
+  }
+
+  function renderReport(report, focus = true) {
     latestReport = report;
+    document.getElementById("demo-banner").classList.toggle("hidden", !report.demo);
+    if (focus) impact.querySelector('[value="100"]').checked = true;
+    showImpact();
+    showQuality(report);
+    const decision = document.getElementById("review-decision");
+    const totals = report.summary || {};
+    const available = Boolean(excelRequest);
+    excelButton.classList.toggle("hidden", !available);
+    decision.className = "review-decision" + (!available ? " hidden" :
+      totals.errors ? " error" : totals.warnings || totals.changed_rows ? " warning" : "");
+    const noRows = report.quality?.reason === "empty";
+    if (noRows) decision.className = "review-decision warning";
+    decision.textContent = noRows ? t("qualityEmpty") : available ? t(totals.errors ? "reviewErrors" :
+      totals.warnings ? "reviewWarnings" : totals.changed_rows ? "reviewChanges" : "reviewClear") : "";
     const fixesSection = document.getElementById("fixes-section");
     fixesSection.classList.toggle("hidden", report.mode !== "audit");
     latestFixPreview = null;
@@ -1893,7 +2069,7 @@
     findingsList.replaceChildren();
     const issues = Array.isArray(report.issues) ? report.issues : [];
     findingCount.textContent = String(issues.length);
-    emptyState.classList.toggle("hidden", issues.length > 0);
+    emptyState.classList.toggle("hidden", noRows || issues.length > 0);
     findingsList.classList.toggle("hidden", issues.length === 0);
     issues.slice(0, 500).forEach((issue) => {
       const severity = issue.severity === "error" ? "error" : issue.severity === "warning" ? "warning" : "info";
@@ -1940,7 +2116,9 @@
     document.getElementById("result-description").textContent =
       t(report.mode === "audit" ? "reportAudit" : report.mode === "comparison" ? "reportCompare" : "reportTemplate");
     resultSection.classList.remove("hidden");
-    resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!focus) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultSection.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     resultSection.querySelector("h2")?.focus({ preventScroll: true });
   }
 
@@ -1977,6 +2155,7 @@
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
     }
     if (mode === "compare") {
+      if (revenueOption.checked) data.append("revenue_rub", "on");
       ["baseline", "candidate"].forEach((side) => {
         compareMappingFields.forEach(([kind]) => {
           const selected = document.querySelector(
@@ -2004,10 +2183,28 @@
     latestAuditFile = mode === "audit" ? document.getElementById("audit-file").files[0] : null;
     latestProfileFile = mode === "audit" ? selectedProfile : null;
     latestRulesJson = mode === "audit" ? visualRules : null;
+    await requestReport(endpoint, data);
+  }
+
+  demoButton.addEventListener("click", () => {
+    clearError();
+    const data = new FormData();
+    data.append("demo", "compare");
+    requestReport("/api/demo/compare", data);
+  });
+
+  document.getElementById("compare-own").addEventListener("click", () => {
+    setMode("compare");
+    document.getElementById("baseline-file").focus();
+  });
+
+  async function requestReport(endpoint, data) {
+    if (runButton.disabled) return;
+    clearResults();
+    const generation = reportGeneration;
     progress.setAttribute("aria-busy", "true");
     progress.classList.remove("hidden");
-    resultSection.classList.add("hidden");
-    document.getElementById("fixes-section").classList.add("hidden");
+    demoButton.disabled = true;
     runButton.disabled = true;
     try {
       const response = await fetch(endpoint, {
@@ -2017,16 +2214,55 @@
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      if (generation !== reportGeneration) return;
+      // Retain the submitted File objects and settings, never rebuild from edited controls.
+      excelRequest = endpoint === "/api/template" ? null : { endpoint, data };
+      excelStatus.textContent = "";
       renderReport(payload.result);
-      await refreshHistory();
+      if (!payload.result.demo) await refreshHistory();
     } catch (error) {
-      showRequestError(error, "loadFailed");
+      if (generation === reportGeneration) showRequestError(error, "loadFailed");
     } finally {
       progress.classList.add("hidden");
       progress.setAttribute("aria-busy", "false");
       runButton.disabled = false;
+      demoButton.disabled = false;
     }
   }
+
+  async function downloadExcel() {
+    const snapshot = excelRequest;
+    if (!snapshot || excelButton.disabled) return;
+    excelButton.disabled = true;
+    excelStatus.textContent = t("excelBusy");
+    try {
+      const response = await fetch(snapshot.endpoint, {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token, Accept: excelMime },
+        body: snapshot.data
+      });
+      if (!response.ok || response.headers.get("Content-Type") !== excelMime) {
+        throw new Error("Excel export failed");
+      }
+      const blob = await response.blob();
+      if (snapshot !== excelRequest) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = latestReport.demo ? "fluxus-lima-demo.xlsx" :
+        "fluxus-lima-" + latestReport.mode + "-report.xlsx";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      excelStatus.textContent = "";
+    } catch {
+      if (snapshot === excelRequest) excelStatus.textContent = t("excelError");
+    } finally {
+      excelButton.disabled = false;
+    }
+  }
+
+  excelButton.addEventListener("click", downloadExcel);
 
   function downloadReport() {
     if (!latestReport || !latestReport.payload) return;
@@ -2034,7 +2270,8 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "fluxus-lima-" + latestReport.mode + "-report.json";
+    link.download = latestReport.demo ? "fluxus-lima-demo.json" :
+      "fluxus-lima-" + latestReport.mode + "-report.json";
     document.body.append(link);
     link.click();
     link.remove();
@@ -2057,6 +2294,15 @@
     categoryColumnManuallySet = true;
   });
   document.getElementById("add-replacement-rule").addEventListener("click", () => addReplacementRuleRow());
+  document.querySelectorAll("[data-preset]").forEach((button) => {
+    button.addEventListener("click", () => importVisualProfile(null, button.dataset.preset));
+  });
+  document.getElementById("name-spaces").addEventListener("change", () => {
+    latestFixPreview = null;
+    document.getElementById("apply-fixes").disabled = true;
+    ["fix-preview-area", "fixes-empty", "fix-review-details"].forEach((id) =>
+      document.getElementById(id).classList.add("hidden"));
+  });
   document.getElementById("preview-fixes").addEventListener("click", previewFixes);
   document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
   document.getElementById("select-all-fixes").addEventListener("change", (event) => {

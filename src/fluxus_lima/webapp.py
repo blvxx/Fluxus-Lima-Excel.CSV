@@ -27,6 +27,8 @@ from .application import (
     preflight_template,
 )
 from .config import MAX_PROFILE_SIZE, load_profile
+from .excel_report import MIME as EXCEL_MIME
+from .excel_report import render_workbook
 from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
@@ -34,7 +36,7 @@ from .fixes import (
     validate_replacement_rules,
 )
 from .history import HistoryStore
-from .profile_builder import build_profile_toml, profile_to_editor_settings
+from .profile_builder import build_profile_toml, profile_to_editor_settings, starter_profile
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 MAX_REQUEST_SIZE = 2 * MAX_UPLOAD_SIZE + 1024 * 1024
@@ -69,6 +71,10 @@ ALLOWED_FORM_FIELDS = {
     "replacements",
     "enabled",
     "clear_history",
+    "revenue_rub",
+    "demo",
+    "preset",
+    "name_spaces",
 }
 MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
@@ -165,6 +171,30 @@ def _process_form(
     fields: dict[str, UploadedPart | str],
     directory: Path,
 ) -> dict[str, Any] | FixArtifact | ProfileArtifact:
+    if route == "/api/profile/preset":
+        name = fields.get("preset")
+        if set(fields) != {"preset"} or not isinstance(name, str):
+            raise ValueError("Choose a starter profile.")
+        return {"settings": starter_profile(name)}
+
+    if route == "/api/demo/compare":
+        # A dedicated fixture keeps demo runs independent from uploads and user settings.
+        if fields != {"demo": "compare"}:
+            raise ValueError("Invalid sample request.")
+        baseline, candidate = directory / "old.csv", directory / "new.csv"
+        header = b"SKU;Price;Stock;Barcode\n"
+        baseline.write_bytes(
+            header + b"A;1500;4;0001\nB;900;27;0002\nC;1200;12;0003\nD;1750;50;0004\n"
+            b"E;2500;12;0005\nF;3650;41;0006\nG;700;4;0007\nH;700;4;0008\n"
+        )
+        candidate.write_bytes(
+            header + b"A;150;4;0001\nB;900;0;0002\nC;0;12;0003\nD;1750;4;0004\n"
+            b"F;3650;41;0006\nG;700;4;0007\nH;700;4;0008\nI;bad;-2;0007\n"
+        )
+        demo = compare_catalogs(baseline, candidate, estimate_revenue=True)
+        demo["demo"] = True
+        return demo
+
     profile = _save_upload(
         fields,
         "profile",
@@ -209,6 +239,9 @@ def _process_form(
         profile_sheet = load_profile(profile).sheet_name if profile is not None else None
         selected_sheet = sheet_name.strip() or profile_sheet
 
+        name_spaces = fields.get("name_spaces", "off")
+        if name_spaces not in ("off", "on"):
+            raise ValueError("Invalid product name cleanup option.")
         replacements_text = fields.get("replacements", "")
         if not isinstance(replacements_text, str):
             raise TypeError("Replacement rules are invalid.")
@@ -222,6 +255,7 @@ def _process_form(
             return preview_whitespace_fixes(
                 source,
                 sheet_name=selected_sheet,
+                name_spaces=name_spaces == "on",
                 replacements=replacements,
             )
 
@@ -243,6 +277,7 @@ def _process_form(
             selected_ids,
             expected_source_hash=source_hash,
             sheet_name=selected_sheet,
+            name_spaces=name_spaces == "on",
             replacements=replacements,
         )
 
@@ -278,6 +313,9 @@ def _process_form(
         )
 
     if route == "/api/compare":
+        revenue = fields.get("revenue_rub", "off")
+        if revenue not in ("on", "off"):
+            raise ValueError("Invalid revenue option.")
         baseline = _save_upload(
             fields, "baseline", directory, suffixes=ALLOWED_CATALOG_SUFFIXES
         )
@@ -303,6 +341,7 @@ def _process_form(
             profile_path=profile,
             baseline_columns=baseline_columns,
             candidate_columns=candidate_columns,
+            estimate_revenue=revenue == "on",
         )
 
     if route == "/api/template":
@@ -372,6 +411,7 @@ def create_server(
             content_type: str,
             *,
             html_page: bool = False,
+            excel_download: bool = False,
         ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -386,6 +426,10 @@ def create_server(
                 "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
                 "base-uri 'none'; form-action 'self'",
             )
+            if excel_download:
+                self.send_header(
+                    "Content-Disposition", 'attachment; filename="fluxus-lima-report.xlsx"'
+                )
             if html_page:
                 self.send_header("Content-Language", "ru, en")
             self.end_headers()
@@ -531,7 +575,23 @@ def create_server(
                     result = {"deleted": deleted, **history.status()}
                 else:
                     result = _process_form_in_temporary_directory(route, fields)
-                    if isinstance(result, dict) and result.get("mode") in {"audit", "comparison", "template"} and isinstance(result.get("summary"), dict):
+                    if (
+                        route in {"/api/audit", "/api/compare", "/api/demo/compare"}
+                        and self.headers.get("Accept") == EXCEL_MIME
+                        and isinstance(result, dict)
+                    ):
+                        try:
+                            workbook = render_workbook(result)
+                        except (OSError, ValueError, TypeError) as exc:
+                            raise RuntimeError("Excel export failed.") from exc
+                        self._send(200, workbook, EXCEL_MIME, excel_download=True)
+                        return
+                    if (
+                        route != "/api/demo/compare"
+                        and isinstance(result, dict)
+                        and result.get("mode") in {"audit", "comparison", "template"}
+                        and isinstance(result.get("summary"), dict)
+                    ):
                         file_types = [
                             Path(part.filename).suffix.casefold()
                             for field_name, part in fields.items()

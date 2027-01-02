@@ -14,11 +14,10 @@ from typing import Any
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
-from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
-from openpyxl.utils.exceptions import InvalidFileException
 
 from . import __version__
+from .xlsx_io import open_xlsx, xlsx_rows
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 MAX_DATA_ROWS = 200_000
@@ -369,12 +368,7 @@ def _load_xlsx(
 ) -> tuple[list[str], list[list[Any]], str]:
     _validate_xlsx_container(path)
     _validate_xlsx_merged_cells(path, sheet_name, header_row)
-    try:
-        workbook = load_workbook(path, read_only=True, data_only=True)
-    except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
-        raise ValueError("Unable to read XLSX workbook. Check the file format and try again.") from exc
-
-    try:
+    with open_xlsx(path, read_only=True, data_only=True) as workbook:
         if not workbook.worksheets:
             return [], [], ""
         if sheet_name:
@@ -393,7 +387,7 @@ def _load_xlsx(
             and sheet.max_row - selected_header_row > MAX_DATA_ROWS
         ):
             raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
-        iterator = sheet.iter_rows(min_row=selected_header_row, values_only=True)
+        iterator = xlsx_rows(sheet, min_row=selected_header_row, values_only=True)
         try:
             raw_headers = next(iterator)
         except StopIteration:
@@ -413,8 +407,6 @@ def _load_xlsx(
                 raise ValueError(f"Catalog exceeds the {MAX_DATA_CELLS:,}-cell limit")
             rows.append(row_values)
         return [str(item or "").strip() for item in raw_headers], rows, sheet.title
-    finally:
-        workbook.close()
 
 
 def _find_column(headers: list[str], requested: str | None, kind: str) -> int | None:

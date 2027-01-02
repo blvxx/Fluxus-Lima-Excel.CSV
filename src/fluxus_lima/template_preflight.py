@@ -10,10 +10,6 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
-from zipfile import BadZipFile
-
-from openpyxl import load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
 
 from . import __version__
 from .audit import (
@@ -22,6 +18,7 @@ from .audit import (
     _validate_xlsx_container,
     canonical_header_key,
 )
+from .xlsx_io import open_xlsx, xlsx_rows
 
 MAX_HEADER_SCAN_ROWS = 30
 MAX_TEMPLATE_SHEETS = 100
@@ -148,8 +145,8 @@ def _header_row(
         if max_row < header_row_override:
             return None, []
         values = next(
-            worksheet.iter_rows(
-                min_row=header_row_override,
+            xlsx_rows(
+                worksheet, min_row=header_row_override,
                 max_row=header_row_override,
                 max_col=max_column,
                 values_only=True,
@@ -168,8 +165,8 @@ def _header_row(
     best_score = (0, 1)
 
     for row_number, values in enumerate(
-        worksheet.iter_rows(
-            min_row=1,
+        xlsx_rows(
+            worksheet, min_row=1,
             max_row=min(MAX_HEADER_SCAN_ROWS, max_row),
             max_col=max_column,
             values_only=True,
@@ -210,12 +207,7 @@ def _inspect_workbook(
         raise ValueError("Workbook exceeds the 25 MiB input limit")
 
     _validate_xlsx_container(path)
-    try:
-        workbook = load_workbook(path, read_only=True, data_only=True, keep_links=False)
-    except (OSError, ValueError, BadZipFile, InvalidFileException, KeyError) as exc:
-        raise ValueError("Unable to read XLSX workbook. Check the file format and try again.") from exc
-
-    try:
+    with open_xlsx(path, read_only=True, data_only=True, keep_links=False) as workbook:
         if len(workbook.worksheets) > MAX_TEMPLATE_SHEETS:
             raise ValueError(f"Workbook exceeds the {MAX_TEMPLATE_SHEETS}-worksheet limit")
         inspected: list[SheetStructure] = []
@@ -247,8 +239,6 @@ def _inspect_workbook(
                 )
             )
         return path, inspected
-    finally:
-        workbook.close()
 
 
 def _marketplace_hint(sheets: list[SheetStructure]) -> str:

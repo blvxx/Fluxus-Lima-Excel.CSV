@@ -32,7 +32,11 @@ cloud = [
   "uvicorn[standard]>=0.34,<1",
 ]
 desktop = ["pywebview>=6.2.1,<7"]
-desktop-build = ["pyinstaller>=6.22.3,<7"]
+desktop-build = [
+  "pyinstaller>=6.22.3,<7",
+  # Keep Windows builds and SBOMs aligned with the reviewed bundled notice.
+  "pycparser==3.12; sys_platform == 'win32'",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -9,16 +9,15 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
-from openpyxl import load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
-
 from .audit import (
+    ALIASES,
     MAX_COLUMNS,
     MAX_DATA_CELLS,
     MAX_DATA_ROWS,
@@ -30,6 +29,7 @@ from .audit import (
     normalize_header,
     read_table,
 )
+from .xlsx_io import open_xlsx, xlsx_rows
 
 MAX_FIX_PROPOSALS = 500
 MAX_FIX_VALUE_LENGTH = 500
@@ -246,6 +246,7 @@ def preview_whitespace_fixes(
     *,
     sheet_name: str | None = None,
     replacements: Any = None,
+    name_spaces: bool = False,
 ) -> dict[str, Any]:
     """Return bounded, privacy-sensitive before/after proposals for user review."""
     path = Path(filename)
@@ -271,11 +272,7 @@ def preview_whitespace_fixes(
     elif suffix == ".xlsx":
         _validate_xlsx_container(path)
         _validate_xlsx_merged_cells(path, sheet_name, 1)
-        try:
-            workbook = load_workbook(path, read_only=True, data_only=False)
-        except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
-            raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
-        try:
+        with open_xlsx(path, read_only=True, data_only=False) as workbook:
             if not workbook.worksheets:
                 raise ValueError("The workbook does not contain any worksheets.")
             if sheet_name:
@@ -290,14 +287,14 @@ def preview_whitespace_fixes(
             if sheet.max_row is not None and sheet.max_row - 1 > MAX_DATA_ROWS:
                 raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
             raw_headers = next(
-                sheet.iter_rows(min_row=1, max_row=1, values_only=True),
+                xlsx_rows(sheet, min_row=1, max_row=1, values_only=True),
                 (),
             )
             headers = ["" if item is None else str(item).strip() for item in raw_headers]
             rows: list[list[Any]] = []
             total_cells = len(headers)
             for row_number, values in enumerate(
-                sheet.iter_rows(min_row=2, values_only=True),
+                xlsx_rows(sheet, min_row=2, values_only=True),
                 start=2,
             ):
                 if row_number - 1 > MAX_DATA_ROWS:
@@ -313,11 +310,14 @@ def preview_whitespace_fixes(
             )
             proposals.extend(replace_proposals[: max(0, MAX_FIX_PROPOSALS - len(proposals))])
             total_fixes += replace_total
-        finally:
-            workbook.close()
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
 
+    if name_spaces:
+        # Keep the original trim and exact replacement semantics for every other cell.
+        proposals, total_fixes = _include_name_spaces(
+            headers, rows, validated_replacements, proposals, total_fixes
+        )
     source_hash_after_read = _source_hash(path)
     if source_hash_before_read != source_hash_after_read:
         raise ValueError("The source file changed while the preview was being prepared. Try again.")
@@ -325,11 +325,17 @@ def preview_whitespace_fixes(
     review_summary = _review_summary(
         rows, headers, validated_replacements, total_fixes
     )
+    if name_spaces:
+        review_summary["unchanged_cells"] = (
+            review_summary["text_cells_reviewed"] - total_fixes
+            - review_summary["oversized_text_cells_skipped"]
+            - review_summary["formula_like_cells_skipped"]
+        )
     return {
         "source_hash": source_hash_before_read,
         "source_name": path.name,
         "sheet": resolved_sheet,
-        "fix_type": (
+        "fix_type": "text_with_name_spacing" if name_spaces else (
             "trim_and_explicit_replacements"
             if validated_replacements else "trim_surrounding_whitespace"
         ),
@@ -340,8 +346,8 @@ def preview_whitespace_fixes(
                     for key in ("fix_id", "row", "column", "before", "after")
                 },
                 **(
-                    {"kind": "replace", "column_index": proposal.column_index}
-                    if proposal.kind == "replace" else {}
+                    {"kind": proposal.kind, "column_index": proposal.column_index}
+                    if proposal.kind != "trim" else {}
                 ),
             }
             for proposal in proposals
@@ -358,6 +364,49 @@ def preview_whitespace_fixes(
             ),
         },
     }
+
+
+def _clean_name(value: str) -> str:
+    return re.sub(r"[ \u00a0\u202f]+", " ", value.strip())
+
+
+def _include_name_spaces(headers, rows, replacements, proposals, total):
+    names = {normalize_header(alias) for alias in ALIASES["name"]}
+    indexes = [i for i, header in enumerate(headers) if normalize_header(header) in names]
+    if len(indexes) != 1:
+        return proposals, total
+    index = indexes[0]
+    explicit = {
+        rule["from_value"] for rule in replacements
+        if normalize_header(rule["column"]) == normalize_header(headers[index])
+    }
+    existing = {item.fix_id: i for i, item in enumerate(proposals)}
+    for number, row in enumerate(rows, 2):
+        if index >= len(row) or not isinstance(row[index], str):
+            continue
+        value = row[index]
+        if len(value) > MAX_FIX_VALUE_LENGTH or _is_formula_like_text(value):
+            continue
+        cleaned = _clean_name(value)
+        if not cleaned or cleaned == value.strip() or _is_formula_like_text(cleaned):
+            continue
+        trimmed = _is_trim_candidate(value)
+        if not trimmed and value in explicit:
+            continue
+        position = existing.get(f"{number}:{index + 1}")
+        if not trimmed:
+            total += 1
+        if position is None and len(proposals) >= MAX_FIX_PROPOSALS:
+            continue
+        item = FixPreview(
+            fix_id=f"name:{number}:{index + 1}", row=number, column=headers[index],
+            before=value, after=cleaned, kind="name", column_index=index + 1,
+        )
+        if position is not None:
+            proposals[position] = item
+        else:
+            proposals.append(item)
+    return proposals, total
 
 
 def _proposals(
@@ -390,6 +439,7 @@ def apply_whitespace_fixes(
     expected_source_hash: str,
     sheet_name: str | None = None,
     replacements: Any = None,
+    name_spaces: bool = False,
 ) -> FixArtifact:
     """Apply selected trim proposals to a separate copy after verifying its source hash."""
     path = Path(filename)
@@ -408,7 +458,7 @@ def apply_whitespace_fixes(
 
     validated_replacements = validate_replacement_rules(replacements)
     preview = preview_whitespace_fixes(
-        path, sheet_name=sheet_name, replacements=validated_replacements
+        path, sheet_name=sheet_name, replacements=validated_replacements, name_spaces=name_spaces
     )
     if preview["source_hash"] != expected_source_hash:
         raise ValueError("The source file changed after preview. Run the preview again.")
@@ -442,7 +492,7 @@ def apply_whitespace_fixes(
 def _selected_cells(fixes: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
     selected: dict[tuple[int, int], dict[str, Any]] = {}
     for fix in fixes:
-        if fix.get("kind", "trim") not in {"trim", "replace"}:
+        if fix.get("kind", "trim") not in {"trim", "replace", "name"}:
             raise ValueError("A selected correction type is not supported.")
         fix_id = str(fix["fix_id"])
         if fix_id.startswith("replace:"):
@@ -451,7 +501,7 @@ def _selected_cells(fixes: list[dict[str, Any]]) -> dict[tuple[int, int], dict[s
                 raise ValueError("A selected replacement identifier is invalid.")
             row_number, column_number = int(pieces[2]), int(pieces[3])
         else:
-            pieces = fix_id.split(":")
+            pieces = fix_id.removeprefix("name:").split(":")
             if len(pieces) != 2:
                 raise ValueError("A selected correction identifier is invalid.")
             row_number, column_number = int(pieces[0]), int(pieces[1])
@@ -465,6 +515,11 @@ def _selected_cells(fixes: list[dict[str, Any]]) -> dict[tuple[int, int], dict[s
 def _matches_preview(value: Any, fix: dict[str, Any]) -> bool:
     if value != fix["before"]:
         return False
+    if fix.get("kind") == "name":
+        return (
+            isinstance(value, str) and not _is_formula_like_text(value)
+            and not _is_formula_like_text(fix["after"]) and _clean_name(value) == fix["after"]
+        )
     if fix.get("kind", "trim") == "trim":
         return _is_trim_candidate(value)
     return (
@@ -541,13 +596,8 @@ def _apply_xlsx(
             "Export a values-only copy from your spreadsheet application and preview "
             "the corrections again."
         )
-    try:
-        workbook = load_workbook(path, data_only=False)
-    except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
-        raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
-
     selected_cells = _selected_cells(selected_fixes)
-    try:
+    with open_xlsx(path, data_only=False) as workbook:
         if sheet_name:
             if sheet_name not in workbook.sheetnames:
                 raise ValueError(f"Worksheet not found: {sheet_name}")
@@ -573,5 +623,3 @@ def _apply_xlsx(
         if len(corrected) > MAX_FILE_SIZE:
             raise ValueError("The corrected XLSX would exceed the 25 MiB output limit.")
         return corrected
-    finally:
-        workbook.close()

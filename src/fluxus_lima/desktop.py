@@ -54,16 +54,22 @@ def main(argv: list[str] | None = None) -> int:
     try:
         thread.start()
         print(f"Fluxus Lima desktop is running locally: {address}", flush=True)
-        webview.create_window(
-            "Fluxus Lima",
-            address,
-            width=args.width,
-            height=args.height,
-            min_size=(800, 600),
-            resizable=True,
-            confirm_close=True,
-        )
-        webview.start(debug=args.debug)
+        # The local page exports XLSX, JSON, profiles and corrected copies as blobs.
+        previous_downloads = webview.settings["ALLOW_DOWNLOADS"]
+        webview.settings["ALLOW_DOWNLOADS"] = True
+        try:
+            webview.create_window(
+                "Fluxus Lima",
+                address,
+                width=args.width,
+                height=args.height,
+                min_size=(800, 600),
+                resizable=True,
+                confirm_close=True,
+            )
+            webview.start(debug=args.debug)
+        finally:
+            webview.settings["ALLOW_DOWNLOADS"] = previous_downloads
     except KeyboardInterrupt:
         return 130
     except Exception as exc:  # noqa: BLE001 - native webview backends raise platform-specific errors

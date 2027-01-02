@@ -57,6 +57,41 @@ python -m build --sdist --wheel
 python -m twine check dist/*
 ```
 
+### Repeatable catalog checks
+
+Run `python scripts/verify_catalogs.py` with Python 3.11+ and the project's
+openpyxl dependency. The runner imports this checkout's source and uses temporary
+synthetic catalogs. No seller account, real files or existing history are needed.
+It returns a nonzero exit code on a test failure, error or skip and prints the
+five slowest tests. Add new unittest modules to `SUITES` in the runner.
+
+| Check | Default | With `--stress` |
+| --- | ---: | ---: |
+| Separate CSV and XLSX audits | 5,000 each | 50,000 each |
+| Reordered CSV to XLSX comparison | 20,000 per file | 100,000 per file |
+| Accepted / rejected CSV rows | 200,000 / 200,001 | Same |
+| JSON findings / Excel detail rows | 20,001 / 20,000 | Same |
+| Visible / total title suggestions | 500 / 501 | Same |
+
+Both modes check source digests, report redaction, exact aggregate prices,
+selected-only corrections, malformed inputs and recovery in one local session.
+The comparison reverses the order, removes and adds one item and reduces every
+thousandth price. Timings include fixture generation, assertions and export.
+They are diagnostic and do not define a speed guarantee. For a failure, rerun
+the same command, isolate the test with `python -m pytest -q tests/test_catalog_scale.py -x`
+(or the matching module), then rerun the full matrix. Set `FLUXUS_CATALOG_STRESS=1`
+for the extended sizes when calling pytest directly.
+
+The existing CI collects both new test modules on pull requests and pushes to
+main. Inspect the per-platform JUnit artifacts for individual failures.
+The focused runner complements the full pytest, lint, packaging and browser suites.
+
+The separate **Catalog QA** workflow runs the extended checks on pull requests.
+Once it is on the default branch, use **Actions → Catalog QA → Run workflow**
+for a manual run. It also runs on Mondays at 04:17 UTC. Its summary reports
+branch and statement coverage of critical modules for the full Python suite.
+Review regressions alongside test results before adopting a numeric threshold.
+
 ### Browser end-to-end checks
 
 The Chromium suite exercises the actual loopback UI, not just its HTML structure. It covers first-run and keyboard paths, catalog audit, two-file comparison, XLSX template preflight, report redaction, the recoverable local-server error state, and axe-core WCAG 2.1 AA scans of the initial workspace, expanded visual rule builder, comparison workflow and template workflow. All inputs are generated synthetic fixtures.

@@ -37,6 +37,18 @@ def _profile_options(profile_path: Path | None) -> dict[str, Any]:
     }
 
 
+def catalog_quality(audit: dict[str, Any]) -> dict[str, Any]:
+    """Percentage of rows without findings, never a publication approval."""
+    total = audit["rows_checked"]
+    rows = {issue.get("row") for issue in audit["issues"]}
+    if not total:
+        return {"score": None, "reason": "empty", "rows": 0}
+    if any(not isinstance(row, int) or not 2 <= row <= total + 1 for row in rows):
+        return {"score": None, "reason": "structure", "rows": total}
+    clean = total - len(rows)
+    return {"score": 100 * clean // total, "clean": clean, "rows": total}
+
+
 def audit_catalog(
     source: Path,
     *,
@@ -64,6 +76,7 @@ def audit_catalog(
     payload = report.to_dict()
     return {
         "mode": "audit",
+        "quality": catalog_quality(payload),
         "summary": payload["summary"],
         "issues": payload["issues"],
         "payload": payload,
@@ -126,6 +139,7 @@ def compare_catalogs(
     profile_path: Path | None = None,
     baseline_columns: dict[str, str] | None = None,
     candidate_columns: dict[str, str] | None = None,
+    estimate_revenue: bool = False,
 ) -> dict[str, Any]:
     """Compare snapshots using independent semantic mappings without exposing product values."""
     options = _profile_options(profile_path)
@@ -135,6 +149,7 @@ def compare_catalogs(
         sku_column=options["sku_column"],
         baseline_columns=baseline_columns or {},
         candidate_columns=candidate_columns or {},
+        estimate_revenue=estimate_revenue,
         barcode_column=options["barcode_column"],
         price_column=options["price_column"],
         stock_column=options["stock_column"],
@@ -181,6 +196,8 @@ def compare_catalogs(
         })
     return {
         "mode": "comparison",
+        "quality": catalog_quality(payload["candidate_quality"]),
+        **({"revenue": report.revenue} if report.revenue is not None else {}),
         "summary": payload["summary"],
         "issues": issues,
         "payload": payload,

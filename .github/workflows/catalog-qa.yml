@@ -1,0 +1,44 @@
+name: Catalog QA
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-qa-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -e ".[dev,cloud]" "coverage>=7.10,<8"
+      - name: Extended synthetic catalog checks
+        run: python scripts/verify_catalogs.py --stress
+      - name: Measure Python test coverage
+        run: python -m coverage run --branch --source=src/fluxus_lima -m pytest -q --durations=10
+      - name: Summarize critical modules
+        if: always() && hashFiles('.coverage') != ''
+        run: |
+          modules="*/audit.py,*/application.py,*/comparison.py,*/excel_report.py,*/fixes.py,*/webapp.py,*/xlsx_io.py"
+          python -m coverage report --include="$modules" | tee coverage-summary.txt
+          {
+            echo '### Catalog test coverage'
+            echo '~~~text'
+            cat coverage-summary.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+        shell: bash

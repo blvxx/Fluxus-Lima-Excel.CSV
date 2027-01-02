@@ -54,3 +54,49 @@ The local-only `/api/fixes/preview` response includes a `review_summary` object 
 - `oversized_text_cells_skipped`
 
 These counts contain no cell values or identifiers. The separate `fixes` array may contain before/after values because the operator explicitly requested a local correction preview. It must not be copied into ordinary audit, comparison or template reports.
+
+## Local Excel export
+
+The existing authenticated multipart POST requests to `/api/audit` and
+`/api/compare` can request a Russian XLSX attachment with the exact Accept value
+`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
+The original submitted form is processed again on loopback without recording a
+second history entry. Default JSON responses and the template workflow are unchanged.
+Summary counts cover the full analysis. Each detail tab includes at most 20,000
+entries with explicit truncation in the summary. Review flags are aggregate
+signals, separate from quality issues. By default only controlled labels, rule codes, row
+numbers and counts are exported. No user-defined column names, raw messages,
+identifiers, cell values, input filenames or formulas are copied.
+
+## Optional reduction scenarios
+
+A local comparison can opt in with multipart field `revenue_rub=on`. The local
+UI response then carries `revenue` outside the downloadable `payload` and history
+`summary`. It contains `columns_ready`, counts of `matched`, `eligible` and
+`reductions`, and `amounts_rub` with decimal strings keyed by 25, 50, 75 and 100.
+Missing columns or no eligible pairs yield an empty amounts map, never a fabricated
+zero. Each scenario scales the total of positive price differences times whole
+candidate stock, rounded half-up to kopecks at the end. The optional workbook
+tab includes all four totals, as text when they exceed Excel precision.
+No raw values are added. An aggregate may be commercially sensitive.
+
+Authenticated local POST `/api/demo/compare` accepts only `demo=compare`, uses
+synthetic files, returns the same comparison shape with `demo=true` at the top
+level and skips history. Excel labels the example and includes the scenarios.
+No change to CLI JSON, template, Team API, profiles or local database schema.
+
+## Catalog health and optional name cleanup
+
+The loopback audit and comparison responses include a top-level `quality` object.
+Only the audited table (candidate for comparisons) participates. For valid data rows
+`score = floor(100 * clean / rows)`, counting any row with one or more audit findings
+once. Empty or structurally incomplete audits use a null score with reason `empty`
+or `structure`. Review flags are independent. Excel includes this metric.
+Downloaded JSON, local history, template checks and the CLI remain unchanged.
+
+POST `/api/profile/preset` accepts only `preset=wb` or `preset=ozon` and returns
+editable example settings. For fixes, multipart `name_spaces=on` must be supplied
+both when proposing and applying title spacing changes. Their IDs start with
+`name:`. These new proposals are unselected by default. Exact replacement rules
+take precedence for otherwise untrimmed values. Existing source fingerprint,
+cell-before, formula, size and copy-only protections still apply.
