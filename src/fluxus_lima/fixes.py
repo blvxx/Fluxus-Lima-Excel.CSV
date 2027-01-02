@@ -16,9 +16,6 @@ from typing import Any
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
-from openpyxl import load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
-
 from .audit import (
     ALIASES,
     MAX_COLUMNS,
@@ -32,6 +29,7 @@ from .audit import (
     normalize_header,
     read_table,
 )
+from .xlsx_io import open_xlsx, xlsx_rows
 
 MAX_FIX_PROPOSALS = 500
 MAX_FIX_VALUE_LENGTH = 500
@@ -274,11 +272,7 @@ def preview_whitespace_fixes(
     elif suffix == ".xlsx":
         _validate_xlsx_container(path)
         _validate_xlsx_merged_cells(path, sheet_name, 1)
-        try:
-            workbook = load_workbook(path, read_only=True, data_only=False)
-        except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
-            raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
-        try:
+        with open_xlsx(path, read_only=True, data_only=False) as workbook:
             if not workbook.worksheets:
                 raise ValueError("The workbook does not contain any worksheets.")
             if sheet_name:
@@ -293,14 +287,14 @@ def preview_whitespace_fixes(
             if sheet.max_row is not None and sheet.max_row - 1 > MAX_DATA_ROWS:
                 raise ValueError(f"Catalog exceeds the {MAX_DATA_ROWS:,}-row limit")
             raw_headers = next(
-                sheet.iter_rows(min_row=1, max_row=1, values_only=True),
+                xlsx_rows(sheet, min_row=1, max_row=1, values_only=True),
                 (),
             )
             headers = ["" if item is None else str(item).strip() for item in raw_headers]
             rows: list[list[Any]] = []
             total_cells = len(headers)
             for row_number, values in enumerate(
-                sheet.iter_rows(min_row=2, values_only=True),
+                xlsx_rows(sheet, min_row=2, values_only=True),
                 start=2,
             ):
                 if row_number - 1 > MAX_DATA_ROWS:
@@ -316,8 +310,6 @@ def preview_whitespace_fixes(
             )
             proposals.extend(replace_proposals[: max(0, MAX_FIX_PROPOSALS - len(proposals))])
             total_fixes += replace_total
-        finally:
-            workbook.close()
     else:
         raise ValueError("Unsupported file type. Use .csv or .xlsx")
 
@@ -604,13 +596,8 @@ def _apply_xlsx(
             "Export a values-only copy from your spreadsheet application and preview "
             "the corrections again."
         )
-    try:
-        workbook = load_workbook(path, data_only=False)
-    except (OSError, BadZipFile, InvalidFileException, ValueError) as exc:
-        raise ValueError(f"Unable to read XLSX workbook: {exc}") from exc
-
     selected_cells = _selected_cells(selected_fixes)
-    try:
+    with open_xlsx(path, data_only=False) as workbook:
         if sheet_name:
             if sheet_name not in workbook.sheetnames:
                 raise ValueError(f"Worksheet not found: {sheet_name}")
@@ -636,5 +623,3 @@ def _apply_xlsx(
         if len(corrected) > MAX_FILE_SIZE:
             raise ValueError("The corrected XLSX would exceed the 25 MiB output limit.")
         return corrected
-    finally:
-        workbook.close()
