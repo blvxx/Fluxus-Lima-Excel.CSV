@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from io import BytesIO
 from typing import Any
 
@@ -87,6 +88,9 @@ def _line(sheet, values, *, header=False):
         cell.fill = _FILLS[color]
         cell.font = _HEADER if header else _BOLD if index == 0 else _BODY
         cell.alignment = _ALIGN
+        if isinstance(value, Decimal):
+            cell.number_format = '#,##0.00 "₽"'
+            cell.font = _BOLD
         cells.append(cell)
     sheet.append(cells)
 
@@ -108,6 +112,28 @@ def _sheet(book, name, headers, widths):
     return sheet
 
 
+def _revenue_sheet(book, detail):
+    sheet = _sheet(book, "Выручка", ("Продано от остатка", "Разница, ₽", "Сценарий"),
+                   (34, 36, 75))
+    amounts = detail["amounts_rub"]
+    if amounts:
+        for share in ("100", "75", "50", "25"):
+            amount = amounts[share]
+            # Excel supports 15 significant digits. Keep larger amounts exact as text.
+            display = Decimal(amount) if len(amount.replace(".", "")) <= 15 else amount
+            _line(sheet, (share + "%", display, "При одинаковом объёме продаж по обеим ценам"))
+    else:
+        reason = "Нужны две цены и новый остаток в разных столбцах"
+        if detail["columns_ready"]:
+            reason = "Нет сопоставленных строк с подходящими ценами и остатком"
+        _line(sheet, ("Нет оценки", None, reason))
+    _line(sheet, ("Совпало позиций", detail["matched"], "По уникальным артикулам в обеих выгрузках"))
+    _line(sheet, ("Пригодно для расчёта", detail["eligible"], "Цены в рублях и остаток в целых единицах"))
+    _line(sheet, ("Снижений с остатком", detail["reductions"], "Все снижения, включая обнуления цены"))
+    _line(sheet, ("Метод", None, "Разница цен × новый остаток × доля продаж. Рост цен не учитывается."))
+    _line(sheet, ("Ограничения", None, "Это сценарий выручки. Спрос, затраты и прибыль не оцениваются."))
+
+
 def render_workbook(report: dict[str, Any]) -> bytes:
     """Accept only server-produced audit/compare results, never client JSON."""
     if report["mode"] not in ("audit", "comparison"):
@@ -116,6 +142,12 @@ def render_workbook(report: dict[str, Any]) -> bytes:
     data, totals = report["payload"], report["summary"]
     book = Workbook(write_only=True)
     summary = _sheet(book, "Сводка", ("FLUXUS LIMA", "Количество", "Что проверить"), (38, 18, 72))
+    if report.get("demo"):
+        _line(summary, ("ДЕМО", None, "Пример на вымышленных данных"))
+    if compare and "revenue" in report:
+        detail = report["revenue"]
+        _revenue_sheet(book, detail)
+        _line(summary, ("Расчёт выручки", None, "Сценарии продажи от 25 до 100% остатка на листе «Выручка»"))
     if compare:
         for key, label, note in (
             ("baseline_rows", "Старая выгрузка", "Строк до обновления"),

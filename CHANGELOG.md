@@ -4,6 +4,10 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Redesign the local catalog workspace, add an isolated eight-product demo and
+  optional RUB revenue scenarios in comparison results and Excel. Existing JSON
+  downloads, history summaries and default checks remain unchanged.
+
 - Add local Russian Excel workbooks for audit and comparison with row references,
   bounded detail, no product values and no duplicate history record. Fix the
   displayed audit row count and add a review prompt alongside JSON export.

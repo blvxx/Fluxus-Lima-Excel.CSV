@@ -71,6 +71,8 @@ ALLOWED_FORM_FIELDS = {
     "replacements",
     "enabled",
     "clear_history",
+    "revenue_rub",
+    "demo",
 }
 MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
@@ -167,6 +169,24 @@ def _process_form(
     fields: dict[str, UploadedPart | str],
     directory: Path,
 ) -> dict[str, Any] | FixArtifact | ProfileArtifact:
+    if route == "/api/demo/compare":
+        # A dedicated fixture keeps demo runs independent from uploads and user settings.
+        if fields != {"demo": "compare"}:
+            raise ValueError("Invalid sample request.")
+        baseline, candidate = directory / "old.csv", directory / "new.csv"
+        header = b"SKU;Price;Stock;Barcode\n"
+        baseline.write_bytes(
+            header + b"A;1500;4;0001\nB;900;27;0002\nC;1200;12;0003\nD;1750;50;0004\n"
+            b"E;2500;12;0005\nF;3650;41;0006\nG;700;4;0007\nH;700;4;0008\n"
+        )
+        candidate.write_bytes(
+            header + b"A;150;4;0001\nB;900;0;0002\nC;0;12;0003\nD;1750;4;0004\n"
+            b"F;3650;41;0006\nG;700;4;0007\nH;700;4;0008\nI;bad;-2;0007\n"
+        )
+        demo = compare_catalogs(baseline, candidate, estimate_revenue=True)
+        demo["demo"] = True
+        return demo
+
     profile = _save_upload(
         fields,
         "profile",
@@ -280,6 +300,9 @@ def _process_form(
         )
 
     if route == "/api/compare":
+        revenue = fields.get("revenue_rub", "off")
+        if revenue not in ("on", "off"):
+            raise ValueError("Invalid revenue option.")
         baseline = _save_upload(
             fields, "baseline", directory, suffixes=ALLOWED_CATALOG_SUFFIXES
         )
@@ -305,6 +328,7 @@ def _process_form(
             profile_path=profile,
             baseline_columns=baseline_columns,
             candidate_columns=candidate_columns,
+            estimate_revenue=revenue == "on",
         )
 
     if route == "/api/template":
@@ -539,7 +563,7 @@ def create_server(
                 else:
                     result = _process_form_in_temporary_directory(route, fields)
                     if (
-                        route in {"/api/audit", "/api/compare"}
+                        route in {"/api/audit", "/api/compare", "/api/demo/compare"}
                         and self.headers.get("Accept") == EXCEL_MIME
                         and isinstance(result, dict)
                     ):
@@ -549,7 +573,12 @@ def create_server(
                             raise RuntimeError("Excel export failed.") from exc
                         self._send(200, workbook, EXCEL_MIME, excel_download=True)
                         return
-                    if isinstance(result, dict) and result.get("mode") in {"audit", "comparison", "template"} and isinstance(result.get("summary"), dict):
+                    if (
+                        route != "/api/demo/compare"
+                        and isinstance(result, dict)
+                        and result.get("mode") in {"audit", "comparison", "template"}
+                        and isinstance(result.get("summary"), dict)
+                    ):
                         file_types = [
                             Path(part.filename).suffix.casefold()
                             for field_name, part in fields.items()

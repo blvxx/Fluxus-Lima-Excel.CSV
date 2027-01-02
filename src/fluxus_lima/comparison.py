@@ -56,6 +56,8 @@ class ComparisonReport:
     renamed_columns: list[str]
     review_flags: dict[str, int]
     baseline_numeric_issues: list[Issue] = field(default_factory=list)
+    # Only an explicitly requested local view can access this aggregate.
+    revenue: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
     @property
     def changed_rows(self) -> int:
@@ -217,6 +219,53 @@ def _changed_values(
     ]
 
 
+def _minor_units(value: Decimal | None, places: int) -> int | None:
+    """Validate before scaling. Never round inputs or create huge exponent-sized integers."""
+    if value is None or value < 0 or value >= Decimal("1e12"):
+        return None
+    unit = Decimal("0.01") if places == 2 else Decimal(1)
+    rounded = value.quantize(unit)
+    if value != rounded:
+        return None
+    return int(rounded.scaleb(places))
+
+
+@dataclass
+class _Revenue:
+    """A reduction-only scenario using uniquely matched items and current inventory."""
+
+    matched: int
+    eligible: int = 0
+    reductions: int = 0
+    total_kopecks: int = 0
+
+    def add(self, previous: Decimal | None, current: Decimal | None, stock: Decimal | None):
+        old = _minor_units(previous, 2)
+        new = _minor_units(current, 2)
+        units = _minor_units(stock, 0)
+        if old is None or new is None or units is None:
+            return
+        self.eligible += 1
+        if old > new and units:
+            self.reductions += 1
+            self.total_kopecks += (old - new) * units
+
+    def result(self, columns_ready: bool) -> dict[str, Any]:
+        amounts = {}
+        if self.eligible:
+            for share in (25, 50, 75, 100):
+                # One half-up rounding on the aggregate, with no float conversion.
+                cents = (self.total_kopecks * share + 50) // 100
+                amounts[str(share)] = f"{cents // 100}.{cents % 100:02d}"
+        return {
+            "columns_ready": columns_ready,
+            "matched": self.matched,
+            "eligible": self.eligible,
+            "reductions": self.reductions,
+            "amounts_rub": amounts,
+        }
+
+
 def compare_files(
     baseline_file: str | Path,
     candidate_file: str | Path,
@@ -237,6 +286,7 @@ def compare_files(
     category_rules: dict[str, list[str] | tuple[str, ...]] | None = None,
     decimal_separator: str = "auto",
     group_separator: str = "auto",
+    estimate_revenue: bool = False,
 ) -> ComparisonReport:
     """Compare two snapshots by unique SKU and flag potentially risky changes.
 
@@ -455,6 +505,13 @@ def compare_files(
             before={column: _value_text(value) for column, value in values.items()},
         ))
 
+    revenue = _Revenue(len(common_keys)) if estimate_revenue else None
+    # Never reuse an identifier or price as the quantity in a manual mapping.
+    ready = (
+        base_price_idx is not None and base_price_idx != sku_index_base
+        and new_price_idx is not None and new_stock_idx is not None
+        and len({sku_index_new, new_price_idx, new_stock_idx}) == 3
+    )
     for key in sorted(common_keys):
         base_row_number, old_values = base_map[key]
         new_row_number, new_values_raw = new_map[key]
@@ -482,7 +539,7 @@ def compare_files(
             decimal_separator,
             group_separator,
         )
-        if not changed_columns:
+        if not changed_columns and not (revenue and ready):
             unchanged += 1
             continue
 
@@ -503,6 +560,19 @@ def compare_files(
             )
             if new_price_idx is not None else None
         )
+        new_stock = (
+            _number(
+                new_values_raw.get(new_headers[new_stock_idx]),
+                decimal_separator=decimal_separator,
+                group_separator=group_separator,
+            )
+            if new_stock_idx is not None else None
+        )
+        if revenue and ready:
+            revenue.add(old_price, new_price, new_stock)
+        if not changed_columns:
+            unchanged += 1
+            continue
         if old_price is not None and new_price is not None and old_price > 0:
             drop = (old_price - new_price) / old_price * Decimal(100)
             if new_price == 0:
@@ -517,14 +587,6 @@ def compare_files(
                 group_separator=group_separator,
             )
             if base_stock_idx is not None else None
-        )
-        new_stock = (
-            _number(
-                new_values_raw.get(new_headers[new_stock_idx]),
-                decimal_separator=decimal_separator,
-                group_separator=group_separator,
-            )
-            if new_stock_idx is not None else None
         )
         if old_stock is not None and new_stock is not None and old_stock > 0:
             drop = (old_stock - new_stock) / old_stock * Decimal(100)
@@ -592,4 +654,5 @@ def compare_files(
         renamed_columns=renamed_columns,
         review_flags=flags,
         baseline_numeric_issues=baseline_numeric_issues,
+        revenue=revenue.result(ready) if revenue else None,
     )

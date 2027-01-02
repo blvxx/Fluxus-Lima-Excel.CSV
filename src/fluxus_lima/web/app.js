@@ -18,6 +18,10 @@
   let language = "ru";
   let mode = "audit";
   let latestReport = null;
+  const demoButton = document.getElementById("run-demo");
+  const impact = document.getElementById("impact");
+  const revenueOption = document.getElementById("revenue-rub");
+  let reportGeneration = 0;
   let excelRequest = null;
   const excelButton = document.getElementById("download-excel");
   const excelStatus = document.getElementById("excel-status");
@@ -44,7 +48,24 @@
       localStatus: "Файлы остаются на компьютере", workspace: "РАБОЧЕЕ ПРОСТРАНСТВО",
       mainNavigation: "Основная навигация", languageSelection: "Выбор языка",
       skipToContent: "Перейти к основному содержимому",
-      firstRunSummary: "Впервые в Fluxus Lima? Быстрый старт",
+      demoLabel: "Запустить демо",
+      demoHint: "8 товаров · Без своих файлов",
+      demoNotice: "Демо на вымышленных данных. Ваши файлы не участвовали в расчёте.",
+      compareOwn: "Сравнить свои файлы",
+      estimate: "Оценить разницу в выручке и добавить итог в Excel",
+      estimateHint: "Цены в обоих файлах должны быть в рублях, остатки в новой выгрузке — в штуках. Все четыре сценария попадут в Excel.",
+      impactTitle: "Разница в выручке при снижении цен",
+      impactMethod: "Сумма снижений цен с учётом нового остатка и доли продаж. Повышения цен исключены.",
+      impactHint: "Сравниваем одинаковый объём продаж по старым и новым ценам. Фактический спрос и затраты неизвестны.",
+      impactShare: "Доля проданного остатка",
+      impactMissing: "Проверьте столбцы цен в обеих выгрузках и остатка в новой. Для артикула, цены и остатка нужны разные столбцы.",
+      impactEmpty: "Нет совпадений по уникальным артикулам с подходящими данными. Проверьте цены и остатки.",
+      impactCoverage: "Совпало по артикулу — {matched}. Пригодно для расчёта — {eligible}. Снижений с остатком — {reductions}.",
+      impactSkipped: " Пропущены строки с пустыми, отрицательными или неподходящими значениями. Проверьте формат чисел.",
+      impactNone: "Оценка недоступна",
+      impactAmount: "На {amount} ₽ меньше",
+      impactZero: "0 ₽",
+      firstRunSummary: "Как начать проверку",
       firstRunStepOne: "Выберите сценарий",
       firstRunStepOneHint: "Для одной таблицы выберите «Проверить каталог».",
       firstRunStepTwo: "Добавьте файлы",
@@ -54,13 +75,13 @@
       firstRunPrivacy: "Поддерживаются CSV и XLSX до 25 МБ. Исходные файлы не перезаписываются.",
       reloadPage: "Перезагрузить страницу",
       navAudit: "Проверить каталог", navCompare: "Сравнить выгрузки", navTemplate: "Проверить шаблон",
-      privateTitle: "Ваши данные под контролем", privateText: "Файлы не отправляются в облако и удаляются после проверки.",
-      breadcrumbHome: "Главная", breadcrumbTask: "Работа с каталогом", connected: "Локально подключено",
-      eyebrow: "ПРОВЕРКА КАЧЕСТВА ДАННЫХ", headline: "Каталоги товаров —<br>без неприятных сюрпризов.",
-      introCopy: "Выберите задачу и добавьте файлы. Fluxus Lima проверит данные и объяснит, что стоит исправить.",
-      chooseTask: "Что будем делать?", chooseTaskHint: "Начните с одного из трёх сценариев.", stepOne: "ШАГ 1 ИЗ 2",
+      privateTitle: "Ваши данные под контролем", privateText: "Временные копии удаляются после проверки. Исходные файлы сохраняются.",
+      breadcrumbHome: "Главная", breadcrumbTask: "Работа с каталогом", connected: "На этом компьютере",
+      eyebrow: "FLUXUS LIMA  /  КОНТРОЛЬ ДАННЫХ", headline: "Проверка товарных каталогов",
+      introCopy: "Проверьте цены, остатки и артикулы перед загрузкой. Сравните две выгрузки, чтобы оценить влияние снижения цен.",
+      chooseTask: "Выберите задачу", chooseTaskHint: "Для оценки выручки выберите сравнение выгрузок.", stepOne: "ШАГ 1 ИЗ 2",
       auditCopy: "Найти пустые поля, повторы и некорректные значения.",
-      compareCopy: "Увидеть, что изменилось между двумя файлами.",
+      compareCopy: "Найти изменения цен и остатков, оценить разницу в выручке.",
       templateCopy: "Сверить заполненный Excel с оригинальным шаблоном.",
       addFiles: "Добавьте файлы", addFilesHint: "Поддерживаются CSV и XLSX. Исходники не изменяются.",
       dropFile: "Перетащите файл сюда", orBrowse: "или нажмите, чтобы выбрать на компьютере",
@@ -327,7 +348,24 @@
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
       mainNavigation: "Main navigation", languageSelection: "Language selection",
       skipToContent: "Skip to main content",
-      firstRunSummary: "New to Fluxus Lima? Quick start",
+      demoLabel: "Run demo",
+      demoHint: "8 products · No files needed",
+      demoNotice: "Sample data only. Your files were not used.",
+      compareOwn: "Compare my files",
+      estimate: "Estimate revenue difference and include totals in Excel",
+      estimateHint: "Use RUB prices in both files and whole units in the newer one. Excel will include all four scenarios.",
+      impactTitle: "Revenue difference from price cuts",
+      impactMethod: "Each price reduction × current stock × share sold. Price increases are excluded.",
+      impactHint: "Both prices assume the same sales volume. Actual demand and costs are unknown.",
+      impactShare: "Share of stock sold",
+      impactMissing: "Check price columns in both files and stock in the newer one. Use distinct columns for ID, price and stock.",
+      impactEmpty: "No unique product matches with usable prices and stock. Check both exports.",
+      impactCoverage: "Matched IDs — {matched}. Eligible — {eligible}. Price cuts with stock — {reductions}.",
+      impactSkipped: " Rows with missing, negative or unsupported values were skipped. Review number formats.",
+      impactNone: "Estimate unavailable",
+      impactAmount: "RUB {amount} less",
+      impactZero: "RUB 0",
+      firstRunSummary: "How to get started",
       firstRunStepOne: "Choose a workflow",
       firstRunStepOneHint: "For one table, start with “Check a catalog”.",
       firstRunStepTwo: "Add your files",
@@ -337,13 +375,13 @@
       firstRunPrivacy: "CSV and XLSX files up to 25 MB are supported. Original files are never overwritten.",
       reloadPage: "Reload page",
       navAudit: "Check a catalog", navCompare: "Compare exports", navTemplate: "Check a template",
-      privateTitle: "Your data stays private", privateText: "Files are not uploaded to the cloud and are deleted after processing.",
-      breadcrumbHome: "Home", breadcrumbTask: "Catalog workspace", connected: "Connected locally",
-      eyebrow: "DATA QUALITY CHECKS", headline: "Product catalogs —<br>without unpleasant surprises.",
-      introCopy: "Choose a task and add your files. Fluxus Lima checks the data and explains what needs attention.",
-      chooseTask: "What would you like to do?", chooseTaskHint: "Start with one of these three workflows.", stepOne: "STEP 1 OF 2",
+      privateTitle: "Your data stays private", privateText: "Temporary copies are removed after checks. Originals stay intact.",
+      breadcrumbHome: "Home", breadcrumbTask: "Catalog workspace", connected: "On this computer",
+      eyebrow: "FLUXUS LIMA  /  DATA QUALITY", headline: "Catalog checks",
+      introCopy: "Check prices, stock and product IDs before uploading. Compare two exports to see the impact of price cuts.",
+      chooseTask: "Choose a task", chooseTaskHint: "Use comparison to estimate revenue changes.", stepOne: "STEP 1 OF 2",
       auditCopy: "Find empty fields, duplicates, and invalid values.",
-      compareCopy: "See what changed between two files.",
+      compareCopy: "Review price and stock changes and estimate the revenue difference.",
       templateCopy: "Compare a completed Excel file with its original template.",
       addFiles: "Add your files", addFilesHint: "CSV and XLSX are supported. Original files are never modified.",
       dropFile: "Drop a file here", orBrowse: "or click to choose a file from your computer",
@@ -809,7 +847,9 @@
       button.setAttribute("aria-pressed", String(selected));
     });
     const pendingFixPreview = latestFixPreview;
-    if (latestReport) renderReport(latestReport);
+    if (latestReport && !resultSection.classList.contains("hidden")) {
+      renderReport(latestReport, false);
+    }
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
     if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
     if (pendingFixPreview) renderFixPreview(pendingFixPreview);
@@ -820,7 +860,17 @@
       : historyRecordCount > 0 ? t("historyDisabledWithRecords") : t("historyDisabledStatus");
   }
 
+  function clearResults() {
+    reportGeneration += 1;
+    excelRequest = null;
+    latestReport = null;
+    document.getElementById("impact-total").textContent = "";
+    resultSection.classList.add("hidden");
+    document.getElementById("fixes-section").classList.add("hidden");
+  }
+
   function setMode(next) {
+    clearResults();
     mode = next;
     if (mode !== "audit" && !categoryColumnManuallySet) {
       document.getElementById("builder-category-column").value = "";
@@ -841,8 +891,6 @@
       mode === "audit" ? "navAudit" : mode === "compare" ? "navCompare" : "navTemplate"
     );
     clearError();
-    resultSection.classList.add("hidden");
-    document.getElementById("fixes-section").classList.add("hidden");
     document.getElementById("mapping-panel").classList.toggle(
       "hidden",
       mode !== "audit" || !latestColumnInspection
@@ -1312,6 +1360,7 @@
         );
         select.addEventListener("change", () => {
           compareColumnMappings[side][kind] = select.value;
+          clearResults();
         });
         row.append(select);
       });
@@ -1491,6 +1540,12 @@
     if (target) target.textContent = input.files?.[0]?.name || "";
     input.removeAttribute("aria-invalid");
     if (input.files?.length) clearError();
+    if (inspect && ["candidate-file", "baseline-file", "profile-file"].includes(input.id)) {
+      if (input.dataset.hasSource) revenueOption.checked = false;
+      input.dataset.hasSource = input.files?.length ? "yes" : "";
+      clearResults();
+    }
+    if (inspect && latestReport?.demo) clearResults();
     if (input.id === "profile-file") {
       document.getElementById("profile-name").textContent = input.files?.[0]?.name || "";
     }
@@ -1887,8 +1942,41 @@
     return item;
   }
 
-  function renderReport(report) {
+  function showImpact() {
+    const estimate = latestReport?.revenue;
+    impact.classList.toggle("hidden", !estimate);
+    if (!estimate) return;
+    const share = impact.querySelector("input:checked").value;
+    const amount = estimate.amounts_rub[share];
+    const output = document.getElementById("impact-total");
+    const coverage = document.getElementById("impact-coverage");
+    document.getElementById("impact-controls").classList.toggle("hidden", !amount);
+    document.getElementById("impact-method").classList.toggle("hidden", !amount);
+    if (!amount) {
+      output.textContent = t("impactNone");
+      coverage.textContent = t(estimate.columns_ready ? "impactEmpty" : "impactMissing");
+      return;
+    }
+    const [whole, fraction] = amount.split(".");
+    const formatted = BigInt(whole).toLocaleString(language === "ru" ? "ru-RU" : "en-US")
+      + (fraction === "00" ? "" : (language === "ru" ? "," : ".") + fraction);
+    output.textContent = amount === "0.00" ? t("impactZero") :
+      t("impactAmount").replace("{amount}", formatted);
+    coverage.textContent = t("impactCoverage")
+      .replace("{matched}", estimate.matched)
+      .replace("{eligible}", estimate.eligible)
+      .replace("{reductions}", estimate.reductions)
+      + (estimate.eligible < estimate.matched ? t("impactSkipped") : "");
+  }
+
+  impact.addEventListener("change", showImpact);
+  revenueOption.addEventListener("change", clearResults);
+
+  function renderReport(report, focus = true) {
     latestReport = report;
+    document.getElementById("demo-banner").classList.toggle("hidden", !report.demo);
+    if (focus) impact.querySelector('[value="100"]').checked = true;
+    showImpact();
     const decision = document.getElementById("review-decision");
     const totals = report.summary || {};
     const available = Boolean(excelRequest);
@@ -1964,7 +2052,9 @@
     document.getElementById("result-description").textContent =
       t(report.mode === "audit" ? "reportAudit" : report.mode === "comparison" ? "reportCompare" : "reportTemplate");
     resultSection.classList.remove("hidden");
-    resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!focus) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultSection.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     resultSection.querySelector("h2")?.focus({ preventScroll: true });
   }
 
@@ -2001,6 +2091,7 @@
       data.append("header_row", form.querySelector('input[name="header_row"]').value);
     }
     if (mode === "compare") {
+      if (revenueOption.checked) data.append("revenue_rub", "on");
       ["baseline", "candidate"].forEach((side) => {
         compareMappingFields.forEach(([kind]) => {
           const selected = document.querySelector(
@@ -2028,10 +2119,28 @@
     latestAuditFile = mode === "audit" ? document.getElementById("audit-file").files[0] : null;
     latestProfileFile = mode === "audit" ? selectedProfile : null;
     latestRulesJson = mode === "audit" ? visualRules : null;
+    await requestReport(endpoint, data);
+  }
+
+  demoButton.addEventListener("click", () => {
+    clearError();
+    const data = new FormData();
+    data.append("demo", "compare");
+    requestReport("/api/demo/compare", data);
+  });
+
+  document.getElementById("compare-own").addEventListener("click", () => {
+    setMode("compare");
+    document.getElementById("baseline-file").focus();
+  });
+
+  async function requestReport(endpoint, data) {
+    if (runButton.disabled) return;
+    clearResults();
+    const generation = reportGeneration;
     progress.setAttribute("aria-busy", "true");
     progress.classList.remove("hidden");
-    resultSection.classList.add("hidden");
-    document.getElementById("fixes-section").classList.add("hidden");
+    demoButton.disabled = true;
     runButton.disabled = true;
     try {
       const response = await fetch(endpoint, {
@@ -2041,17 +2150,19 @@
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      if (generation !== reportGeneration) return;
       // Retain the submitted File objects and settings, never rebuild from edited controls.
       excelRequest = endpoint === "/api/template" ? null : { endpoint, data };
       excelStatus.textContent = "";
       renderReport(payload.result);
-      await refreshHistory();
+      if (!payload.result.demo) await refreshHistory();
     } catch (error) {
-      showRequestError(error, "loadFailed");
+      if (generation === reportGeneration) showRequestError(error, "loadFailed");
     } finally {
       progress.classList.add("hidden");
       progress.setAttribute("aria-busy", "false");
       runButton.disabled = false;
+      demoButton.disabled = false;
     }
   }
 
@@ -2073,7 +2184,8 @@
       if (snapshot !== excelRequest) return;
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = "fluxus-lima-" + latestReport.mode + "-report.xlsx";
+      link.download = latestReport.demo ? "fluxus-lima-demo.xlsx" :
+        "fluxus-lima-" + latestReport.mode + "-report.xlsx";
       document.body.append(link);
       link.click();
       link.remove();
@@ -2094,7 +2206,8 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "fluxus-lima-" + latestReport.mode + "-report.json";
+    link.download = latestReport.demo ? "fluxus-lima-demo.json" :
+      "fluxus-lima-" + latestReport.mode + "-report.json";
     document.body.append(link);
     link.click();
     link.remove();

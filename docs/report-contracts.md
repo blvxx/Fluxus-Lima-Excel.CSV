@@ -64,6 +64,23 @@ The original submitted form is processed again on loopback without recording a
 second history entry. Default JSON responses and the template workflow are unchanged.
 Summary counts cover the full analysis. Each detail tab includes at most 20,000
 entries with explicit truncation in the summary. Review flags are aggregate
-signals, separate from quality issues. Only controlled labels, rule codes, row
+signals, separate from quality issues. By default only controlled labels, rule codes, row
 numbers and counts are exported. No user-defined column names, raw messages,
 identifiers, cell values, input filenames or formulas are copied.
+
+## Optional reduction scenarios
+
+A local comparison can opt in with multipart field `revenue_rub=on`. The local
+UI response then carries `revenue` outside the downloadable `payload` and history
+`summary`. It contains `columns_ready`, counts of `matched`, `eligible` and
+`reductions`, and `amounts_rub` with decimal strings keyed by 25, 50, 75 and 100.
+Missing columns or no eligible pairs yield an empty amounts map, never a fabricated
+zero. Each scenario scales the total of positive price differences times whole
+candidate stock, rounded half-up to kopecks at the end. The optional workbook
+tab includes all four totals, as text when they exceed Excel precision.
+No raw values are added. An aggregate may be commercially sensitive.
+
+Authenticated local POST `/api/demo/compare` accepts only `demo=compare`, uses
+synthetic files, returns the same comparison shape with `demo=true` at the top
+level and skips history. Excel labels the example and includes the scenarios.
+No change to CLI JSON, template, Team API, profiles or local database schema.
