@@ -4,6 +4,12 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Reject incomplete or malformed XLSX inputs with a controlled error and keep
+  raw parser cell values out of local error responses.
+- Exercise large catalogs, correction limits, JSON/Excel parity and recovery
+  in CI. Run the focused suite locally with `python scripts/verify_catalogs.py`
+  or add `--stress` to compare two 100,000-row files.
+
 - Show the share of rows without findings in the local interface and Excel,
   add editable WB and Ozon example rules, and offer explicit product-name
   spacing cleanup with per-cell preview and separate output copies.
