@@ -4,6 +4,9 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Enable native report downloads while the local desktop window is open and
+  restore the previous pywebview setting on exit, including renderer failures.
+
 - Redesign the local catalog workspace, add an isolated eight-product demo and
   optional RUB revenue scenarios in comparison results and Excel. Existing JSON
   downloads, history summaries and default checks remain unchanged.

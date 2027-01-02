@@ -91,7 +91,7 @@
       filledTemplate: "Заполненный файл", filledTemplateHint: "Файл, который подготовили к загрузке",
       xlsxOnly: "Только XLSX · до 25 МБ", alsoAudit: "Дополнительно проверить данные товаров",
       sheetName: "Лист (необязательно)", headerRow: "Строка заголовков (необязательно)",
-      advanced: "Дополнительные правила (необязательно)", optional: "необязательно",
+      advanced: "Готовый профиль TOML", optional: "необязательно",
       profileHint: "Загрузите TOML-профиль, если у вас уже настроены свои столбцы, справочники и правила по категориям. Для обычной проверки это не требуется.",
       chooseProfile: "Выбрать профиль .toml", localOnly: "Обработка выполняется на этом компьютере",
       runCheck: "Начать проверку", processing: "Анализируем файл…",
@@ -391,7 +391,7 @@
       filledTemplate: "Completed file", filledTemplateHint: "The file prepared for upload",
       xlsxOnly: "XLSX only · up to 25 MB", alsoAudit: "Also check product data",
       sheetName: "Worksheet (optional)", headerRow: "Header row (optional)",
-      advanced: "Additional rules (optional)", optional: "optional",
+      advanced: "Existing TOML profile", optional: "optional",
       profileHint: "Upload a TOML profile if you already have custom column mappings, dictionaries, and category rules. This is not required for a basic check.",
       chooseProfile: "Choose a .toml profile", localOnly: "Processing runs on this computer",
       runCheck: "Start checking", processing: "Checking your file…",
@@ -1921,6 +1921,7 @@
         ["added", summary.added ?? 0, "green"],
         ["removed", summary.removed ?? 0, "amber"],
         ["updated", summary.updated ?? 0, "blue"],
+        ["unchanged", summary.unchanged ?? 0, "blue"],
         ["errors", summary.errors ?? 0, "red"],
         ["warnings", summary.warnings ?? 0, "amber"]
       ];

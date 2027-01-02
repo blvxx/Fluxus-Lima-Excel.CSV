@@ -794,3 +794,13 @@ textarea, select { font: inherit; }
   .report-actions button { flex: 1 1 auto; }
   .step-pill { font-size: 9px; }
 }
+
+.visual-rules > summary strong, .advanced-profile summary, .history-panel summary strong { font-size: 13px; }
+.visual-rules > summary small, .compare-map-row select, .mapping-select,
+.mapping-field > span, .compare-map-label, .compare-mapping-headings,
+.mapping-heading p, .result-heading p:not(.eyebrow) { font-size: 12px; color: var(--muted); }
+.visual-rules .rules-summary-icon { display: none; }
+.optional { font-size: 10px; }
+@media (max-width: 480px) {
+  .visual-rules .optional, .advanced-profile .optional, .history-panel .optional { display: none; }
+}
