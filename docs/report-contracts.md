@@ -54,3 +54,16 @@ The local-only `/api/fixes/preview` response includes a `review_summary` object 
 - `oversized_text_cells_skipped`
 
 These counts contain no cell values or identifiers. The separate `fixes` array may contain before/after values because the operator explicitly requested a local correction preview. It must not be copied into ordinary audit, comparison or template reports.
+
+## Local Excel export
+
+The existing authenticated multipart POST requests to `/api/audit` and
+`/api/compare` can request a Russian XLSX attachment with the exact Accept value
+`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
+The original submitted form is processed again on loopback without recording a
+second history entry. Default JSON responses and the template workflow are unchanged.
+Summary counts cover the full analysis. Each detail tab includes at most 20,000
+entries with explicit truncation in the summary. Review flags are aggregate
+signals, separate from quality issues. Only controlled labels, rule codes, row
+numbers and counts are exported. No user-defined column names, raw messages,
+identifiers, cell values, input filenames or formulas are copied.

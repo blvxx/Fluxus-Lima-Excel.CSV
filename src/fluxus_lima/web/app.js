@@ -18,6 +18,10 @@
   let language = "ru";
   let mode = "audit";
   let latestReport = null;
+  let excelRequest = null;
+  const excelButton = document.getElementById("download-excel");
+  const excelStatus = document.getElementById("excel-status");
+  const excelMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   let latestAuditFile = null;
   let latestProfileFile = null;
   let latestRulesJson = null;
@@ -71,6 +75,12 @@
       chooseProfile: "Выбрать профиль .toml", localOnly: "Обработка выполняется на этом компьютере",
       runCheck: "Начать проверку", processing: "Анализируем файл…",
       processingHint: "Не закрывайте вкладку. Файлы обрабатываются локально.",
+      excelLabel: "Скачать Excel", excelBusy: "Повторно проверяем исходные файлы на этом компьютере…",
+      excelError: "Не удалось создать Excel. Проверьте доступ к файлам и повторите проверку.",
+      reviewErrors: "До загрузки устраните ошибки и повторите проверку. В Excel указаны номера строк и следующие действия.",
+      reviewWarnings: "Перед загрузкой сверьте предупреждения с исходными данными.",
+      reviewChanges: "Сверьте изменённые позиции на листе «Изменения». По включённым правилам замечаний нет.",
+      reviewClear: "По включённым правилам замечаний нет. Приёмку файла определяет площадка.",
       resultLabel: "РЕЗУЛЬТАТ", reportTitle: "Отчёт о проверке", downloadReport: "Скачать отчёт",
       findings: "Что требует внимания", findingsHint: "Ниже — список найденных замечаний.",
       allGood: "Замечаний не найдено", allGoodHint: "По включённым проверкам файл выглядит хорошо.",
@@ -348,6 +358,12 @@
       chooseProfile: "Choose a .toml profile", localOnly: "Processing runs on this computer",
       runCheck: "Start checking", processing: "Checking your file…",
       processingHint: "Keep this tab open. Files are processed locally.",
+      excelLabel: "Download Excel (RU)", excelBusy: "Rechecking the original files on this computer…",
+      excelError: "Excel export failed. Check file access and run the check again.",
+      reviewErrors: "Resolve errors and check again before uploading. Use the workbook for row references and next steps.",
+      reviewWarnings: "Review warnings against the source data before uploading.",
+      reviewChanges: "Review changed products on the Изменения sheet. No findings under enabled rules.",
+      reviewClear: "No findings under enabled rules. Marketplace acceptance is not guaranteed.",
       resultLabel: "RESULT", reportTitle: "Check report", downloadReport: "Download report",
       findings: "Items to review", findingsHint: "Here are the findings from this check.",
       allGood: "No issues found", allGoodHint: "The file looks good based on the enabled checks.",
@@ -1837,7 +1853,7 @@
     const summary = report.summary || {};
     if (report.mode === "audit") {
       return [
-        ["checkedRows", summary.rows_checked ?? 0, "blue"],
+        ["checkedRows", summary.rows_checked ?? report.payload?.rows_checked ?? 0, "blue"],
         ["errors", summary.errors ?? 0, "red"],
         ["warnings", summary.warnings ?? 0, "amber"],
         ["totalIssues", summary.total_issues ?? 0, "blue"]
@@ -1873,6 +1889,14 @@
 
   function renderReport(report) {
     latestReport = report;
+    const decision = document.getElementById("review-decision");
+    const totals = report.summary || {};
+    const available = Boolean(excelRequest);
+    excelButton.classList.toggle("hidden", !available);
+    decision.className = "review-decision" + (!available ? " hidden" :
+      totals.errors ? " error" : totals.warnings || totals.changed_rows ? " warning" : "");
+    decision.textContent = available ? t(totals.errors ? "reviewErrors" :
+      totals.warnings ? "reviewWarnings" : totals.changed_rows ? "reviewChanges" : "reviewClear") : "";
     const fixesSection = document.getElementById("fixes-section");
     fixesSection.classList.toggle("hidden", report.mode !== "audit");
     latestFixPreview = null;
@@ -2017,6 +2041,9 @@
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
+      // Retain the submitted File objects and settings, never rebuild from edited controls.
+      excelRequest = endpoint === "/api/template" ? null : { endpoint, data };
+      excelStatus.textContent = "";
       renderReport(payload.result);
       await refreshHistory();
     } catch (error) {
@@ -2027,6 +2054,39 @@
       runButton.disabled = false;
     }
   }
+
+  async function downloadExcel() {
+    const snapshot = excelRequest;
+    if (!snapshot || excelButton.disabled) return;
+    excelButton.disabled = true;
+    excelStatus.textContent = t("excelBusy");
+    try {
+      const response = await fetch(snapshot.endpoint, {
+        method: "POST",
+        headers: { "X-Fluxus-Token": token, Accept: excelMime },
+        body: snapshot.data
+      });
+      if (!response.ok || response.headers.get("Content-Type") !== excelMime) {
+        throw new Error("Excel export failed");
+      }
+      const blob = await response.blob();
+      if (snapshot !== excelRequest) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "fluxus-lima-" + latestReport.mode + "-report.xlsx";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      excelStatus.textContent = "";
+    } catch {
+      if (snapshot === excelRequest) excelStatus.textContent = t("excelError");
+    } finally {
+      excelButton.disabled = false;
+    }
+  }
+
+  excelButton.addEventListener("click", downloadExcel);
 
   function downloadReport() {
     if (!latestReport || !latestReport.payload) return;

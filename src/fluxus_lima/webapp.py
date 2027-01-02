@@ -27,6 +27,7 @@ from .application import (
     preflight_template,
 )
 from .config import MAX_PROFILE_SIZE, load_profile
+from .excel_report import MIME as EXCEL_MIME, render_workbook
 from .fixes import (
     FixArtifact,
     apply_whitespace_fixes,
@@ -372,6 +373,7 @@ def create_server(
             content_type: str,
             *,
             html_page: bool = False,
+            excel_download: bool = False,
         ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -386,6 +388,10 @@ def create_server(
                 "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
                 "base-uri 'none'; form-action 'self'",
             )
+            if excel_download:
+                self.send_header(
+                    "Content-Disposition", 'attachment; filename="fluxus-lima-report.xlsx"'
+                )
             if html_page:
                 self.send_header("Content-Language", "ru, en")
             self.end_headers()
@@ -531,6 +537,17 @@ def create_server(
                     result = {"deleted": deleted, **history.status()}
                 else:
                     result = _process_form_in_temporary_directory(route, fields)
+                    if (
+                        route in {"/api/audit", "/api/compare"}
+                        and self.headers.get("Accept") == EXCEL_MIME
+                        and isinstance(result, dict)
+                    ):
+                        try:
+                            workbook = render_workbook(result)
+                        except (OSError, ValueError, TypeError) as exc:
+                            raise RuntimeError("Excel export failed.") from exc
+                        self._send(200, workbook, EXCEL_MIME, excel_download=True)
+                        return
                     if isinstance(result, dict) and result.get("mode") in {"audit", "comparison", "template"} and isinstance(result.get("summary"), dict):
                         file_types = [
                             Path(part.filename).suffix.casefold()

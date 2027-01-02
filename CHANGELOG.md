@@ -4,6 +4,10 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Add local Russian Excel workbooks for audit and comparison with row references,
+  bounded detail, no product values and no duplicate history record. Fix the
+  displayed audit row count and add a review prompt alongside JSON export.
+
 - Verify the corrected CPython 3.14.11 Windows archive end-to-end (artifact SHA-256, ZIP integrity, 712 PYZ modules, 4 runtime hooks, and VCRUNTIME 14.51.36247.0 pins); inventory the remaining Windows SDK UCRT/API-set payload without treating it as legal approval.
 
 - Move the Windows desktop runtime to CPython 3.14.11 with VCRUNTIME 14.51.36247.0; pin the VCRUNTIME and OpenSSL 3.5.10 DLL hashes, update SQLite/OpenSSL/zlib-ng/zstd notices, and verify the frozen Windows archive.
