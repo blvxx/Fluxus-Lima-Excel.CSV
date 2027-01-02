@@ -36,7 +36,7 @@ from .fixes import (
     validate_replacement_rules,
 )
 from .history import HistoryStore
-from .profile_builder import build_profile_toml, profile_to_editor_settings
+from .profile_builder import build_profile_toml, profile_to_editor_settings, starter_profile
 
 MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 MAX_REQUEST_SIZE = 2 * MAX_UPLOAD_SIZE + 1024 * 1024
@@ -73,6 +73,8 @@ ALLOWED_FORM_FIELDS = {
     "clear_history",
     "revenue_rub",
     "demo",
+    "preset",
+    "name_spaces",
 }
 MAX_FORM_FIELDS = 24
 MAX_BUILDER_JSON_SIZE = MAX_PROFILE_SIZE
@@ -169,6 +171,12 @@ def _process_form(
     fields: dict[str, UploadedPart | str],
     directory: Path,
 ) -> dict[str, Any] | FixArtifact | ProfileArtifact:
+    if route == "/api/profile/preset":
+        name = fields.get("preset")
+        if set(fields) != {"preset"} or not isinstance(name, str):
+            raise ValueError("Choose a starter profile.")
+        return {"settings": starter_profile(name)}
+
     if route == "/api/demo/compare":
         # A dedicated fixture keeps demo runs independent from uploads and user settings.
         if fields != {"demo": "compare"}:
@@ -231,6 +239,9 @@ def _process_form(
         profile_sheet = load_profile(profile).sheet_name if profile is not None else None
         selected_sheet = sheet_name.strip() or profile_sheet
 
+        name_spaces = fields.get("name_spaces", "off")
+        if name_spaces not in ("off", "on"):
+            raise ValueError("Invalid product name cleanup option.")
         replacements_text = fields.get("replacements", "")
         if not isinstance(replacements_text, str):
             raise TypeError("Replacement rules are invalid.")
@@ -244,6 +255,7 @@ def _process_form(
             return preview_whitespace_fixes(
                 source,
                 sheet_name=selected_sheet,
+                name_spaces=name_spaces == "on",
                 replacements=replacements,
             )
 
@@ -265,6 +277,7 @@ def _process_form(
             selected_ids,
             expected_source_hash=source_hash,
             sheet_name=selected_sheet,
+            name_spaces=name_spaces == "on",
             replacements=replacements,
         )
 

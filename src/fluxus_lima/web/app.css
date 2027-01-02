@@ -804,3 +804,26 @@ textarea, select { font: inherit; }
 @media (max-width: 480px) {
   .visual-rules .optional, .advanced-profile .optional, .history-panel .optional { display: none; }
 }
+
+.preset-strip, .quality {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  background: white; border: 1px solid var(--line);
+  border-radius: 12px; margin-top: 15px; padding: 16px; font-size: 14px;
+}
+.preset-strip > div:first-child, .quality > div:nth-child(2) { flex: 1 1 310px; }
+.preset-strip p, .quality p { margin: 5px 0 0; line-height: 1.45; color: var(--muted); font-size: 13px; }
+.preset-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.preset-actions button { background: #ebf7f3; color: #09584e; border-color: #bcded3; font-size: 13px; }
+.preset-actions button:hover { background: #d6efe6; }
+.quality h3 { font-size: 15px; margin: 0; }
+.grade-number { color: #496474; font-weight: 600; white-space: nowrap; }
+.grade-number strong { font-size: 32px; letter-spacing: -.04em; color: var(--ink); }
+.quality progress { accent-color: var(--blue); height: 14px; width: min(220px,100%); }
+.normalize-names { display: flex; align-items: center; margin-top: 12px; font-size: 13px; line-height: 1.4; gap: 8px; cursor: pointer; }
+.normalize-names input, .fix-choice { width: 17px; height: 17px; flex: none; accent-color: var(--blue); }
+.fix-values span, .fix-meta, .fixes-heading p, .fix-preview-top p, .fixes-empty p { font-size: 12px; }
+@media (max-width: 620px) {
+  .quality { gap: 8px; }
+  .quality progress { width: 100%; }
+  .preset-actions button { padding-inline: 12px; }
+}

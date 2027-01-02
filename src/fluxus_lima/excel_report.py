@@ -163,6 +163,16 @@ def render_workbook(report: dict[str, Any]) -> bytes:
             _line(summary, (label, totals[key], note))
     else:
         _line(summary, ("Проверено строк", data["rows_checked"], "Один каталог"))
+    quality = report.get("quality")
+    if quality:
+        score = quality["score"]
+        if score is None:
+            reason = "Нет строк данных" if quality["reason"] == "empty" else "Проверьте заголовки и правила"
+            _line(summary, ("Качество каталога", "Нет оценки", reason))
+        else:
+            scope = "Новая выгрузка" if compare else "Каталог"
+            detail = f"{scope}. Без замечаний {quality['clean']} из {quality['rows']} строк"
+            _line(summary, ("Качество из 100", score, detail))
     next_step = "Исправьте ошибки и повторите проверку" if totals["errors"] else "Ошибок по правилам нет"
     _line(summary, ("Ошибки", totals["errors"], next_step))
     _line(summary, ("Предупреждения", totals["warnings"], "Срабатывания правил, а не число товаров"))

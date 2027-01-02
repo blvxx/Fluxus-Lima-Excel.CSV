@@ -54,6 +54,22 @@ def _toml_array(values: list[str]) -> str:
     return "[" + ", ".join(_toml_string(value) for value in values) + "]"
 
 
+def starter_profile(name: str) -> dict[str, Any]:
+    """Editable examples for flat, single-header catalogs, not platform specifications."""
+    if name == "wb":
+        sku, title, barcode = "Артикул продавца", "Наименование", "Баркод"
+    elif name == "ozon":
+        sku, title, barcode = "Артикул", "Название товара", "Штрихкод"
+    else:
+        raise ValueError("Unknown starter profile.")
+    return {
+        "columns": {"sku": sku, "barcode": barcode, "price": "Цена", "stock": "Остаток"},
+        "required_columns": [sku, title, barcode, "Цена", "Остаток"],
+        "price_drop_threshold": 30,
+        "stock_drop_threshold": 80,
+    }
+
+
 def build_profile_toml(settings: Any) -> str:
     """Serialize a strictly validated visual-editor payload into a TOML profile."""
     if not isinstance(settings, dict):

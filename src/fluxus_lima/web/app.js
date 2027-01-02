@@ -48,6 +48,16 @@
       localStatus: "Файлы остаются на компьютере", workspace: "РАБОЧЕЕ ПРОСТРАНСТВО",
       mainNavigation: "Основная навигация", languageSelection: "Выбор языка",
       skipToContent: "Перейти к основному содержимому",
+      presetTitle: "Быстрые настройки для каталога",
+      presetHint: "Это примеры для таблиц с одной строкой заголовков. Проверьте названия полей перед запуском.",
+      qualityAudit: "Качество каталога",
+      qualityCompare: "Качество новой выгрузки",
+      qualityHint: "Без замечаний — {clean} из {rows} строк по выбранным правилам.",
+      qualityDisclaimer: " Изменения между файлами оцениваются отдельно.",
+      qualityEmpty: "В таблице нет строк с товарами. Оценка недоступна.",
+      qualityStructure: "Проверьте заголовки и выбранные правила. До устранения проблем оценка недоступна.",
+      nameSpaces: "Убрать повторные и неразрывные пробелы в названиях товаров",
+      nameSpacesKind: "Пробелы в названии",
       demoLabel: "Запустить демо",
       demoHint: "8 товаров · Без своих файлов",
       demoNotice: "Демо на вымышленных данных. Ваши файлы не участвовали в расчёте.",
@@ -348,6 +358,16 @@
       localStatus: "Files stay on this computer", workspace: "WORKSPACE",
       mainNavigation: "Main navigation", languageSelection: "Language selection",
       skipToContent: "Skip to main content",
+      presetTitle: "Catalog presets",
+      presetHint: "Examples for single-header catalogs. Check the field names before running.",
+      qualityAudit: "Catalog quality",
+      qualityCompare: "New export quality",
+      qualityHint: "{clean} of {rows} rows have no findings under the selected rules.",
+      qualityDisclaimer: " Changes between files are assessed separately.",
+      qualityEmpty: "No product rows. Score unavailable.",
+      qualityStructure: "Check headers and rules before scoring the catalog.",
+      nameSpaces: "Normalize repeated and non-breaking spaces in product names",
+      nameSpacesKind: "Name spacing",
       demoLabel: "Run demo",
       demoHint: "8 products · No files needed",
       demoNotice: "Sample data only. Your files were not used.",
@@ -847,12 +867,17 @@
       button.setAttribute("aria-pressed", String(selected));
     });
     const pendingFixPreview = latestFixPreview;
+    const pendingSelection = new Set(
+      [...document.querySelectorAll(".fix-choice:checked")].map((choice) => choice.value)
+    );
     if (latestReport && !resultSection.classList.contains("hidden")) {
       renderReport(latestReport, false);
     }
     if (latestColumnInspection) renderColumnMappings(latestColumnInspection);
     if (latestCompareInspection) renderCompareMappings(latestCompareInspection);
-    if (pendingFixPreview) renderFixPreview(pendingFixPreview);
+    if (pendingFixPreview && !resultSection.classList.contains("hidden")) {
+      renderFixPreview(pendingFixPreview, pendingSelection);
+    }
     renderHistory();
     const historyStatus = document.getElementById("history-status");
     if (historyStatus) historyStatus.textContent = historyEnabled
@@ -872,6 +897,7 @@
   function setMode(next) {
     clearResults();
     mode = next;
+    document.getElementById("starter-profiles").classList.toggle("hidden", mode === "template");
     if (mode !== "audit" && !categoryColumnManuallySet) {
       document.getElementById("builder-category-column").value = "";
     } else if (mode === "audit" && !categoryColumnManuallySet) {
@@ -1206,20 +1232,25 @@
     }
   }
 
-  async function importVisualProfile(file) {
+  async function importVisualProfile(file, preset = "") {
     const status = document.getElementById("profile-import-status");
     const input = document.getElementById("profile-import-file");
     status.textContent = "";
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024) {
+    if (preset && document.getElementById("profile-file").files?.length) {
+      showError(t("visualProfileConflict"));
+      return;
+    }
+    if (!file && !preset) return;
+    if (!preset && (!file.name.toLowerCase().endsWith(".toml") || file.size > 256 * 1024)) {
       showError(t("invalidProfile"));
       input.value = "";
       return;
     }
     const data = new FormData();
-    data.append("profile", file);
+    if (preset) data.append("preset", preset);
+    else data.append("profile", file);
     try {
-      const response = await fetch("/api/profile/import", {
+      const response = await fetch(preset ? "/api/profile/preset" : "/api/profile/import", {
         method: "POST",
         headers: { "X-Fluxus-Token": token },
         body: data
@@ -1241,8 +1272,11 @@
         }
       }
 
+      clearError();
+      clearResults();
       applyImportedProfile(payload.result.settings);
-      document.getElementById("profile-import-name").textContent = file.name;
+      document.getElementById("profile-import-name").textContent =
+        preset ? (preset === "wb" ? "Wildberries" : "Ozon") : file.name;
       status.textContent = t("profileImported");
       document.getElementById("visual-rules").open = true;
     } catch (error) {
@@ -1545,7 +1579,7 @@
       input.dataset.hasSource = input.files?.length ? "yes" : "";
       clearResults();
     }
-    if (inspect && latestReport?.demo) clearResults();
+    if (inspect && (latestReport?.demo || input.id === "audit-file")) clearResults();
     if (input.id === "profile-file") {
       document.getElementById("profile-name").textContent = input.files?.[0]?.name || "";
     }
@@ -1727,7 +1761,7 @@
     return replacements;
   }
 
-  function renderFixPreview(preview) {
+  function renderFixPreview(preview, selection = null) {
     latestFixPreview = preview;
     const area = document.getElementById("fix-preview-area");
     const empty = document.getElementById("fixes-empty");
@@ -1763,14 +1797,15 @@
       choice.type = "checkbox";
       choice.className = "fix-choice";
       choice.value = fix.fix_id;
-      choice.checked = true;
+      choice.checked = selection ? selection.has(fix.fix_id) : fix.kind !== "name";
       choice.addEventListener("change", updateFixSelection);
 
       const description = document.createElement("span");
       description.className = "fix-description";
       const meta = document.createElement("span");
       meta.className = "fix-meta";
-      meta.textContent = (fix.kind === "replace" ? t("replacementType") + " · " : "")
+      meta.textContent = (fix.kind === "name" ? t("nameSpacesKind") + " · " :
+        fix.kind === "replace" ? t("replacementType") + " · " : "")
         + t("findingAt") + " " + fix.row + " · " + t("column") + ": " + fix.column
         + (preview.sheet ? " · " + t("worksheet") + ": " + preview.sheet : "");
       const values = document.createElement("span");
@@ -1812,6 +1847,8 @@
     latestFixPreview = null;
     document.getElementById("apply-fixes").disabled = true;
     latestFixReplacements = replacements;
+    const nameSpaces = document.getElementById("name-spaces").checked;
+    const generation = reportGeneration;
     progressBlock.classList.remove("hidden");
     progressBlock.querySelector("span[data-i18n]").textContent = t("fixesProcessing");
     previewArea.classList.add("hidden");
@@ -1820,6 +1857,7 @@
     const data = new FormData();
     data.append("file", latestAuditFile);
     if (latestProfileFile) data.append("profile", latestProfileFile);
+    if (nameSpaces) data.append("name_spaces", "on");
     if (replacements.length) data.append("replacements", JSON.stringify(replacements));
     appendVisualSettings(data);
     try {
@@ -1830,7 +1868,9 @@
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || t("loadFailed"));
-      renderFixPreview(payload.result);
+      if (generation !== reportGeneration ||
+          nameSpaces !== document.getElementById("name-spaces").checked) return;
+      renderFixPreview({ ...payload.result, nameSpaces });
     } catch (error) {
       showRequestError(error, "loadFailed");
     } finally {
@@ -1860,6 +1900,7 @@
       data.append("file", latestAuditFile);
       data.append("selected", JSON.stringify(selected));
       data.append("source_hash", latestFixPreview.source_hash);
+      if (latestFixPreview.nameSpaces) data.append("name_spaces", "on");
       if (latestProfileFile) data.append("profile", latestProfileFile);
       if (latestFixReplacements.length) {
         data.append("replacements", JSON.stringify(latestFixReplacements));
@@ -1973,18 +2014,40 @@
   impact.addEventListener("change", showImpact);
   revenueOption.addEventListener("change", clearResults);
 
+  function showQuality(report) {
+    const quality = report.quality;
+    const panel = document.getElementById("quality");
+    panel.classList.toggle("hidden", !quality);
+    if (!quality) return;
+    const compare = report.mode === "comparison";
+    const bar = document.getElementById("quality-bar");
+    const scored = Number.isInteger(quality.score);
+    document.getElementById("quality-label").textContent =
+      t(compare ? "qualityCompare" : "qualityAudit");
+    document.getElementById("quality-score").textContent = scored ? String(quality.score) : "—";
+    bar.classList.toggle("hidden", !scored);
+    bar.value = scored ? quality.score : 0;
+    document.getElementById("quality-detail").textContent = scored
+      ? t("qualityHint").replace("{clean}", quality.clean).replace("{rows}", quality.rows)
+        + (compare ? t("qualityDisclaimer") : "")
+      : t(quality.reason === "empty" ? "qualityEmpty" : "qualityStructure");
+  }
+
   function renderReport(report, focus = true) {
     latestReport = report;
     document.getElementById("demo-banner").classList.toggle("hidden", !report.demo);
     if (focus) impact.querySelector('[value="100"]').checked = true;
     showImpact();
+    showQuality(report);
     const decision = document.getElementById("review-decision");
     const totals = report.summary || {};
     const available = Boolean(excelRequest);
     excelButton.classList.toggle("hidden", !available);
     decision.className = "review-decision" + (!available ? " hidden" :
       totals.errors ? " error" : totals.warnings || totals.changed_rows ? " warning" : "");
-    decision.textContent = available ? t(totals.errors ? "reviewErrors" :
+    const noRows = report.quality?.reason === "empty";
+    if (noRows) decision.className = "review-decision warning";
+    decision.textContent = noRows ? t("qualityEmpty") : available ? t(totals.errors ? "reviewErrors" :
       totals.warnings ? "reviewWarnings" : totals.changed_rows ? "reviewChanges" : "reviewClear") : "";
     const fixesSection = document.getElementById("fixes-section");
     fixesSection.classList.toggle("hidden", report.mode !== "audit");
@@ -2006,7 +2069,7 @@
     findingsList.replaceChildren();
     const issues = Array.isArray(report.issues) ? report.issues : [];
     findingCount.textContent = String(issues.length);
-    emptyState.classList.toggle("hidden", issues.length > 0);
+    emptyState.classList.toggle("hidden", noRows || issues.length > 0);
     findingsList.classList.toggle("hidden", issues.length === 0);
     issues.slice(0, 500).forEach((issue) => {
       const severity = issue.severity === "error" ? "error" : issue.severity === "warning" ? "warning" : "info";
@@ -2231,6 +2294,15 @@
     categoryColumnManuallySet = true;
   });
   document.getElementById("add-replacement-rule").addEventListener("click", () => addReplacementRuleRow());
+  document.querySelectorAll("[data-preset]").forEach((button) => {
+    button.addEventListener("click", () => importVisualProfile(null, button.dataset.preset));
+  });
+  document.getElementById("name-spaces").addEventListener("change", () => {
+    latestFixPreview = null;
+    document.getElementById("apply-fixes").disabled = true;
+    ["fix-preview-area", "fixes-empty", "fix-review-details"].forEach((id) =>
+      document.getElementById(id).classList.add("hidden"));
+  });
   document.getElementById("preview-fixes").addEventListener("click", previewFixes);
   document.getElementById("apply-fixes").addEventListener("click", applySelectedFixes);
   document.getElementById("select-all-fixes").addEventListener("change", (event) => {

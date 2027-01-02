@@ -167,6 +167,16 @@
             </div>
           </div>
 
+          <section class="preset-strip" id="starter-profiles" aria-labelledby="starter-title">
+            <div>
+              <strong id="starter-title" data-i18n="presetTitle">Быстрые настройки для каталога</strong>
+              <p data-i18n="presetHint">Примеры для таблиц с одной строкой заголовков. Уточните названия полей под свою выгрузку.</p>
+            </div>
+            <div class="preset-actions">
+              <button class="secondary-button" type="button" data-preset="wb">Wildberries</button>
+              <button class="secondary-button" type="button" data-preset="ozon">Ozon</button>
+            </div>
+          </section>
           <details id="visual-rules" class="visual-rules">
             <summary>
               <span class="rules-summary-icon" aria-hidden="true">＋</span>
@@ -348,6 +358,14 @@
             <p data-i18n="impactHint"></p>
           </div>
         </section>
+        <section id="quality" class="quality hidden" aria-labelledby="quality-label">
+          <div class="grade-number"><strong id="quality-score"></strong><span> / 100</span></div>
+          <div>
+            <h3 id="quality-label"></h3>
+            <p id="quality-detail"></p>
+          </div>
+          <progress id="quality-bar" max="100" aria-labelledby="quality-label"></progress>
+        </section>
         <p id="review-decision" class="review-decision hidden"></p>
         <p id="excel-status" role="status"></p>
         <div id="summary-grid" class="summary-grid"></div>
@@ -363,6 +381,9 @@
             <p class="eyebrow" data-i18n="fixesEyebrow">БЕЗОПАСНЫЕ ИСПРАВЛЕНИЯ</p>
             <h2 id="fixes-heading" data-i18n="fixesTitle">Можно аккуратно исправить</h2>
             <p data-i18n="fixesIntro">Fluxus Lima может убрать случайные пробелы по краям текстовых ячеек. Сначала посмотрите изменения.</p>
+            <label class="normalize-names"><input id="name-spaces" type="checkbox" autocomplete="off">
+              <span data-i18n="nameSpaces">Убрать повторные и неразрывные пробелы в названиях товаров</span>
+            </label>
             <details class="replacement-editor">
               <summary data-i18n="replacementEditorTitle">Заменить значения по своему словарю</summary>
               <p data-i18n="replacementEditorHint">Только точные совпадения. Каждую ячейку можно проверить и отметить отдельно.</p>

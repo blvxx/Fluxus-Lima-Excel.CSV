@@ -4,6 +4,10 @@ All notable changes to Fluxus Lima are documented here.
 
 ## Unreleased
 
+- Show the share of rows without findings in the local interface and Excel,
+  add editable WB and Ozon example rules, and offer explicit product-name
+  spacing cleanup with per-cell preview and separate output copies.
+
 - Enable native report downloads while the local desktop window is open and
   restore the previous pywebview setting on exit, including renderer failures.
 
