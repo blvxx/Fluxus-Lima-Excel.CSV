@@ -656,12 +656,12 @@ def test_process_form_compares_two_files_with_per_side_column_mappings(tmp_path)
             "baseline": UploadedPart(
                 "baseline",
                 "before.csv",
-                b"Legacy SKU;Old Price\nA-1;100\n",
+                b"Legacy SKU;Old Price\nA-1;819375\n",
             ),
             "candidate": UploadedPart(
                 "candidate",
                 "after.csv",
-                b"New Product Ref;Retail Amount\nA-1;40\n",
+                b"New Product Ref;Retail Amount\nA-1;327750\n",
             ),
             "baseline_sku_column": "Legacy SKU",
             "candidate_sku_column": "New Product Ref",
@@ -675,8 +675,10 @@ def test_process_form_compares_two_files_with_per_side_column_mappings(tmp_path)
     assert any(issue["code"] == "large_price_drop" for issue in result["issues"])
     serialized = json.dumps(result, ensure_ascii=False)
     assert "A-1" not in serialized
-    assert "100" not in serialized
-    assert "40" not in serialized
+    # Keep the price canaries distinct from legitimate scores and row counts.
+    assert result["quality"]["score"] == 100
+    assert "819375" not in serialized
+    assert "327750" not in serialized
 
 
 
